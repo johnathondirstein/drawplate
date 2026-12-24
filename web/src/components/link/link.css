@@ -1,0 +1,396 @@
+/* AirPods-style U1 & Snapmaker Orca connection badge, popover sheet, Sentinel bar, and SliceRun */
+
+.link-pop {
+  position: relative;
+}
+
+.link-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 560;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms ease-out, background 150ms ease-out;
+}
+
+.link-badge:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-subtle);
+}
+
+.link-badge-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.link-badge:has([data-link='live']) {
+  border-color: var(--safe);
+}
+
+.link-badge:has([data-link='offline']) {
+  border-color: var(--warn);
+}
+
+.link-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--safe);
+}
+
+.link-dot::before,
+.link-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  border: 1.5px solid var(--safe);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.link-badge-inner[data-just] .link-dot::before {
+  animation: link-ripple 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.link-badge-inner[data-just] .link-dot::after {
+  animation: link-ripple 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 180ms;
+}
+
+.link-badge-inner[data-link='live'] .link-dot {
+  animation: link-breathe 3.2s ease-in-out 1.4s infinite;
+}
+
+.link-dot-off {
+  background: transparent;
+  border: 1.5px solid var(--ink-muted);
+}
+
+.link-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.link-indicator-warn {
+  color: var(--warn-text);
+}
+
+.link-spools {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.link-label {
+  font-size: 13px;
+}
+
+.link-orca-tag {
+  color: var(--accent);
+  font-weight: 620;
+}
+
+@keyframes link-ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+@keyframes link-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* LinkSheet popover rows */
+.link-pop .popover-card {
+  right: 0;
+  top: calc(100% + 8px);
+  max-height: calc(100dvh - var(--header) - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.link-sheet {
+  width: min(360px, calc(100vw - 66px));
+  display: flex;
+  flex-direction: column;
+}
+
+.link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.link-row:first-child {
+  padding-top: 2px;
+}
+
+.link-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.link-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.link-row-copy strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.link-row-copy span {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.link-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.link-error {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--fault-wash);
+  color: var(--fault-text);
+  font-size: 13px;
+}
+
+.link-remote-note {
+  padding-top: 8px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+/* 4-head sequential lock wave inside HeadRail */
+.rail-lock {
+  display: block;
+  width: 100%;
+  height: 3px;
+  margin-bottom: 6px;
+  overflow: visible;
+}
+
+.rail-lock rect.rail-lock-bar {
+  transform-box: fill-box;
+  transform-origin: left;
+}
+
+.rail-heads[data-just] .rail-lock rect.rail-lock-bar {
+  animation: bay-lock 320ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms backwards;
+}
+
+.rail-heads[data-just] li:nth-child(2) .rail-lock rect.rail-lock-bar {
+  animation-delay: 390ms;
+}
+
+.rail-heads[data-just] li:nth-child(3) .rail-lock rect.rail-lock-bar {
+  animation-delay: 480ms;
+}
+
+.rail-heads[data-just] li:nth-child(4) .rail-lock rect.rail-lock-bar {
+  animation-delay: 570ms;
+}
+
+@keyframes bay-lock {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Direct-Send Sentinel Bar */
+.sentinel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: var(--r-control);
+  background: var(--verdict-wash, var(--surface-subtle));
+  color: var(--ink);
+  font-size: var(--size-label);
+  animation: sentinel-enter 180ms ease-out;
+}
+
+.sentinel-bar-compact {
+  border-radius: 0;
+  padding: 8px 24px;
+}
+
+/* The badge and the tint are the ones of every other answer, from [data-verdict] in workspace.css.
+   Only a receipt that would not save turns a sealed bar amber. */
+.sentinel-bar[data-state='failed'][data-verdict='pass'] {
+  background: var(--warn-wash);
+}
+
+.sentinel-copy {
+  display: flex;
+  flex: 1 1 320px;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.sentinel-copy strong {
+  font-weight: 650;
+}
+
+.sentinel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* A quiet button is the color of the page, so it does not smudge the tint it stands on. */
+.sentinel-actions .btn {
+  background: var(--surface);
+}
+
+.sentinel-actions .btn:hover {
+  background: var(--surface-hover);
+}
+
+@keyframes sentinel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Headless Slice & Verify in-place progress list */
+.slice-run {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 520px;
+}
+
+.slice-run-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slice-run-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 14px;
+  color: var(--ink-muted);
+  overflow: hidden;
+}
+
+.slice-run-step[data-state='now'] {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.slice-run-step[data-state='done'] {
+  color: var(--safe-text);
+  background: var(--safe-wash);
+  border-color: var(--safe);
+}
+
+.slice-run-step[data-state='fail'] {
+  color: var(--fault-text);
+  background: var(--fault-wash);
+  border-color: var(--fault);
+}
+
+.link-badge .u1-motion {
+  width: 30px;
+}
+
+.slice-run-step [role='timer'] {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.slice-run-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.slice-run-error {
+  font-size: 13px;
+  color: var(--fault-text);
+  background: var(--fault-wash);
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+@media (max-width: 640px) {
+  .link-badge {
+    min-height: 44px;
+    padding: 6px 8px;
+  }
+  .link-pop .popover-card {
+    position: fixed;
+    top: calc(var(--header) + 4px);
+    right: 16px;
+    max-width: calc(100vw - 32px);
+  }
+  .link-spools {
+    display: none;
+  }
+  .link-orca-tag {
+    display: none;
+  }
+}
+
+@media (max-width: 399px) {
+  .site-header:has(.link-pop) .brand > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

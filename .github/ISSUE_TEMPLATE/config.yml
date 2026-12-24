@@ -1,0 +1,4 @@
+blank_issues_enabled: false
+# Security reports: with private vulnerability reporting enabled
+# (Settings > Code security), GitHub adds its own "Report a vulnerability"
+# entry to the issue chooser, and SECURITY.md explains the process.

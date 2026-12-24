@@ -1,0 +1,212 @@
+/* The close-up of one support contact. It replaces the plate inside the same frame. */
+.chamber[data-support] {
+  display: block;
+  height: auto;
+}
+
+.support-detail {
+  container-type: inline-size;
+  min-height: var(--stage-height);
+  background: var(--surface);
+}
+
+.support-locations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--size-control);
+}
+
+.support-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px;
+  font-size: var(--size-label);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.support-summary,
+.support-block,
+.support-fix {
+  display: grid;
+  gap: 8px;
+}
+
+.support-summary h2 {
+  font-size: var(--size-heading);
+  line-height: 1.3;
+}
+
+.support-body h3 {
+  font-size: var(--size-label);
+  font-weight: 650;
+}
+
+.support-fix {
+  padding: 16px;
+  border-radius: var(--r-frame);
+  background: var(--warn-wash);
+}
+
+.support-figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+}
+
+.support-figure > svg {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  justify-self: center;
+}
+
+.support-figure figcaption {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.support-figure .support-scope {
+  grid-column: 1 / -1;
+}
+
+.path-label {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.path-label strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.path-label > span {
+  font-size: var(--size-control);
+}
+
+.path-key {
+  flex: none;
+}
+
+.support-figure g {
+  transition: transform 150ms ease-out;
+}
+
+.support-figure .upper {
+  transform: translateY(-76px);
+}
+
+.support-figure .lower {
+  transform: translateY(76px);
+}
+
+.support-figure[data-joined] g {
+  transform: none;
+}
+
+.support-figure[data-joined] .upper .sheet,
+.support-figure[data-joined] .connector {
+  display: none;
+}
+
+.support-figure .sheet {
+  fill: var(--surface-subtle);
+  stroke: var(--border-strong);
+}
+
+.support-figure .nearby {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+
+.support-figure .connector {
+  stroke: var(--ink);
+  stroke-dasharray: 3 6;
+}
+
+.support-figure circle {
+  fill: none;
+  stroke: var(--action);
+  stroke-width: 3;
+}
+
+.support-figure .crossing,
+.path-key path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.support-figure [data-side='support'] .crossing,
+.path-key[data-side='support'] path {
+  stroke: var(--release);
+  stroke-dasharray: 9 9;
+}
+
+.support-scope,
+.support-details,
+.material-use span {
+  color: var(--muted);
+  font-size: var(--size-control);
+}
+
+.material-use {
+  display: grid;
+  margin: 0;
+}
+
+.material-use > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.material-use dt {
+  font-weight: 600;
+}
+
+.material-use dd {
+  display: grid;
+  margin: 0 0 0 auto;
+  text-align: right;
+}
+
+.support-limits,
+.support-details ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.support-details summary {
+  min-height: var(--tap-quiet);
+  color: var(--accent);
+  font-weight: 580;
+  cursor: pointer;
+}
+
+@container (min-width: 600px) {
+  .support-figure {
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .support-figure g {
+    transition: none;
+  }
+}

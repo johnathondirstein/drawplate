@@ -1,0 +1,963 @@
+/* Watch page. The picture leads, the answer sits beside it, then the four heads and two folds. The
+   page shell (.hub), the quiet buttons and the one pill are in developers.css. No text under 13px. */
+.hub.watch {
+  gap: 48px;
+  padding-block: 40px 96px;
+}
+
+.hub.watch h1 {
+  font-size: var(--size-title);
+  letter-spacing: -0.025em;
+}
+
+.hub.watch h2.label {
+  font-size: var(--size-heading);
+  letter-spacing: -0.01em;
+}
+
+.watch-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.watch-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.watch-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--aside);
+  align-items: start;
+  gap: 32px 48px;
+}
+
+.watch-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* The answer. Its badge and tint are the ones Studio uses, from workspace.css. */
+/* Its headline too: without this rule ".hub h2:not(.card-title)" in developers.css makes it larger. */
+.hub .answer-head .answer-copy > :is(h1, h2) {
+  font-size: var(--size-answer);
+}
+
+.load-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+}
+
+.load-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* What the printer itself has counted, under the answer. Two blocks, parted by one rule. */
+.watch-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 32px;
+}
+
+.hw-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.hw-stack > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.hw-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.hw-bars {
+  display: grid;
+  gap: 8px;
+}
+
+.hw-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  font-size: var(--size-label);
+}
+
+.hw-bar > svg {
+  grid-column: 1 / -1;
+  overflow: visible;
+}
+
+.hw-rail {
+  stroke: var(--border);
+}
+
+.hw-run {
+  stroke: var(--release);
+  stroke-width: 2;
+}
+
+.hw-mark {
+  fill: var(--release);
+}
+
+.hw-bar[data-tone='quiet'] .hw-run {
+  stroke: var(--muted);
+}
+
+.hw-bar[data-tone='quiet'] .hw-mark {
+  fill: var(--muted);
+}
+
+.hw-bar[data-tone='alert'] .hw-run {
+  stroke: var(--action);
+}
+
+.hw-bar[data-tone='alert'] .hw-mark {
+  fill: var(--action);
+}
+
+.hw-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hw-counts dt {
+  color: var(--muted);
+  font-size: var(--size-micro);
+}
+
+.hw-counts dd {
+  font-size: var(--size-heading);
+  font-weight: 600;
+}
+
+.hw-facts {
+  display: grid;
+  gap: 4px;
+  font-size: var(--size-label);
+}
+
+.hw-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.hw-facts dt {
+  color: var(--muted);
+}
+
+.hw-facts dd {
+  font-weight: 560;
+}
+
+.hw-caption {
+  margin-top: 4px;
+}
+
+/* The monitor. It is dark in both themes, like any screen. */
+.monitor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.monitor-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--card-radius);
+  background: #0d0f10;
+  color: #f0f0ed;
+}
+
+.monitor-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.monitor-words {
+  max-width: 44ch;
+  padding: 24px;
+  text-align: center;
+}
+
+.monitor-screen {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: clamp(152px, 30%, 280px);
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 32%);
+  border-radius: var(--r-control);
+  background: #181918;
+}
+
+.monitor-screen[data-state='waiting'] {
+  padding: 10px;
+}
+
+.monitor-frame > .u1-activity .u1-motion {
+  width: min(220px, 40vw);
+}
+
+.monitor-frame .u1-motion-mark {
+  color: currentColor;
+}
+
+.monitor-screen > canvas {
+  width: 100%;
+  height: auto;
+}
+
+.monitor-screen > p {
+  padding: 12px;
+  font-size: var(--size-micro);
+}
+
+.monitor-head {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.monitor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+
+.monitor-tools > p {
+  flex: 1 1 280px;
+}
+
+/* The layer that is drawn over the camera, and what its colors mean. Each has a row to itself. */
+.ghost-layer,
+.ghost-key {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.ghost-layer > label {
+  display: flex;
+  flex: 1 1 280px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+}
+
+.ghost-key > li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* One line of readings, always under the picture. */
+.monitor-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  font-size: var(--size-label);
+}
+
+.monitor-job {
+  min-width: 0;
+  margin-left: auto;
+}
+
+/* The line of the print. The slider lies exactly over the drawing. */
+.timeline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 20px;
+}
+
+.timeline:has(> .btn-icon) {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.timeline > :not(.btn-icon) {
+  grid-column: -2 / -1;
+}
+
+.timeline-line {
+  position: relative;
+}
+
+/* At either end half of the dot is outside the drawing. */
+.timeline-track {
+  overflow: visible;
+}
+
+.timeline-line > input {
+  position: absolute;
+  inset: -4px auto -4px -10px;
+  /* The middle of the thumb, not its edge, reaches both ends of the line. */
+  width: calc(100% + 20px);
+  height: 44px;
+  margin: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+.timeline-line > input::-webkit-slider-runnable-track {
+  height: 20px;
+  background: transparent;
+}
+
+/* The attribute is named so this beats the shared range thumb, which pulls itself up 8px. */
+.timeline-line > input[type='range']::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: 0;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink);
+  appearance: none;
+}
+
+.timeline-line > input::-moz-range-track {
+  height: 20px;
+  background: transparent;
+}
+
+.timeline-line > input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.timeline-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: none;
+}
+
+.timeline-notes {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+}
+
+/* The four heads, open on the page. Two on the left of the printer, two on the right. */
+.rack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.rack-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: var(--tap-quiet);
+}
+
+.rack-bays {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.rack-side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  padding-right: 20px;
+}
+
+.bay + .bay {
+  padding-right: 0;
+  padding-left: 20px;
+  border-left: 1px solid var(--border);
+}
+
+.bay-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+.bay-name > .number {
+  flex-basis: 100%;
+  font-size: var(--size-control);
+}
+
+.bay-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--size-label);
+  font-weight: 560;
+  line-height: 1.4;
+}
+
+.bay-state > .bay-hold {
+  flex: none;
+  color: var(--hold);
+}
+
+.bay-state > .state-icon {
+  margin-top: 1px;
+}
+
+.rack-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bay-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  color: var(--muted);
+  font-size: var(--size-micro);
+}
+
+.bay-pa[data-high] {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--warn-wash);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.bay-facts > [data-fault] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.bay-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding-block: 8px;
+  font-size: var(--size-control);
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.bay-confirm > input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+/* The two folds */
+.watch-more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.watch-more .disclosure-body {
+  padding: 8px 16px 24px;
+}
+
+.temp-charts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.temp-chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+}
+
+.temp-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--size-control);
+}
+
+.temp-now {
+  margin-left: auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.temp-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: none;
+  color: var(--muted);
+  font-size: var(--size-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One color to a head, the same hues as the head swatches, lifted where the page is dark. */
+.temp-line-1 {
+  stroke: #2a2d32;
+}
+
+.temp-line-2 {
+  stroke: #0d9488;
+}
+
+.temp-line-3 {
+  stroke: #9a8558;
+}
+
+.temp-line-4 {
+  stroke: #7a5cc8;
+}
+
+[data-theme='slate'] .temp-line-1 {
+  stroke: #c4c7c0;
+}
+
+[data-theme='slate'] .temp-line-2 {
+  stroke: #2dd4bf;
+}
+
+[data-theme='slate'] .temp-line-3 {
+  stroke: #e8dfce;
+}
+
+[data-theme='slate'] .temp-line-4 {
+  stroke: #ab92ee;
+}
+
+.connect-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 24px 48px;
+}
+
+.reach {
+  min-width: 0;
+}
+
+.connect-grid .copy-line code {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.hub .copy-line > .btn-raised {
+  background: var(--surface);
+}
+
+.hub .copy-line > .btn-raised:disabled {
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+}
+
+.pin {
+  max-width: 400px;
+}
+
+/* Peel Lab */
+.peel-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+
+.peel-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+
+.hub.watch .peel-answer h2 {
+  font-size: var(--size-answer);
+  line-height: 1.2;
+}
+
+.peel-answer > .surface-refusal {
+  flex-basis: 100%;
+}
+
+.peel-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.peel-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  min-height: 44px;
+}
+
+.heat-key,
+.release-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.release-pick > input {
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.surfaces {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 32px;
+}
+
+.surface {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.surface > figcaption {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.surface-view,
+.surface-loupe {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-frame);
+}
+
+.surface-view > canvas,
+.surface-loupe > canvas {
+  width: 100%;
+  height: auto;
+}
+
+.surface-wait,
+.surface-empty {
+  aspect-ratio: 4 / 3;
+}
+
+.surface-empty {
+  width: 100%;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-frame);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--size-label);
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.surface-empty:hover {
+  background: var(--surface-subtle);
+}
+
+.surface-refusal {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 62ch;
+  font-size: var(--size-label);
+}
+
+.surface-refusal > .state-icon {
+  margin-top: 3px;
+}
+
+.peel-over {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.corner {
+  cursor: grab;
+  touch-action: none;
+}
+
+.corner:active {
+  cursor: grabbing;
+}
+
+.corner-frame {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.corner-ring {
+  fill: rgb(255 255 255 / 72%);
+  stroke: var(--brand);
+  stroke-width: 2;
+}
+
+.corner-cross {
+  fill: none;
+  stroke: #161716;
+  stroke-width: 1.5;
+}
+
+.corner:focus-visible {
+  outline: none;
+}
+
+.corner:focus-visible > .corner-ring {
+  fill: #ffffff;
+  stroke-width: 6;
+}
+
+/* A finger can still scroll the page up and down from here. */
+.loupe-frame {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.loupe-frame:focus-visible {
+  outline-offset: -3px;
+}
+
+.loupe-frame > rect {
+  fill: rgb(255 255 255 / 8%);
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.formula {
+  padding: 8px 16px 24px;
+}
+
+.formula pre {
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--r-control);
+  background: var(--track);
+  white-space: pre-wrap;
+}
+
+.proof {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.proof-print {
+  display: none;
+}
+
+.verifier-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.verifier-answer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.verifier-rows {
+  margin-top: 12px;
+}
+
+.verifier-rows > div {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 4px 16px;
+  padding-block: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.verifier-rows dd {
+  display: grid;
+  gap: 4px;
+}
+
+@media (max-width: 1023px) {
+  .watch-stage,
+  .connect-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .temp-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .hub.watch {
+    gap: 32px;
+    padding-block: 24px 72px;
+  }
+
+  .rack-bays,
+  .surfaces {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The words get the whole width, under their badge. */
+  .hub .notice[data-verdict] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .monitor-job {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .load-actions > .btn {
+    flex: 1 1 100%;
+  }
+
+  .watch-more .disclosure-body,
+  .formula {
+    padding-inline: 0;
+  }
+
+  .verifier-rows > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 479px) {
+  .temp-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .peel-tools > .seg {
+    width: 100%;
+  }
+
+  .peel-tools > .seg > button {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+  }
+
+  .connect-grid .copy-line > .btn {
+    width: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .monitor-frame,
+  .surface-view,
+  .surface-loupe {
+    border: 1px solid CanvasText;
+  }
+
+  .timeline-line > input[type='range']::-webkit-slider-thumb {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .timeline-line > input::-moz-range-thumb {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+
+/* On paper Peel Lab is only its result: the answer, both surfaces, the numbers and the hash. */
+@media print {
+  .watch-page:has(.proof-print) > :not(main),
+  .watch-page:has(.proof-print) .watch-head,
+  .watch-page .peel-lab:has(.proof-print) > :not(.proof),
+  .watch-page .proof:has(.proof-print) > :not(.proof-card),
+  .watch-page .proof-card > :not(.proof-print) {
+    display: none;
+  }
+
+  .watch-page .proof {
+    padding: 0;
+    border: 0;
+  }
+
+  .watch-page .proof-print {
+    display: grid;
+    gap: 16px;
+    color: #161716;
+  }
+
+  .watch-page .proof-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .watch-page .proof-pair figure {
+    break-inside: avoid;
+  }
+
+  .watch-page .proof-pair img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "slicer": "Snapmaker Orca 2.4.2",
+  "machineProfile": "Snapmaker U1 (0.6 nozzle)",
+  "processProfile": "0.24mm Standard @Snapmaker U1 (0.6 nozzle)",
+  "primeTowerBrimWidthMm": 8,
+  "partA_plaSupports": {
+    "label": "peel_test_A_pla_supports.3mf",
+    "slicer": "Snapmaker Orca 2.4.2",
+    "nozzleMm": 0.6,
+    "verdict": "PASS",
+    "passed": true,
+    "receiptId": "sha256:aac34bd7ccfcf629a3f316db60a083e61f17f32b607dad03804f0aaf2756a461",
+    "totalLines": 188322,
+    "layerCount": 121,
+    "toolchangeCount": 0,
+    "totalEstimatedGrams": 23.290122951974784,
+    "totalViolationCount": 0,
+    "featureExtrusion": {
+      "heads": [
+        {
+          "head": 1,
+          "modelMm3": 15168.995,
+          "otherMm3": 57.975,
+          "primeTowerMm3": 0.0,
+          "supportBodyMm3": 3187.153,
+          "supportInterfaceMm3": 368.234
+        },
+        {
+          "head": 2,
+          "modelMm3": 0.0,
+          "otherMm3": 0.0,
+          "primeTowerMm3": 0.0,
+          "supportBodyMm3": 0.0,
+          "supportInterfaceMm3": 0.0
+        },
+        {
+          "head": 3,
+          "modelMm3": 0.0,
+          "otherMm3": 0.0,
+          "primeTowerMm3": 0.0,
+          "supportBodyMm3": 0.0,
+          "supportInterfaceMm3": 0.0
+        },
+        {
+          "head": 4,
+          "modelMm3": 0.0,
+          "otherMm3": 0.0,
+          "primeTowerMm3": 0.0,
+          "supportBodyMm3": 0.0,
+          "supportInterfaceMm3": 0.0
+        }
+      ],
+      "supportInterfaceProof": {
+        "contaminatedReleaseHeads": [],
+        "interfaceHeads": [
+          1
+        ],
+        "isolatedReleaseHeads": [],
+        "primeTowerMm3": 0.0,
+        "totalSupportInterfaceMm3": 368.234
+      }
+    }
+  },
+  "partB_petgRelease": {
+    "label": "peel_test_B_petg_release.3mf",
+    "slicer": "Snapmaker Orca 2.4.2",
+    "nozzleMm": 0.6,
+    "verdict": "PASS",
+    "passed": true,
+    "receiptId": "sha256:055ff149604e667ee8480c4fafab1c7d2cd243b43337aa9f275e06d54c95d110",
+    "totalLines": 115483,
+    "layerCount": 121,
+    "toolchangeCount": 6,
+    "totalEstimatedGrams": 35.980275430485364,
+    "totalViolationCount": 0,
+    "featureExtrusion": {
+      "heads": [
+        {
+          "head": 1,
+          "modelMm3": 15168.995,
+          "otherMm3": 276.154,
+          "primeTowerMm3": 6713.35,
+          "supportBodyMm3": 5808.96,
+          "supportInterfaceMm3": 0.0
+        },
+        {
+          "head": 2,
+          "modelMm3": 0.0,
+          "otherMm3": 181.934,
+          "primeTowerMm3": 144.878,
+          "supportBodyMm3": 0.0,
+          "supportInterfaceMm3": 697.302
+        },
+        {
+          "head": 3,
+          "modelMm3": 0.0,
+          "otherMm3": 0.0,
+          "primeTowerMm3": 0.0,
+          "supportBodyMm3": 0.0,
+          "supportInterfaceMm3": 0.0
+        },
+        {
+          "head": 4,
+          "modelMm3": 0.0,
+          "otherMm3": 0.0,
+          "primeTowerMm3": 0.0,
+          "supportBodyMm3": 0.0,
+          "supportInterfaceMm3": 0.0
+        }
+      ],
+      "supportInterfaceProof": {
+        "contaminatedReleaseHeads": [],
+        "interfaceHeads": [
+          2
+        ],
+        "isolatedReleaseHeads": [
+          2
+        ],
+        "primeTowerMm3": 6858.228,
+        "totalSupportInterfaceMm3": 697.302
+      }
+    }
+  }
+}

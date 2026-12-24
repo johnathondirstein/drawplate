@@ -1,0 +1,1066 @@
+{
+  "source": "Real Snapmaker U1 (lava_2.1.0.157, 4x 0.6mm hardened steel, sanitized read-only Moonraker snapshot)",
+  "status": {
+    "bed_mesh": {
+      "profile_name": "adaptive-7FA179A1D0",
+      "mesh_min": [
+        88.1,
+        79.3
+      ],
+      "mesh_max": [
+        181.88,
+        190.7
+      ],
+      "probed_matrix": [
+        [
+          -0.02125,
+          -0.083333,
+          -0.125417,
+          -0.1025
+        ],
+        [
+          -0.01,
+          -0.012917,
+          -0.07625,
+          -0.138333
+        ],
+        [
+          0.042083,
+          0.012083,
+          -0.03125,
+          -0.107917
+        ],
+        [
+          0.0375,
+          0.0325,
+          -0.014583,
+          -0.082917
+        ],
+        [
+          0.095,
+          0.015417,
+          -0.028333,
+          -0.029583
+        ]
+      ],
+      "mesh_matrix": [
+        [
+          -0.02125,
+          -0.037642,
+          -0.065071,
+          -0.083333,
+          -0.097046,
+          -0.115481,
+          -0.125417,
+          -0.120383,
+          -0.109404,
+          -0.1025
+        ],
+        [
+          -0.018938,
+          -0.030685,
+          -0.050515,
+          -0.064404,
+          -0.07896,
+          -0.100065,
+          -0.112608,
+          -0.114081,
+          -0.113441,
+          -0.112772
+        ],
+        [
+          -0.014627,
+          -0.01879,
+          -0.026211,
+          -0.032957,
+          -0.048856,
+          -0.07427,
+          -0.091059,
+          -0.103292,
+          -0.119762,
+          -0.129414
+        ],
+        [
+          -0.01,
+          -0.009861,
+          -0.010241,
+          -0.012917,
+          -0.029441,
+          -0.057096,
+          -0.07625,
+          -0.095142,
+          -0.122256,
+          -0.138333
+        ],
+        [
+          0.004676,
+          0.003087,
+          -9.5e-05,
+          -0.004281,
+          -0.019541,
+          -0.04479,
+          -0.062707,
+          -0.083273,
+          -0.11346,
+          -0.131429
+        ],
+        [
+          0.028111,
+          0.022687,
+          0.013273,
+          0.00567,
+          -0.007331,
+          -0.028049,
+          -0.043349,
+          -0.065131,
+          -0.097921,
+          -0.117525
+        ],
+        [
+          0.042083,
+          0.034503,
+          0.02159,
+          0.012083,
+          0.000454,
+          -0.017546,
+          -0.03125,
+          -0.053546,
+          -0.087546,
+          -0.107917
+        ],
+        [
+          0.041519,
+          0.035906,
+          0.026233,
+          0.018673,
+          0.00711,
+          -0.011228,
+          -0.025145,
+          -0.047221,
+          -0.080826,
+          -0.100954
+        ],
+        [
+          0.037824,
+          0.035751,
+          0.031892,
+          0.027781,
+          0.015994,
+          -0.0035,
+          -0.018077,
+          -0.039394,
+          -0.071619,
+          -0.090898
+        ],
+        [
+          0.0375,
+          0.036827,
+          0.035265,
+          0.0325,
+          0.02046,
+          0.000272,
+          -0.014583,
+          -0.034707,
+          -0.064886,
+          -0.082917
+        ],
+        [
+          0.053123,
+          0.047039,
+          0.036564,
+          0.028423,
+          0.015743,
+          -0.004067,
+          -0.017858,
+          -0.032851,
+          -0.054623,
+          -0.067559
+        ],
+        [
+          0.079173,
+          0.063728,
+          0.037834,
+          0.020401,
+          0.006693,
+          -0.012354,
+          -0.024318,
+          -0.030991,
+          -0.039145,
+          -0.04383
+        ],
+        [
+          0.095,
+          0.073836,
+          0.038525,
+          0.015417,
+          0.001086,
+          -0.017485,
+          -0.028333,
+          -0.029972,
+          -0.029889,
+          -0.029583
+        ]
+      ],
+      "profiles": {
+        "default": {
+          "points": [
+            [
+              -0.335833,
+              -0.244583,
+              -0.128333,
+              -0.080833,
+              -0.072917,
+              -0.051667,
+              -0.034167,
+              -0.05875,
+              -0.032917,
+              -0.051667,
+              -0.0825,
+              -0.11,
+              -0.114583
+            ],
+            [
+              -0.262917,
+              -0.157917,
+              -0.120417,
+              -0.056667,
+              -0.050417,
+              -0.025417,
+              -0.025,
+              -0.063333,
+              -0.065833,
+              -0.072917,
+              -0.085833,
+              -0.097083,
+              -0.131667
+            ],
+            [
+              -0.22,
+              -0.12125,
+              -0.092917,
+              -0.0675,
+              -0.065833,
+              -0.061667,
+              -0.060833,
+              -0.08375,
+              -0.097083,
+              -0.11375,
+              -0.117083,
+              -0.1225,
+              -0.149583
+            ],
+            [
+              -0.15125,
+              -0.077917,
+              -0.078333,
+              -0.08625,
+              -0.050833,
+              -0.048333,
+              -0.082083,
+              -0.075417,
+              -0.0975,
+              -0.13125,
+              -0.133333,
+              -0.117083,
+              -0.136667
+            ],
+            [
+              -0.104167,
+              -0.037917,
+              -0.03125,
+              -0.020833,
+              -0.009583,
+              -0.00125,
+              -0.047917,
+              -0.06375,
+              -0.095,
+              -0.1325,
+              -0.122917,
+              -0.122917,
+              -0.118333
+            ],
+            [
+              -0.062917,
+              -0.004167,
+              0.017917,
+              0.034583,
+              0.072917,
+              0.044583,
+              -0.01875,
+              -0.04875,
+              -0.109583,
+              -0.134583,
+              -0.134167,
+              -0.13,
+              -0.124583
+            ],
+            [
+              -0.05,
+              0.035833,
+              0.039167,
+              0.035,
+              0.102917,
+              0.0575,
+              -0.0075,
+              -0.020833,
+              -0.08,
+              -0.134167,
+              -0.143333,
+              -0.135,
+              -0.145417
+            ],
+            [
+              -0.020417,
+              0.037917,
+              0.05375,
+              0.046667,
+              0.063333,
+              0.052917,
+              0.000833,
+              -0.0275,
+              -0.083333,
+              -0.128333,
+              -0.140417,
+              -0.142083,
+              -0.107083
+            ],
+            [
+              -0.002917,
+              0.054167,
+              0.06125,
+              0.045,
+              0.052083,
+              0.03625,
+              0.009583,
+              -0.02625,
+              -0.077917,
+              -0.1175,
+              -0.135417,
+              -0.14,
+              -0.129583
+            ],
+            [
+              0.002083,
+              0.067917,
+              0.09625,
+              0.04125,
+              0.040833,
+              0.029167,
+              -0.0075,
+              -0.029167,
+              -0.064167,
+              -0.127917,
+              -0.137917,
+              -0.140833,
+              -0.165833
+            ],
+            [
+              -0.03875,
+              0.0375,
+              0.064583,
+              0.04625,
+              0.03625,
+              0.0175,
+              -0.010417,
+              -0.0325,
+              -0.040417,
+              -0.097083,
+              -0.122083,
+              -0.14,
+              -0.15125
+            ],
+            [
+              -0.108333,
+              -0.029167,
+              0.036667,
+              0.055417,
+              0.04875,
+              0.029583,
+              0.0075,
+              -0.027917,
+              -0.039583,
+              -0.07,
+              -0.111667,
+              -0.11,
+              -0.162917
+            ],
+            [
+              -0.177083,
+              -0.115417,
+              -0.019583,
+              0.032083,
+              0.054167,
+              0.03375,
+              0.01875,
+              -0.013333,
+              -0.026667,
+              -0.059583,
+              -0.113333,
+              -0.14875,
+              -0.18
+            ]
+          ],
+          "mesh_params": {
+            "x_count": 13,
+            "y_count": 13,
+            "mesh_x_pps": 2,
+            "mesh_y_pps": 2,
+            "algo": "bicubic",
+            "tension": 0.2,
+            "min_x": 3.0,
+            "max_x": 267.0,
+            "min_y": 3.0,
+            "max_y": 267.0
+          }
+        }
+      },
+      "progress": {
+        "current_point": 20,
+        "total_points": 20,
+        "probe_state": "completed",
+        "preheat_total_duration": 60,
+        "preheat_remaining_time": 0
+      }
+    },
+    "tmc2240 stepper_x": {
+      "mcu_phase_offset": 1,
+      "phase_offset_position": 520.8031249985074,
+      "run_current": 0.9998931827716022,
+      "hold_current": 0.9998931827716022,
+      "drv_status": {
+        "sg_result": 106,
+        "cs_actual": 31
+      },
+      "temperature": 52.0
+    },
+    "tmc2240 stepper_y": {
+      "mcu_phase_offset": 0,
+      "phase_offset_position": -66.4000000000006,
+      "run_current": 0.9998931827716022,
+      "hold_current": 0.9998931827716022,
+      "drv_status": {
+        "sg_result": 104,
+        "cs_actual": 31
+      },
+      "temperature": 55.0
+    },
+    "homing_precise_corexy": {
+      "c_a_full_phase": 12.875,
+      "c_b_full_phase": 0.375,
+      "use_calibration_origin": true,
+      "calibrated_origin": [
+        13.0,
+        0.5
+      ]
+    },
+    "extruder": {
+      "temperature": 33.0,
+      "target": 0.0,
+      "power": 0.0,
+      "can_extrude": false,
+      "extruder_index": 0,
+      "nozzle_diameter": 0.6,
+      "nozzle_volume_type": "standard",
+      "printing_e_pos": 0,
+      "activating_move": false,
+      "state": "PARKED",
+      "park_pin": true,
+      "active_pin": false,
+      "grab_valid_pin": false,
+      "real_extruder_stats": [
+        "extruder2",
+        0
+      ],
+      "extruder_offset": [
+        0.012174777378900714,
+        -0.02600709404092072,
+        0.0
+      ],
+      "switch_count": 198,
+      "retry_count": 0,
+      "error_count": 0,
+      "last_maintenance_count": 0,
+      "pressure_advance": 0.011073,
+      "smooth_time": 0.04,
+      "motion_queue": null
+    },
+    "extruder1": {
+      "temperature": 33.0,
+      "target": 0.0,
+      "power": 0.0,
+      "can_extrude": false,
+      "extruder_index": 1,
+      "nozzle_diameter": 0.6,
+      "nozzle_volume_type": "standard",
+      "printing_e_pos": -5.0,
+      "activating_move": false,
+      "state": "PARKED",
+      "park_pin": true,
+      "active_pin": false,
+      "grab_valid_pin": false,
+      "real_extruder_stats": [
+        "extruder2",
+        0
+      ],
+      "extruder_offset": [
+        0.2248207828646116,
+        0.01197765753701674,
+        -0.09549999999883751
+      ],
+      "switch_count": 291,
+      "retry_count": 0,
+      "error_count": 1,
+      "last_maintenance_count": 0,
+      "pressure_advance": 0.014201,
+      "smooth_time": 0.04,
+      "motion_queue": null
+    },
+    "extruder2": {
+      "temperature": 220.0,
+      "target": 220.0,
+      "power": 0.2931951012109396,
+      "can_extrude": true,
+      "extruder_index": 2,
+      "nozzle_diameter": 0.6,
+      "nozzle_volume_type": "standard",
+      "printing_e_pos": 0,
+      "activating_move": false,
+      "state": "ACTIVATE",
+      "park_pin": false,
+      "active_pin": true,
+      "grab_valid_pin": true,
+      "real_extruder_stats": [
+        "extruder2",
+        0
+      ],
+      "extruder_offset": [
+        -0.07521744952467735,
+        0.02600709404092072,
+        0.0075000000023266455
+      ],
+      "switch_count": 204,
+      "retry_count": 0,
+      "error_count": 0,
+      "last_maintenance_count": 0,
+      "pressure_advance": 0.015,
+      "smooth_time": 0.04,
+      "motion_queue": null
+    },
+    "extruder3": {
+      "temperature": 35.0,
+      "target": 0.0,
+      "power": 0.0,
+      "can_extrude": false,
+      "extruder_index": 3,
+      "nozzle_diameter": 0.6,
+      "nozzle_volume_type": "standard",
+      "printing_e_pos": -2.0,
+      "activating_move": false,
+      "state": "PARKED",
+      "park_pin": true,
+      "active_pin": false,
+      "grab_valid_pin": false,
+      "real_extruder_stats": [
+        "extruder2",
+        0
+      ],
+      "extruder_offset": [
+        -0.2248207828646116,
+        -0.012526149355807092,
+        -0.12833333332964703
+      ],
+      "switch_count": 343,
+      "retry_count": 0,
+      "error_count": 0,
+      "last_maintenance_count": 0,
+      "pressure_advance": 0.14,
+      "smooth_time": 0.04,
+      "motion_queue": null
+    },
+    "filament_detect": {
+      "info": [
+        {
+          "VERSION": 1,
+          "VENDOR": "Snapmaker",
+          "MANUFACTURER": "Polymaker",
+          "MAIN_TYPE": "PETG-CF",
+          "SUB_TYPE": "",
+          "TRAY": 0,
+          "ALPHA": 255,
+          "MULTI_MODE": 0,
+          "COLOR_NUMS": 1,
+          "ARGB_COLOR": 4284506216,
+          "RGB_1": 6316136,
+          "RGB_2": 0,
+          "RGB_3": 0,
+          "RGB_4": 0,
+          "RGB_5": 0,
+          "DIAMETER": 175,
+          "WEIGHT": 1000,
+          "LENGTH": 325,
+          "DRYING_TEMP": 65,
+          "DRYING_TIME": 8,
+          "HOTEND_MAX_TEMP": 270,
+          "HOTEND_MIN_TEMP": 240,
+          "BED_TYPE": 1,
+          "BED_TEMP": 80,
+          "FIRST_LAYER_TEMP": 255,
+          "OTHER_LAYER_TEMP": 255,
+          "SKU": 34308,
+          "MF_DATE": "19700101",
+          "RSA_KEY_VERSION": 0,
+          "OFFICIAL": true,
+          "CARD_TYPE": "M1",
+          "CARD_EVENT_TIME": 2846.002435357
+        },
+        {
+          "VERSION": 1,
+          "VENDOR": "Snapmaker",
+          "MANUFACTURER": "Polymaker",
+          "MAIN_TYPE": "PETG",
+          "SUB_TYPE": "HF",
+          "TRAY": 0,
+          "ALPHA": 255,
+          "MULTI_MODE": 0,
+          "COLOR_NUMS": 1,
+          "ARGB_COLOR": 4294671899,
+          "RGB_1": 16481819,
+          "RGB_2": 0,
+          "RGB_3": 0,
+          "RGB_4": 0,
+          "RGB_5": 0,
+          "DIAMETER": 175,
+          "WEIGHT": 1000,
+          "LENGTH": 300,
+          "DRYING_TEMP": 55,
+          "DRYING_TIME": 6,
+          "HOTEND_MAX_TEMP": 260,
+          "HOTEND_MIN_TEMP": 240,
+          "BED_TYPE": 1,
+          "BED_TEMP": 70,
+          "FIRST_LAYER_TEMP": 245,
+          "OTHER_LAYER_TEMP": 245,
+          "SKU": 34161,
+          "MF_DATE": "19700101",
+          "RSA_KEY_VERSION": 0,
+          "OFFICIAL": true,
+          "CARD_TYPE": "M1",
+          "CARD_EVENT_TIME": 3120.934511029
+        },
+        {
+          "VERSION": 1,
+          "VENDOR": "Snapmaker",
+          "MANUFACTURER": "Polymaker",
+          "MAIN_TYPE": "PLA",
+          "SUB_TYPE": "Matte",
+          "TRAY": 0,
+          "ALPHA": 255,
+          "MULTI_MODE": 0,
+          "COLOR_NUMS": 1,
+          "ARGB_COLOR": 4294967295,
+          "RGB_1": 16777215,
+          "RGB_2": 0,
+          "RGB_3": 0,
+          "RGB_4": 0,
+          "RGB_5": 0,
+          "DIAMETER": 175,
+          "WEIGHT": 1000,
+          "LENGTH": 300,
+          "DRYING_TEMP": 55,
+          "DRYING_TIME": 6,
+          "HOTEND_MAX_TEMP": 230,
+          "HOTEND_MIN_TEMP": 190,
+          "BED_TYPE": 1,
+          "BED_TEMP": 60,
+          "FIRST_LAYER_TEMP": 230,
+          "OTHER_LAYER_TEMP": 220,
+          "SKU": 34076,
+          "MF_DATE": "19700101",
+          "RSA_KEY_VERSION": 0,
+          "OFFICIAL": true,
+          "CARD_TYPE": "M1",
+          "CARD_EVENT_TIME": 168805.682448034
+        },
+        {
+          "VERSION": 1,
+          "VENDOR": "Snapmaker",
+          "MANUFACTURER": "Polymaker",
+          "MAIN_TYPE": "TPU",
+          "SUB_TYPE": "95A HF",
+          "TRAY": 0,
+          "ALPHA": 255,
+          "MULTI_MODE": 0,
+          "COLOR_NUMS": 1,
+          "ARGB_COLOR": 4278190080,
+          "RGB_1": 0,
+          "RGB_2": 0,
+          "RGB_3": 0,
+          "RGB_4": 0,
+          "RGB_5": 0,
+          "DIAMETER": 175,
+          "WEIGHT": 1000,
+          "LENGTH": 345,
+          "DRYING_TEMP": 65,
+          "DRYING_TIME": 6,
+          "HOTEND_MAX_TEMP": 250,
+          "HOTEND_MIN_TEMP": 200,
+          "BED_TYPE": 1,
+          "BED_TEMP": 35,
+          "FIRST_LAYER_TEMP": 230,
+          "OTHER_LAYER_TEMP": 230,
+          "SKU": 34176,
+          "MF_DATE": "19700101",
+          "RSA_KEY_VERSION": 0,
+          "OFFICIAL": true,
+          "CARD_TYPE": "M1",
+          "CARD_EVENT_TIME": 7909.959619855
+        }
+      ],
+      "state": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "config": {
+        "startup_stay": false
+      }
+    },
+    "filament_feed left": {
+      "extruder1": {
+        "module_exist": true,
+        "filament_detected": true,
+        "disable_auto": false,
+        "channel_state": "load_finish",
+        "channel_error": "ok",
+        "channel_error_state": "none",
+        "channel_action_state": "load_finish"
+      },
+      "extruder0": {
+        "module_exist": true,
+        "filament_detected": true,
+        "disable_auto": false,
+        "channel_state": "load_finish",
+        "channel_error": "ok",
+        "channel_error_state": "none",
+        "channel_action_state": "load_finish"
+      }
+    },
+    "filament_feed right": {
+      "extruder2": {
+        "module_exist": true,
+        "filament_detected": true,
+        "disable_auto": false,
+        "channel_state": "load_finish",
+        "channel_error": "ok",
+        "channel_error_state": "none",
+        "channel_action_state": "load_finish"
+      },
+      "extruder3": {
+        "module_exist": true,
+        "filament_detected": false,
+        "disable_auto": true,
+        "channel_state": "wait_insert",
+        "channel_error": "ok",
+        "channel_error_state": "none",
+        "channel_action_state": "none"
+      }
+    },
+    "filament_motion_sensor e0_filament": {
+      "filament_detected": true,
+      "enabled": true
+    },
+    "filament_motion_sensor e1_filament": {
+      "filament_detected": true,
+      "enabled": true
+    },
+    "filament_motion_sensor e2_filament": {
+      "filament_detected": true,
+      "enabled": true
+    },
+    "filament_motion_sensor e3_filament": {
+      "filament_detected": true,
+      "enabled": true
+    },
+    "print_task_config": {
+      "filament_vendor": [
+        "Snapmaker",
+        "Snapmaker",
+        "Snapmaker",
+        "Snapmaker"
+      ],
+      "filament_type": [
+        "PETG-CF",
+        "PETG",
+        "PLA",
+        "TPU"
+      ],
+      "filament_sub_type": [
+        "",
+        "HF",
+        "Matte",
+        "95A HF"
+      ],
+      "filament_color": [
+        4284506216,
+        4294671899,
+        4294967295,
+        4278190080
+      ],
+      "filament_color_rgba": [
+        "606068FF",
+        "FB7E1BFF",
+        "FFFFFFFF",
+        "000000FF"
+      ],
+      "filament_color_multi": [
+        {
+          "nums": 1,
+          "alpha": 255,
+          "mode": 0,
+          "colors": [
+            "606068"
+          ]
+        },
+        {
+          "nums": 1,
+          "alpha": 255,
+          "mode": 0,
+          "colors": [
+            "FB7E1B"
+          ]
+        },
+        {
+          "nums": 1,
+          "alpha": 255,
+          "mode": 0,
+          "colors": [
+            "FFFFFF"
+          ]
+        },
+        {
+          "nums": 1,
+          "alpha": 255,
+          "mode": 0,
+          "colors": [
+            "000000"
+          ]
+        }
+      ],
+      "filament_official": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "filament_sku": [
+        34308,
+        34161,
+        34076,
+        34176
+      ],
+      "filament_edit": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "filament_exist": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "filament_soft": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "extruder_map_table": [
+        0,
+        1,
+        2,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "extruders_used": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "extruders_replenished": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "time_lapse_camera": false,
+      "auto_bed_leveling": true,
+      "flow_calibrate": false,
+      "flow_calib_extruders": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "shaper_calibrate": false,
+      "auto_replenish_filament": true,
+      "replenish_ignore_color": false,
+      "filament_entangle_detect": false,
+      "filament_entangle_sen": "medium",
+      "end_led_turn_off": false,
+      "end_unload_filament": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "reprint_info": {
+        "auto_bed_leveling": true,
+        "flow_calibrate": false,
+        "flow_calib_extruders": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "time_lapse_camera": false,
+        "extruder_map_table": [
+          0,
+          1,
+          2,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "extruders_used": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "end_unload_filament": [
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "filament_spool_id": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "toolhead": {
+      "homed_axes": "xyz",
+      "axis_minimum": [
+        0.0,
+        0.0,
+        -6.0,
+        0.0
+      ],
+      "axis_maximum": [
+        271.0,
+        335.0,
+        275.0,
+        0.0
+      ],
+      "print_time": 205854.68434385132,
+      "stalls": 40,
+      "estimated_print_time": 205852.4598573,
+      "extruder": "extruder2",
+      "position": [
+        178.98878255047532,
+        153.89400709404092,
+        47.40222037433931,
+        46225.66454003581
+      ],
+      "max_velocity": 500.0,
+      "max_accel": 3000.0,
+      "minimum_cruise_ratio": 0.5,
+      "square_corner_velocity": 8.0
+    },
+    "gcode_move": {
+      "speed_factor": 1.0,
+      "speed": 4500.0,
+      "extrude_factor": 1.0,
+      "absolute_coordinates": true,
+      "absolute_extrude": false,
+      "homing_origin": [
+        -0.07521744952467735,
+        0.02600709404092072,
+        0.0075000000023266455,
+        0.0
+      ],
+      "position": [
+        178.98878255047532,
+        153.89400709404092,
+        47.48750000000232,
+        46225.66454003581
+      ],
+      "gcode_position": [
+        179.064,
+        153.868,
+        47.48,
+        77.36534000009851
+      ]
+    }
+  }
+}

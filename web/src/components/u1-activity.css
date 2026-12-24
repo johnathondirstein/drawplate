@@ -1,0 +1,69 @@
+.u1-activity {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 100%;
+  font-size: var(--size-label);
+  font-weight: 560;
+  line-height: 1.4;
+}
+.u1-activity.is-compact {
+  flex-direction: row;
+  gap: 8px;
+  font: inherit;
+}
+.u1-motion {
+  display: inline-grid;
+  width: min(264px, 62vw);
+  aspect-ratio: 15 / 11;
+  place-items: center;
+  flex: none;
+  pointer-events: none;
+}
+.is-compact .u1-motion {
+  width: 44px;
+}
+.u1-motion-mark {
+  width: 38%;
+  height: auto;
+  color: var(--ink);
+  grid-area: 1/1;
+}
+.u1-motion canvas,
+.chamber-view .u1-motion canvas {
+  grid-area: 1/1;
+  position: static;
+  width: 100%;
+  height: auto;
+  opacity: 0;
+  cursor: default;
+}
+.u1-motion:has([data-painted]) .u1-motion-mark { visibility: hidden; }
+.u1-motion canvas[data-painted] { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .u1-motion-mark { animation: mark-pulse 1.15s ease-in-out alternate infinite; }
+  .u1-motion:has([data-painted]) .u1-motion-mark { animation: none; }
+}
+@keyframes mark-pulse {
+  0% { opacity: 0.55; transform: translateY(1px); }
+  100% { opacity: 1; transform: translateY(-1px); }
+}
+.chamber-view > .u1-activity {
+  position: absolute;
+  inset: 0;
+  padding: 20px;
+  text-align: center;
+}
+.chamber-view > .u1-activity .u1-motion {
+  max-height: 78%;
+  max-width: 95%;
+  min-height: 0;
+}
+.opening-file {
+  display: grid;
+  place-items: center;
+  padding: 24px 0;
+  min-height: min(540px, 64svh);
+}

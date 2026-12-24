@@ -1,0 +1,1233 @@
+/* Developer hub, plus the page shell and controls the Watch page shares (its own rules are in
+   watch.css). 4-point steps inside controls, 8-point steps between things. No text under 13px.
+   Type: 13px eyebrows, pills, hashes and table heads. 14px controls, code and captions. 17px prose. */
+.hub {
+  /* Tints for the status pills. Each text color keeps at least 5:1 on its own wash. */
+  --pill-info-wash: var(--surface-subtle);
+  --pill-info-ink: var(--ink);
+  --pill-fail-ink: var(--fault-text);
+  --sheen: none;
+  --card-radius: 10px;
+  --card-shadow: var(--shadow-card);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 64px;
+  padding-block: 56px 96px;
+}
+
+[data-theme='slate'] .hub {
+  --pill-info-wash: var(--surface-subtle);
+  --pill-info-ink: var(--ink);
+  --pill-fail-ink: var(--fault-text);
+  --sheen: none;
+}
+
+.hub h1 {
+  letter-spacing: -0.035em;
+}
+
+.hub h2:not(.card-title) {
+  font-size: clamp(28px, 3vw, 36px);
+  letter-spacing: -0.025em;
+}
+
+.dev-pitch h1 > span {
+  display: block;
+}
+
+.hub [id],
+.dev-answer {
+  scroll-margin-top: calc(var(--header) + 16px);
+}
+
+/* One section on the open page */
+.sheet {
+  gap: 32px;
+  padding-top: 44px;
+  border-top: 1px solid var(--border);
+}
+
+.dev .sheet {
+  gap: 32px;
+  padding-top: 44px;
+}
+
+.dev-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+/* A title with its one sentence beside it, on the same baseline. */
+.dev-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 24px;
+}
+
+/* Type on these pages */
+.hub .small {
+  font-size: var(--size-control, 0.875rem);
+}
+
+.hub code,
+.hub .mono {
+  font-size: var(--size-control, 0.875rem);
+}
+
+/* Quiet secondary controls: a soft fill, no outline, so the cards and the main action lead. */
+.hub .btn {
+  font-size: var(--size-control, 0.875rem);
+}
+
+.hub .btn-raised {
+  padding-inline: 12px;
+  border-color: transparent;
+  background: var(--track);
+}
+
+.hub .btn-raised:hover {
+  border-color: transparent;
+  background: var(--border);
+}
+
+.hub .btn-raised:disabled,
+.hub .btn-raised:disabled:hover {
+  background: transparent;
+}
+
+.hub .btn-icon {
+  padding: 0;
+}
+
+.hub .btn-large {
+  padding-inline: 24px;
+  font-size: var(--size-body);
+}
+
+.hub .seg > button {
+  font-size: var(--size-control, 0.875rem);
+}
+
+/* Status badges, only for real states. */
+.hub .pill {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 12px;
+  border-radius: var(--r-control);
+  background: var(--track);
+  color: var(--muted);
+  font-size: var(--size-micro, 0.8125rem);
+  font-stretch: 100%;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.hub .pill-fail {
+  background: var(--fault-wash);
+  color: var(--pill-fail-ink);
+}
+
+.hub .pill-pass {
+  background: var(--safe-wash);
+  color: var(--safe-text);
+}
+
+.hub .pill-info {
+  background: var(--pill-info-wash);
+  color: var(--pill-info-ink);
+}
+
+.hub .pill-warn {
+  background: var(--warn-wash);
+  color: var(--warn-text);
+}
+
+.hub .pill .state-icon {
+  color: inherit;
+}
+
+/* Shared primitives from the studio sheet, kept quiet and pressable on these pages. */
+.hub .disclosure-button {
+  gap: 16px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  background: var(--track);
+  font-size: var(--size-control, 0.875rem);
+  font-weight: 560;
+}
+
+.hub .disclosure-button:hover {
+  border-color: transparent;
+  background: var(--border);
+}
+
+.hub .disclosure-button:hover > span {
+  text-decoration: none;
+}
+
+.hub .disclosure-body {
+  gap: 16px;
+  padding-block: 0;
+}
+
+.hub .notice {
+  gap: 8px;
+}
+
+.hub .rows > li {
+  gap: 8px 16px;
+}
+
+.hub .field input {
+  padding: 8px 16px;
+  font-size: var(--size-body);
+}
+
+/* The browser's own placeholder gray is too faint on the dark surface. */
+.hub .field input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* Hero: words and actions on the left, the live proof in the one raised window on the right. */
+.dev-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: start;
+  gap: 40px 56px;
+}
+
+.dev-pitch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.dev-context {
+  font-size: 1rem;
+}
+
+.dev-answer {
+  grid-column: 1 / -1;
+  max-width: 800px;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.command {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+
+.command pre {
+  min-width: 0;
+  margin: 0;
+  padding-block: 8px;
+  font-size: var(--size-control, 0.875rem);
+}
+
+/* Every character stays in view. Its own line breaks keep the words whole. */
+.command pre,
+.command code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Fail, patch, pass, stacked. It keeps its height while the engine runs. */
+.strip {
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.strip-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  max-width: none;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--size-micro, 0.8125rem);
+  font-weight: 520;
+}
+
+.strip > [role='alert'] {
+  padding: 24px;
+}
+
+.strip li {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 128px;
+  padding: 20px 24px;
+}
+
+.strip li + li {
+  border-top: 1px solid var(--border);
+}
+
+.strip-name {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+.strip-reading {
+  font-size: var(--size-heading);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What the engine still asks of the owner. It stays on a phone, where the small lines go. */
+.strip-note {
+  font-size: var(--size-control, 0.875rem);
+  line-height: 1.5;
+}
+
+/* Room for that note, so the card does not grow when the answer arrives. */
+.strip li:last-child {
+  min-height: 162px;
+}
+
+.strip-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  min-height: 128px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+}
+
+.strip-receipts {
+  display: grid;
+  gap: 4px;
+  font-size: var(--size-micro, 0.8125rem);
+  font-weight: 520;
+}
+
+.strip-receipts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.strip-receipts dt {
+  color: var(--muted);
+}
+
+.hub .strip-receipts code {
+  font-size: var(--size-micro, 0.8125rem);
+}
+
+.ghost-name {
+  width: 80px;
+  height: 28px;
+  border-radius: var(--r-control);
+}
+
+.ghost-receipt {
+  width: min(320px, 100%);
+  height: 24px;
+}
+
+.ghost-action {
+  width: 128px;
+  height: 44px;
+}
+
+/* Your own file */
+.xray {
+  display: grid;
+  gap: 8px;
+}
+
+.xray img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--card-radius);
+}
+
+.json {
+  max-height: 360px;
+  margin: 0;
+  overflow: auto;
+  padding: 16px;
+  border-radius: var(--card-radius);
+}
+
+.json code {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+/* A long segmented control scrolls inside its own row on narrow screens. */
+.seg-scroll {
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: none;
+}
+
+.seg-scroll > .seg {
+  max-width: none;
+}
+
+/* The G-code lab: one framed instrument with its controls along the top. */
+.instrument {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.instrument-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* The mistakes to try are loose chips, not one boxed control. */
+.hub .instrument-bar .seg {
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.hub .instrument-bar .seg > button {
+  padding: 8px 12px;
+  border-radius: var(--r-control);
+  background: var(--track);
+}
+
+.hub .instrument-bar .seg > button[aria-pressed='true'] {
+  background: var(--pill-info-wash);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--pill-info-ink);
+}
+
+/* Equalize adjacent action button heights inside the G-code lab toolbar. */
+.hub .instrument-bar .btn {
+  min-height: 44px;
+}
+
+/* With nothing to patch, the button rests as a quiet one instead of a faded accent. */
+.hub .instrument-bar .btn-primary:disabled {
+  background: var(--track);
+  box-shadow: none;
+  color: var(--muted);
+  opacity: 1;
+}
+
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+/* All fourteen lines show at once. A much longer paste scrolls, numbers and text together. */
+.lab-editor {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  max-height: 560px;
+  overflow-y: auto;
+}
+
+.lab-gutter,
+.lab-editor textarea {
+  padding-block: 20px 24px;
+  font-family: var(--mono);
+  line-height: 24px;
+}
+
+.lab-gutter {
+  min-width: 48px;
+  margin: 0;
+  padding-inline: 16px 8px;
+  color: var(--muted);
+  font-size: var(--size-micro, 0.8125rem);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+}
+
+.lab-gutter > .fault {
+  color: var(--fault);
+  font-weight: 700;
+}
+
+.lab-editor textarea {
+  width: 100%;
+  min-height: 380px;
+  padding-inline: 12px 16px;
+  overflow-y: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--size-control, 0.875rem);
+  resize: none;
+}
+
+.lab-editor textarea:focus-visible {
+  outline-offset: -4px;
+}
+
+.lab-readout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  padding: 24px;
+}
+
+.lab-line {
+  display: block;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--fault-wash);
+}
+
+/* Code windows */
+.code-window {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 8px 8px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hub .code-head > .mono {
+  font-size: var(--size-micro, 0.8125rem);
+  font-weight: 520;
+}
+
+.code-window pre {
+  margin: 0;
+  overflow-x: auto;
+  padding: 20px 24px;
+  font-size: var(--size-control, 0.875rem);
+  line-height: 1.7;
+}
+
+.code-window pre + .code-head {
+  border-top: 1px solid var(--border);
+}
+
+.code-window pre:focus-visible {
+  outline-offset: -3px;
+}
+
+.code-window pre code {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+/* All five names stay in view as tabs under the title. They wrap instead of scrolling away. */
+.ways-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.ways-choice {
+  min-width: 0;
+}
+
+.hub .ways-choice > .seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.hub .ways-choice > .seg > button {
+  padding: 8px 12px;
+  border-radius: var(--r-control);
+}
+
+.hub .ways-choice > .seg > button:hover {
+  background: var(--track);
+}
+
+.hub .ways-choice > .seg > button[aria-pressed='true'] {
+  background: var(--surface-hover);
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 640;
+}
+
+/* The Orca scripts sit under the window, one row to a system. */
+.hook {
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.hook-scripts {
+  display: grid;
+  gap: 8px;
+}
+
+.hook-scripts > li {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+
+.hook a {
+  color: var(--accent);
+  font-weight: 560;
+  text-decoration: none;
+}
+
+/* What this way in can do, along the top of its window */
+.code-can {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--size-control, 0.875rem);
+  font-weight: 520;
+  line-height: 1.4;
+}
+
+.code-can > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Rules: what it looks for beside the numbers it uses */
+.dev .rules-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 32px 48px;
+}
+
+/* The fold and the source link share a row until the fold opens. */
+.rules-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.rules-more > .disclosure {
+  flex: 1 1 256px;
+  min-width: 0;
+}
+
+.rules-more > .disclosure:has(> [aria-expanded='true']) {
+  flex-basis: 100%;
+}
+
+.codes {
+  display: grid;
+}
+
+/* Always two lines: the plain words first, the engine's own code under them. */
+.codes > li {
+  display: grid;
+  gap: 4px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.codes > li:last-child {
+  border-bottom: 0;
+}
+
+.hub .codes code {
+  font-size: var(--size-micro, 0.8125rem);
+  font-weight: 520;
+}
+
+.hub .limits-table {
+  min-width: 560px;
+  table-layout: fixed;
+  font-size: var(--size-control, 0.875rem);
+}
+
+.hub .limits-table th,
+.hub .limits-table td {
+  padding: 12px 16px 12px 0;
+}
+
+.hub .limits-table thead th {
+  padding-block: 8px;
+  font-size: var(--size-micro, 0.8125rem);
+  font-weight: 600;
+}
+
+.col-name {
+  width: 24%;
+}
+
+.col-flow {
+  width: 17%;
+}
+
+.col-nozzle {
+  width: 20%;
+}
+
+.col-bed {
+  width: 22%;
+}
+
+/* The TPU numbers and the slicer check read as the end of the rules section. */
+.rules-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+
+/* The check of real Orca slices is one of the raised cards. */
+.rules-extra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+}
+
+.rules-extra > :last-child {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+/* Why trust it: the self-test on the title row, receipts beside the known limits. */
+.trust-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.tests {
+  display: flex;
+  flex: 1 1 560px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.tests > .disclosure:has(> [aria-expanded='true']) {
+  flex-basis: 100%;
+}
+
+/* A row of squares, one for each offline proof, over the buttons. */
+.proof-strip {
+  display: flex;
+  flex: 0 0 100%;
+  justify-content: inherit;
+  gap: 3px;
+  order: -1;
+}
+
+.proof-strip > li {
+  flex: 0 1 14px;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: var(--release);
+}
+
+.proof-strip > li[data-passed='false'] {
+  background: var(--action);
+}
+
+/* The read-only promise, as two columns. */
+.contract {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.contract table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--size-label);
+}
+
+.contract th,
+.contract td {
+  padding: 10px 16px 10px 0;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.contract thead th {
+  border-top: 0;
+  font-weight: 640;
+}
+
+.runs tbody th {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.runs td {
+  font-variant-numeric: tabular-nums;
+}
+
+.runs thead td {
+  border-top: 0;
+}
+
+.runs > p {
+  max-width: 82ch;
+}
+
+.runs > p + h3 {
+  margin-top: 16px;
+}
+
+.contract td > span {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.contract td .state-icon {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* The head solver */
+.solver {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.solver-heads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.solver-heads > li {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: var(--size-label);
+}
+
+.solver-heads .solver-want {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.solver-answer {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: var(--size-heading);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.solver-answer > .state-icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+@media (max-width: 767px) {
+  .solver-heads {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.measured {
+  margin-block: 8px 24px;
+}
+
+.trust-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 56px;
+}
+
+.receipt-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.receipt-name {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  column-gap: 16px;
+}
+
+/* The hash and its copy button share a row. */
+.receipt-row > .btn {
+  grid-area: 2 / 2;
+}
+
+.receipt {
+  grid-area: 2 / 1;
+  padding: 12px 16px;
+  border-radius: var(--r-control);
+  background: var(--surface-subtle);
+}
+
+.hub .receipt {
+  font-size: var(--size-micro, 0.8125rem);
+  font-weight: 520;
+}
+
+.state-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.limits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+}
+
+.limits > div {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding-block: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.limits dt {
+  font-weight: 600;
+}
+
+.limits dd {
+  font-size: 1rem;
+}
+
+.next {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.next > li {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+/* Below this the filament table no longer fits beside the codes. */
+@media (max-width: 1099px) {
+  .dev .rules-grid,
+  .rules-extra {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 959px) {
+  .dev-hero,
+  .trust-grid,
+  .next {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tests {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 767px) {
+  .hub {
+    gap: 56px;
+    padding-block: 32px 72px;
+  }
+
+  .hero-actions > .btn {
+    flex: 1 1 100%;
+  }
+
+  /* The three steps stack, so each one is only as tall as its words. */
+  .strip-title,
+  .strip-foot {
+    padding-inline: 16px;
+  }
+
+  .strip li {
+    min-height: 0;
+    padding: 16px;
+  }
+
+  .strip li:last-child {
+    min-height: 146px;
+  }
+
+  .strip li > .small {
+    display: none;
+  }
+
+  .hub.dev {
+    gap: 32px;
+    padding-block: 24px 48px;
+  }
+
+  .sheet,
+  .dev .sheet {
+    gap: 16px;
+    padding-top: 24px;
+  }
+
+  .rules-block,
+  .rules-extra {
+    gap: 24px;
+  }
+
+  .rules-extra {
+    padding-top: 24px;
+  }
+
+  .codes > li {
+    padding-block: 8px;
+  }
+
+  .dev-hero {
+    gap: 24px;
+  }
+
+  .dev-pitch {
+    gap: 12px;
+  }
+
+  .hub .contract th,
+  .hub .contract td {
+    padding-block: 8px;
+  }
+
+  .limits > div,
+  .next > li {
+    gap: 4px;
+    padding-block: 12px;
+  }
+
+  .instrument-bar {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .hub .instrument-bar .seg > button {
+    padding-inline: 8px;
+  }
+
+  .lab,
+  .limits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The copy button moves under the command, so the longest word has the whole width. */
+  .command {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .hook-scripts > li {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+
+  .lab-gutter {
+    min-width: 40px;
+    padding-inline: 8px;
+  }
+
+  .lab-readout,
+  .rules-extra > :last-child {
+    padding: 16px;
+  }
+
+  .code-can {
+    padding: 16px;
+  }
+
+  .code-head {
+    padding-left: 16px;
+  }
+
+  .code-window pre {
+    padding: 16px;
+  }
+
+  /* A long line wraps here, because the end of a command cannot be seen past the edge. */
+  .code-window pre code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .code-head .btn {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .next {
+    gap: 8px;
+  }
+}
+
+/* On a phone each filament is its own block, so no number is cut off at the edge. */
+@media (max-width: 599px) {
+  .hub .limits-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .limits-table colgroup,
+  .limits-table thead {
+    display: none;
+  }
+
+  .limits-table tbody {
+    display: block;
+  }
+
+  .limits-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 4fr);
+    gap: 4px 8px;
+    padding-block: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .limits-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .hub .limits-table th,
+  .hub .limits-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .limits-table th {
+    grid-row: span 2;
+  }
+
+  .limits-table td::before {
+    display: block;
+    color: var(--muted);
+    font-size: var(--size-micro, 0.8125rem);
+  }
+
+  .limits-table td:nth-child(2)::before {
+    content: 'Flow, 0.4 mm';
+  }
+
+  .limits-table td:nth-child(3)::before {
+    content: 'Flow, 0.6 mm';
+  }
+
+  .limits-table td:nth-child(4)::before {
+    content: 'Nozzle range';
+  }
+
+  .limits-table td:nth-child(5)::before {
+    content: 'Hottest bed';
+  }
+}
+
+@media (forced-colors: active) {
+  .strip li,
+  .json {
+    border: 1px solid ButtonBorder;
+  }
+
+  .hub .btn-raised,
+  .hub .disclosure-button,
+  .hub .pill,
+  .hook-scripts > li {
+    border: 1px solid ButtonBorder;
+  }
+
+  .hub .ways-choice > .seg > button[aria-pressed='true'],
+  .hub .instrument-bar .seg > button[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

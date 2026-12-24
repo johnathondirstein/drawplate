@@ -1,0 +1,9 @@
+{
+  "what": "Arc step the Snapmaker U1 firmware uses when it turns G2/G3 arcs into straight moves",
+  "how": "read-only GET of Moonraker /printer/objects/query?configfile=settings on the owner's U1",
+  "read_at_utc": "2026-12-24T06:02Z",
+  "firmware_software_version": "2.1.2-paxx12-25",
+  "printer_state": "ready",
+  "gcode_arcs": { "resolution": 0.5 },
+  "also": "a saved stock 2.1.0 printer.cfg says the same (not stored in the repository)"
+}

@@ -1,0 +1,1204 @@
+@font-face {
+  font-family: 'Mona Sans';
+  src: url('/fonts/mona-sans-latin-standard-normal.woff2') format('woff2');
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/geist-mono-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Warm ceramic workshop paper (#FBFCF8) paired with Kiln Vermilion (#C84312) for the single
+   primary action and active alert traces, quiet stone (#EDEEE8) for recessed stages and charts,
+   and deep ink (#171717) for primary typography and the filled current tab. */
+:root {
+  --sans: 'Mona Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* Micro is the floor for status chips and chart ticks; prose stays >= 15px. */
+  --size-micro: 0.8125rem;
+  --size-control: 0.875rem;
+  --size-label: 0.9375rem;
+  --size-body: 1rem;
+  --size-heading: 1.25rem;
+  /* The answer at the top of the studio bench, which shares a narrow column with its button. */
+  --size-answer: 1.75rem;
+  --size-title: clamp(1.75rem, 2.6vw, 2.375rem);
+  /* Display headline scales smoothly for 14-inch laptop split hero. */
+  --size-display: clamp(2.125rem, 3.6vw, 3.375rem);
+
+  --r-control: 7px;
+  --r-frame: 10px;
+
+  /* How tall controls are. A finger needs more than a pointer, see the media query below. */
+  --tap: 40px;
+  --tap-quiet: 36px;
+  --tap-seg: 32px;
+
+  --header: 72px;
+  /* The words on the left of every studio row. The instrument gets the rest. */
+  --aside: 392px;
+
+  color-scheme: light;
+  --paper: #fbfcf8;
+  --surface: #ffffff;
+  --surface-subtle: #edeee8;
+  --surface-hover: #e3e4dd;
+  --stage: #edeee8;
+  --thumb: #ffffff;
+  --thumb-ring: rgb(23 23 23 / 12%);
+  --ink: #171717;
+  --ink-muted: #5a5c56;
+  --border: #e3e4dd;
+  --border-strong: #878982;
+  --brand: #c84312;
+  --accent: #171717;
+  --action: #c84312;
+  --action-hover: #b3390c;
+  --action-press: #9a3009;
+  --on-action: #ffffff;
+  --action-tint: #faede5;
+  --release: #0d9488;
+  --safe: #2e6b40;
+  --safe-text: #225432;
+  --safe-wash: #e8f1e9;
+  --fault: #c84312;
+  --fault-text: #ad370b;
+  --fault-wash: #faede5;
+  --warn: #b8640b;
+  --warn-text: #854606;
+  --warn-wash: #f9efdd;
+  /* Waiting on a head or the printer, not on the file. */
+  --hold: #2a5a85;
+  --hold-wash: #e6eef6;
+  --bar: #757770;
+  --veil: rgb(17 18 15 / 72%);
+  --band: #171717;
+  --mark-dot: #c84312;
+  --shadow-overlay: 0 16px 40px -12px rgb(0 0 0 / 24%);
+  --shadow-cta: none;
+  --sheen: none;
+  --shadow-card: 0 1px 2px rgb(23 23 23 / 4%);
+  --shadow-stage: 0 1px 2px rgb(23 23 23 / 6%);
+}
+
+[data-theme='slate'] {
+  color-scheme: dark;
+  --paper: #141513;
+  --surface: #1b1c19;
+  --surface-subtle: #242521;
+  --surface-hover: #2e302b;
+  --stage: #20211d;
+  --thumb: #3c3e38;
+  --thumb-ring: rgb(255 255 255 / 14%);
+  --ink: #f3f2ed;
+  --ink-muted: #a9aaa3;
+  --border: #33352f;
+  --border-strong: #767870;
+  --brand: #f2835a;
+  --accent: #f3f2ed;
+  --action: #f2835a;
+  --action-hover: #f59470;
+  --action-press: #e06d44;
+  --on-action: #141513;
+  --action-tint: #2d1d17;
+  --release: #2dd4bf;
+  --safe: #73c78d;
+  --safe-text: #73c78d;
+  --safe-wash: #16281c;
+  --fault: #f2835a;
+  --fault-text: #f2835a;
+  --fault-wash: #2d1d17;
+  --warn: #e6b35c;
+  --warn-text: #e6b35c;
+  --warn-wash: #2a2112;
+  --hold: #8fbfe8;
+  --hold-wash: #15222e;
+  --bar: #8a8c84;
+  --veil: rgb(0 0 0 / 72%);
+  --band: #0e0f0d;
+  --mark-dot: #f2835a;
+  --shadow-overlay: 0 16px 40px -12px rgb(0 0 0 / 72%);
+  --shadow-cta: none;
+  --sheen: none;
+  --shadow-card: none;
+  --shadow-stage: none;
+}
+
+/* Always dark, so it always uses the bright signal colors. */
+.obsidian {
+  --surface: #1b1c19;
+  --surface-subtle: #242521;
+  --surface-hover: #2e302b;
+  --thumb: #3c3e38;
+  --thumb-ring: rgb(255 255 255 / 14%);
+  --border: #33352f;
+  --border-strong: #767870;
+  --ink: #f3f2ed;
+  --ink-muted: #a9aaa3;
+  --brand: #f2835a;
+  --accent: #f3f2ed;
+  --action: #f2835a;
+  --action-hover: #f59470;
+  --action-press: #e06d44;
+  --on-action: #141513;
+  --action-tint: #2d1d17;
+  --release: #2dd4bf;
+  --mark-dot: #f2835a;
+  --safe: #73c78d;
+  --safe-text: #73c78d;
+  --safe-wash: #16281c;
+  --fault: #f2835a;
+  --fault-text: #f2835a;
+  --fault-wash: #2d1d17;
+  --bar: #858881;
+  --sheen: none;
+  background: var(--band);
+  color: var(--ink);
+}
+
+/* Shorter names for the same roles. They repeat on .obsidian, because an alias keeps the value it
+   had where it was declared. */
+:root,
+[data-theme],
+.obsidian {
+  --muted: var(--ink-muted);
+  --line: var(--border);
+  --line-strong: var(--border-strong);
+  --track: var(--surface-subtle);
+  /* A quiet switch that is on. */
+  --accent-wash: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+/* Every page keeps room for a scrollbar, so the column never shifts between them. The type scale is
+   in rem, so the root keeps the reader's own size and only the body is set. */
+html {
+  scrollbar-gutter: stable;
+  font-size: 100%;
+}
+
+body {
+  font-size: var(--size-body);
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  line-height: 1.55;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--size-display);
+  font-weight: 620;
+  font-stretch: 108%;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+h2 {
+  font-size: var(--size-title);
+  font-weight: 600;
+  font-stretch: 106%;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+h3,
+.card-title,
+.verdict-line {
+  font-size: var(--size-heading);
+  font-weight: 600;
+  font-stretch: 100%;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+/* A quiet heading beside or above its content. */
+.label {
+  font-size: var(--size-body);
+  font-weight: 600;
+  font-stretch: 100%;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+p {
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+b,
+strong {
+  font-weight: 600;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+svg,
+canvas {
+  display: block;
+}
+
+svg text {
+  font-family: var(--sans);
+  font-size: var(--size-label);
+}
+
+code,
+.mono,
+svg text.mono {
+  font-family: var(--mono);
+}
+
+code,
+.mono {
+  font-size: var(--size-label);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* One large measured value with its unit. */
+.reading {
+  font-family: var(--mono);
+  font-size: var(--size-title);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+/* The unit after a large value. The mono font spaces its letters and powers too far apart. */
+.reading-unit {
+  font-family: var(--sans);
+  font-size: var(--size-label);
+  letter-spacing: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Color roles */
+.muted {
+  color: var(--muted);
+}
+
+.fault {
+  color: var(--fault);
+}
+
+.safe {
+  color: var(--safe-text);
+}
+
+.warn {
+  color: var(--warn-text);
+}
+
+.small {
+  font-size: var(--size-label);
+  line-height: 1.5;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Buttons. Bare by default, a soft recess for a second choice, a solid fill for the one main action.
+   None of them needs a drawn edge. That is kept for fields and frames. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--size-control);
+  font-weight: 560;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 150ms ease-out,
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+
+.btn > svg {
+  flex: none;
+}
+
+.btn:hover {
+  background: var(--surface-subtle);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn[aria-current='page'] {
+  background: var(--surface-subtle);
+}
+
+.btn:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.btn-raised,
+.btn-quiet {
+  background: var(--track);
+}
+
+.btn-raised:hover,
+.btn-quiet:hover {
+  background: var(--surface-hover);
+}
+
+/* A tool beside the work: shorter and tighter than a button that moves you on. */
+.btn-quiet {
+  min-width: var(--tap-quiet);
+  min-height: var(--tap-quiet);
+  padding: 8px 12px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.btn-quiet[aria-pressed='true'],
+.btn-quiet[aria-expanded='true'] {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+
+/* Nothing to press yet, so it is hollow instead of filled. */
+.btn-raised:disabled,
+.btn-quiet:disabled {
+  border-color: var(--border);
+  background: transparent;
+}
+
+.btn-primary {
+  min-height: 48px;
+  background: var(--action);
+  box-shadow: var(--shadow-cta);
+  color: var(--on-action);
+  font-size: var(--size-label);
+}
+
+.btn-primary:hover {
+  background: var(--action-hover);
+}
+
+.btn-primary:active:not(:disabled) {
+  background: var(--action-press);
+  box-shadow: none;
+}
+
+/* While it works, the main action keeps its own label color instead of gray on ink. */
+.btn-primary:disabled {
+  background: var(--action);
+  color: var(--on-action);
+  opacity: 0.7;
+}
+
+.btn-large {
+  min-height: 48px;
+  padding: 8px 24px;
+  font-size: var(--size-body);
+}
+
+.btn-icon {
+  width: var(--tap);
+  padding: 0;
+}
+
+/* A clean inline action link with no heavy floating underline. */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-quiet);
+  border-radius: 4px;
+  color: var(--accent);
+  font-weight: 580;
+  text-decoration: none;
+  transition: opacity 150ms ease-out;
+}
+
+button.text-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.text-link:hover {
+  opacity: 0.78;
+}
+
+/* One live state in a word or two, with the corners of every other badge. */
+.status-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: var(--r-control);
+  background: var(--track);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--size-micro);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.status-pill[data-tone='pass'] {
+  background: var(--safe-wash);
+  color: var(--safe-text);
+}
+
+.status-pill[data-tone='fail'] {
+  background: var(--fault-wash);
+  color: var(--fault-text);
+}
+
+.status-pill[data-tone='warn'] {
+  background: var(--warn-wash);
+  color: var(--warn-text);
+}
+
+/* A recessed track with one lit key. */
+.seg {
+  display: inline-flex;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: var(--r-control);
+  background: var(--track);
+}
+
+.seg > button {
+  min-height: var(--tap-seg);
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--size-control);
+  font-weight: 560;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 150ms ease-out,
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.seg > button:hover {
+  color: var(--ink);
+}
+
+.seg > button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.seg > button[aria-pressed='true'] {
+  background: var(--thumb);
+  box-shadow:
+    0 0 0 1px var(--thumb-ring),
+    0 1px 2px rgb(0 0 0 / 16%);
+  color: var(--ink);
+}
+
+.seg > button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.seg-fill {
+  display: flex;
+  width: 100%;
+}
+
+.seg-fill > button {
+  flex: 1 1 0;
+  padding-inline: 8px;
+}
+
+.seg-labeled {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.seg-label {
+  white-space: nowrap;
+}
+
+/* A select is a field, so it keeps its edge. */
+.select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.select-wrap > select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 40px 8px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-label);
+  font-weight: 520;
+  line-height: 1.4;
+  appearance: none;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.select-wrap > select:hover {
+  border-color: var(--ink);
+  background: var(--surface-subtle);
+}
+
+.select-wrap > svg {
+  position: absolute;
+  right: 16px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* The trigger is filled, so a section that opens never looks like a flat heading. */
+.disclosure {
+  display: grid;
+  gap: 16px;
+}
+
+.disclosure-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: var(--track);
+  color: var(--ink);
+  font-size: var(--size-control);
+  font-weight: 560;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 150ms ease-out,
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.disclosure-button:hover {
+  background: var(--surface-hover);
+}
+
+.disclosure-button:active {
+  transform: translateY(1px);
+}
+
+/* Layout helpers */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+}
+
+.stack.tight {
+  gap: 8px;
+}
+
+.wrap {
+  width: min(100% - 64px, 1280px);
+  margin-inline: auto;
+}
+
+/* A section on the open page. It has no edge, fill or shadow of its own. */
+.card {
+  background: transparent;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--track);
+  color: var(--muted);
+  font-size: var(--size-micro);
+  font-weight: 560;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.swatch,
+.state-icon {
+  flex: none;
+}
+
+.swatch circle {
+  stroke: rgb(0 0 0 / 32%);
+  stroke-width: 1;
+}
+
+[data-theme='slate'] .swatch circle,
+.obsidian .swatch circle {
+  stroke: rgb(255 255 255 / 40%);
+}
+
+/* Charcoal is drawn as steel on dark, or its dot would look like an empty radio button. */
+[data-theme='slate'] .swatch circle:is([fill='#2A2D32' i], [fill='#2A303B' i]),
+[data-theme='slate'] .link-spools circle:is([fill='#2A2D32' i], [fill='#2A303B' i]) {
+  fill: #a3a5a0;
+}
+
+/* Still, content-shaped placeholders. Nothing moves while you wait. */
+.ghost {
+  border-radius: var(--r-control);
+  background: var(--track);
+}
+
+.ghost-title {
+  width: 80%;
+  height: 32px;
+}
+
+.ghost-line {
+  height: 24px;
+}
+
+.ghost-short {
+  width: 60%;
+  height: 24px;
+}
+
+.ghost-block {
+  height: 112px;
+}
+
+.ghost-button {
+  height: 48px;
+}
+
+/* Content-shaped route skeleton: mimics bench + rail geometry instead of one flat slab. */
+.skeleton {
+  padding-block: 24px;
+}
+
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: var(--aside) minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-frame);
+  background: var(--surface);
+}
+
+.skeleton-rail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.skeleton-cell {
+  height: 72px;
+}
+
+/* A real slice, read back by the engine. The landing page and the studio show the same card. */
+.slice-proof {
+  display: grid;
+  gap: 24px;
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-frame);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.slice-proof > p {
+  max-width: 96ch;
+  font-size: var(--size-control);
+}
+
+.slice-proof code {
+  font-size: inherit;
+}
+
+.slice-proof-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.slice-proof-head > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: var(--size-micro);
+}
+
+.slice-proof-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 32px;
+}
+
+.slice-proof-facts > li {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+/* The caption under a measured value. */
+.slice-proof-facts > li > span {
+  color: var(--muted);
+  font-size: var(--size-micro);
+  font-weight: 520;
+  line-height: 1.4;
+}
+
+/* Header shared across Overview, Studio, Watch, and Proof & CLI */
+.site-header {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+  transition: box-shadow 150ms ease-out;
+}
+
+.site-header[data-scrolled='true'] {
+  box-shadow: 0 1px 0 var(--border);
+}
+
+.site-header > .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: var(--header);
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 1.2vw, 20px);
+  height: 100%;
+  margin-left: auto;
+}
+
+.site-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 12px;
+  border-radius: var(--r-control);
+  color: var(--muted);
+  font-size: var(--size-body);
+  font-weight: 520;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 150ms ease-out;
+}
+
+.site-nav-link:hover,
+.site-nav-link[aria-current='page'] {
+  color: var(--ink);
+}
+
+.site-nav-link[aria-current='page'] {
+  background: var(--surface-hover);
+  font-weight: 640;
+}
+
+.site-header-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.device-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: var(--size-label);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.device-chip svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: var(--r-control);
+  font-size: var(--size-heading);
+  font-weight: 620;
+  font-stretch: 106%;
+  letter-spacing: -0.022em;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+/* The fourth circle of the mark is the one vermilion thing in the chrome. */
+.mark {
+  --accent: var(--mark-dot);
+}
+
+.menu-button {
+  display: none;
+}
+
+.drawer {
+  width: min(340px, 100%);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-overlay);
+}
+
+.drawer::backdrop {
+  background: var(--veil);
+}
+
+.drawer-body {
+  display: grid;
+  padding: 0 16px 32px;
+}
+
+/* As tall as the page header, so the brand does not jump when the menu opens over it. */
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--header);
+  margin-bottom: 8px;
+}
+
+.drawer nav {
+  display: grid;
+  gap: 4px;
+}
+
+.drawer nav > .btn,
+.drawer-body > .btn {
+  justify-content: flex-start;
+  min-height: 48px;
+  font-size: var(--size-body);
+}
+
+.drawer hr {
+  width: 100%;
+  height: 1px;
+  margin: 16px 0;
+  border: 0;
+  background: var(--border);
+}
+
+.site-footer .wrap {
+  display: grid;
+  gap: 16px;
+  padding-block: 48px 64px;
+  border-top: 1px solid var(--border);
+}
+
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+}
+
+.site-footer .btn {
+  min-width: 0;
+  padding-inline: 0;
+  border-inline-width: 0;
+  color: var(--muted);
+  font-weight: 520;
+  text-decoration: none;
+}
+
+.site-footer .btn:hover {
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.site-footer p {
+  max-width: none;
+  font-size: var(--size-control);
+}
+
+/* The whole window is one drop zone */
+.drop-halo {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(17 18 17 / 90%);
+  color: #ffffff;
+  text-align: center;
+  pointer-events: none;
+}
+
+.drop-halo::before {
+  content: '';
+  position: absolute;
+  inset: 16px;
+  border: 1px solid rgb(255 255 255 / 72%);
+  border-radius: var(--r-frame);
+}
+
+.drop-halo > div {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+.message-page {
+  display: grid;
+  justify-items: start;
+  gap: 24px;
+  width: min(100% - 48px, 640px);
+  margin-inline: auto;
+  padding-block: 96px;
+}
+
+@media (max-width: 1199px) {
+  :root {
+    --aside: 340px;
+  }
+}
+
+/* Taps need the room that a pointer does not. */
+@media (max-width: 767px), (pointer: coarse) {
+  :root {
+    --tap: 44px;
+    --tap-quiet: 44px;
+    --tap-seg: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --size-display: 2.25rem;
+    --size-title: 1.75rem;
+    --size-answer: 1.5rem;
+  }
+
+  .skeleton-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .skeleton-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wrap {
+    width: calc(100% - 32px);
+  }
+
+  .site-header > .wrap {
+    gap: 8px;
+  }
+
+  .site-header > .wrap > .actions {
+    flex-wrap: nowrap;
+  }
+
+  /* The icon, not the empty part of its button, ends near the page's right edge. */
+  .menu-button {
+    display: inline-flex;
+    margin-right: -8px;
+  }
+
+  /* The number stays beside its words, so three facts take three short rows. */
+  .slice-proof {
+    padding: 16px;
+  }
+
+  .slice-proof-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .slice-proof-facts > li {
+    grid-template-columns: 128px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .slice-proof-facts .reading {
+    font-size: var(--size-heading);
+  }
+
+  .wide-only {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* High contrast mode removes shadows and fills, so edges come back as real outlines. */
+@media (forced-colors: active) {
+  .btn,
+  .seg,
+  .chip,
+  .status-pill,
+  .disclosure-button,
+  .drawer {
+    border: 1px solid ButtonBorder;
+  }
+
+  .seg > button[aria-pressed='true'],
+  .btn-quiet[aria-pressed='true'],
+  .btn[aria-current='page'],
+  .site-nav-link[aria-current='page'] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

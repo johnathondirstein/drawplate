@@ -1,0 +1,405 @@
+{
+  "schema": "drawplate.run-audit/v1",
+  "verdict": "INCOMPLETE",
+  "passed": false,
+  "gcodeSha256": "sha256:4bb7f171b49bc85a8126abb8ba950bf89acee115d83d37abaf4f3f9a53cc7773",
+  "telemetrySha256": "sha256:b4594d05df93afe32db00e359e5234a317118322c203ffa3576ba78e2098e439",
+  "chainSha256": "sha256:9d55ff0666749ddf624360bcf2926d12b5a136fd2d6e149dfd4cfbd7ec265657",
+  "gcode": {
+    "verdict": "PASS",
+    "passed": true,
+    "layerCount": 46,
+    "toolchangeCount": 45,
+    "totalEstimatedGrams": 36.73,
+    "effectiveMaxBedTempC": 65.0
+  },
+  "telemetry": {
+    "rowCount": 3173,
+    "printingRows": 3168,
+    "filename": "fit-atlas-v2.gcode",
+    "finalState": "complete",
+    "maxLayerReached": 46,
+    "totalLayersReported": 46,
+    "completionPct": 100.0,
+    "printDurationS": 5760.5,
+    "totalDurationS": 6367.5,
+    "filamentUsedMm": 12128.0,
+    "maxBedTempC": 66.0,
+    "minBedTempPrintingC": 64.0,
+    "errorCount": 0,
+    "retryCount": 0,
+    "exceptionRows": 0,
+    "hardwareCountersObserved": true,
+    "hardwareCounterHeads": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "headErrorDeltas": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "headRetryDeltas": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "headSwitchDeltas": [
+      0,
+      23,
+      22,
+      0
+    ],
+    "historicalErrorBaseline": 1,
+    "registrationDriftMm": null,
+    "latchedCriticalAlerts": []
+  },
+  "swapCalibration": {
+    "measuredSwaps": 45,
+    "minSwapS": 6.0,
+    "medianSwapS": 8.1,
+    "maxSwapS": 10.2,
+    "nominalSlicerSwapS": 5.0,
+    "calibratedU1SwapS": 8.1,
+    "predictedSlicerSwapOverheadS": 225.0,
+    "calibratedSwapOverheadS": 364.5,
+    "deltaSecondsPer100Swaps": 310.0,
+    "events": [
+      {
+        "layer": 2,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 10.0
+      },
+      {
+        "layer": 3,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 6.1
+      },
+      {
+        "layer": 4,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 10.2
+      },
+      {
+        "layer": 5,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 10.1
+      },
+      {
+        "layer": 6,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 8.0
+      },
+      {
+        "layer": 7,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 10.0
+      },
+      {
+        "layer": 8,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 8.0
+      },
+      {
+        "layer": 9,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 7.8
+      },
+      {
+        "layer": 10,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 8.1
+      },
+      {
+        "layer": 11,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 10.0
+      },
+      {
+        "layer": 12,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 8.1
+      },
+      {
+        "layer": 13,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 8.1
+      },
+      {
+        "layer": 14,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 8.0
+      },
+      {
+        "layer": 15,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 8.1
+      },
+      {
+        "layer": 16,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 10.1
+      },
+      {
+        "layer": 17,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 6.1
+      },
+      {
+        "layer": 18,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 6.0
+      },
+      {
+        "layer": 19,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 6.0
+      },
+      {
+        "layer": 20,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 10.0
+      },
+      {
+        "layer": 21,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 8.1
+      },
+      {
+        "layer": 22,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 10.0
+      },
+      {
+        "layer": 23,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 8.0
+      },
+      {
+        "layer": 24,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 10.0
+      },
+      {
+        "layer": 25,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 8.1
+      },
+      {
+        "layer": 26,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 10.0
+      },
+      {
+        "layer": 27,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 9.8
+      },
+      {
+        "layer": 28,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 8.1
+      },
+      {
+        "layer": 29,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 8.1
+      },
+      {
+        "layer": 30,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 10.0
+      },
+      {
+        "layer": 31,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 8.0
+      },
+      {
+        "layer": 32,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 8.0
+      },
+      {
+        "layer": 33,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 7.8
+      },
+      {
+        "layer": 34,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 8.0
+      },
+      {
+        "layer": 35,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 6.0
+      },
+      {
+        "layer": 36,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 10.0
+      },
+      {
+        "layer": 37,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 6.0
+      },
+      {
+        "layer": 38,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 7.8
+      },
+      {
+        "layer": 39,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 8.0
+      },
+      {
+        "layer": 40,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 9.9
+      },
+      {
+        "layer": 41,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 6.1
+      },
+      {
+        "layer": 42,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 8.1
+      },
+      {
+        "layer": 43,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 8.1
+      },
+      {
+        "layer": 44,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 10.0
+      },
+      {
+        "layer": 45,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 8.0
+      },
+      {
+        "layer": 46,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 6.0
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "gcode_verified",
+      "passed": true,
+      "detail": "Drawplate physics verdict PASS (46 layers, 45 toolchanges, 36.73 g)."
+    },
+    {
+      "id": "telemetry_complete",
+      "passed": true,
+      "detail": "Final state 'complete' across 3173 rows (3168 printing, 5760.5 s print / 6367.5 s total, 12128.0 mm filament)."
+    },
+    {
+      "id": "execution_evidence_consistent",
+      "passed": true,
+      "detail": "The log's progress and head changes agree with the file."
+    },
+    {
+      "id": "job_file_identity",
+      "passed": true,
+      "detail": "The printer's file and the audited G-code both have 6082778 bytes."
+    },
+    {
+      "id": "telemetry_job_continuity",
+      "passed": true,
+      "detail": "No change of filename or clock rewind detected."
+    },
+    {
+      "id": "job_identity",
+      "passed": true,
+      "detail": "The recorded job filename matches the audit input."
+    },
+    {
+      "id": "layer_completion_100pct",
+      "passed": true,
+      "detail": "Reached layer 46/46 (100.0%)."
+    },
+    {
+      "id": "gcode_telemetry_layer_match",
+      "passed": true,
+      "detail": "The file tells the printer 46 layers and the log reports 46."
+    },
+    {
+      "id": "zero_hardware_errors",
+      "passed": true,
+      "detail": "Hardware faults during this run (errors=0, retries=0, exceptions=0)."
+    },
+    {
+      "id": "registration_integrity",
+      "status": "UNCONFIRMED",
+      "passed": false,
+      "detail": "UNCONFIRMED. No XY drift measurement recorded. Critical registration alerts: 0."
+    },
+    {
+      "id": "bed_temp_within_bounds",
+      "passed": true,
+      "detail": "Peak measured bed 66.0 C vs active polymer ceiling 65.0 C (+2.5 C PID margin)."
+    }
+  ],
+  "findings": [
+    "UNCONFIRMED. No XY drift measurement recorded. Critical registration alerts: 0."
+  ]
+}

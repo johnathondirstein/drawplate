@@ -1,0 +1,61 @@
+name: Deploy Browser Workbench to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pinned wasm-bindgen-cli
+        run: cargo install --locked wasm-bindgen-cli --version 0.2.130
+
+      - name: Build Drawplate WASM bundle
+        run: |
+          export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+          RUSTFLAGS="--remap-path-prefix=$HOME=/build --remap-path-prefix=$CARGO_HOME=/cargo --remap-path-prefix=$PWD=/src" \
+            cargo build --locked --target wasm32-unknown-unknown --profile wasm-release -p drawplate-wasm
+          wasm-bindgen --target web --out-dir web/public/pkg \
+            target/wasm32-unknown-unknown/wasm-release/drawplate_wasm.wasm
+
+      # Its base path is empty on a custom domain and /<repository> without one.
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Build React web app
+        working-directory: web
+        env:
+          VITE_BASE: ${{ steps.pages.outputs.base_path }}/
+        run: |
+          npm ci
+          npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

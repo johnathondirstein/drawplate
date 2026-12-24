@@ -1,0 +1,145 @@
+{
+  "schema": "drawplate.run-audit/v1",
+  "verdict": "VERIFIED",
+  "passed": true,
+  "gcodeSha256": "sha256:d0365fae5eb8213fc3468011a04342e38740c8a22d95714d6441c3e2bc083e40",
+  "telemetrySha256": "sha256:f9bc4e9132e644b8dd447d7afad3591f26d2b4b0cb09727ff57f16322f94a8cb",
+  "peelReceiptSha256": "sha256:82aab3dfcb18607ed7eeb0a74e3cf985b0c086d7dd05e81220f5291eaf771c28",
+  "chainSha256": "sha256:de27607af706a164f671f4299cea9f604d688d654747c93b0b310112ba7ea124",
+  "gcode": {
+    "verdict": "PASS",
+    "passed": true,
+    "layerCount": 101,
+    "toolchangeCount": 10,
+    "totalEstimatedGrams": 57.01,
+    "effectiveMaxBedTempC": 65.0
+  },
+  "telemetry": {
+    "rowCount": 3751,
+    "filename": "Drawplate_AB_Showdown_SideBySide_06mm.gcode",
+    "finalState": "complete",
+    "maxLayerReached": 100,
+    "totalLayersReported": 100,
+    "completionPct": 100.0,
+    "printDurationS": 8075.5,
+    "totalDurationS": 8581.0,
+    "filamentUsedMm": 19092.8,
+    "maxBedTempC": 60.0,
+    "minBedTempPrintingC": 59.0,
+    "errorCount": 0,
+    "retryCount": 0,
+    "exceptionRows": 0
+  },
+  "swapCalibration": {
+    "measuredSwaps": 10,
+    "minSwapS": 9.0,
+    "medianSwapS": 11.3,
+    "maxSwapS": 15.6,
+    "nominalSlicerSwapS": 5.0,
+    "calibratedU1SwapS": 11.3,
+    "predictedSlicerSwapOverheadS": 50.0,
+    "calibratedSwapOverheadS": 113.0,
+    "deltaSecondsPer100Swaps": 630.0,
+    "events": [
+      {
+        "layer": 48,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 15.6
+      },
+      {
+        "layer": 49,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 11.3
+      },
+      {
+        "layer": 50,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 11.1
+      },
+      {
+        "layer": 51,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 11.3
+      },
+      {
+        "layer": 76,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 9.1
+      },
+      {
+        "layer": 77,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 13.6
+      },
+      {
+        "layer": 81,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 9.0
+      },
+      {
+        "layer": 82,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 11.3
+      },
+      {
+        "layer": 83,
+        "fromHead": "extruder2",
+        "toHead": "extruder1",
+        "pauseToResumeS": 11.3
+      },
+      {
+        "layer": 84,
+        "fromHead": "extruder1",
+        "toHead": "extruder2",
+        "pauseToResumeS": 13.5
+      }
+    ]
+  },
+  "peelEvidence": {
+    "verdict": "PASS",
+    "roughnessRatio": 1.8,
+    "orangeSpecks": 0,
+    "summary": "A looks 1.8 times rougher than B (untouched underside macro Photo #1, 0 orange specks on B)"
+  },
+  "checks": [
+    {
+      "id": "gcode_verified",
+      "passed": true,
+      "detail": "Drawplate physics verdict PASS (101 layers, 10 toolchanges, 57.01 g)."
+    },
+    {
+      "id": "telemetry_complete",
+      "passed": true,
+      "detail": "Final printer state 'complete' across 3751 Moonraker rows (8075.5 s print / 8581.0 s total)."
+    },
+    {
+      "id": "layer_completion_100pct",
+      "passed": true,
+      "detail": "Reached layer 100/100 (100.0%)."
+    },
+    {
+      "id": "zero_hardware_errors",
+      "passed": true,
+      "detail": "Hardware errors=0, retries=0, exception_rows=0."
+    },
+    {
+      "id": "bed_temp_within_bounds",
+      "passed": true,
+      "detail": "Peak measured bed 60.0 C vs active polymer ceiling 65.0 C (+2.5 C PID margin)."
+    },
+    {
+      "id": "peel_evidence_bound",
+      "passed": true,
+      "detail": "Peel Lab underside evidence cryptographically bound (1.80x roughness ratio)."
+    }
+  ],
+  "findings": []
+}

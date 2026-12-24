@@ -1,0 +1,242 @@
+/* The prime tower card. It lies flat on the page like every studio row, split by space and hairlines.
+   It is fetched with the card itself, so no first page load carries it. */
+.surgeon-card {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+
+/* A dark band keeps the light values of the colors it does not name itself. The card needs these four. */
+.obsidian .surgeon-card {
+  --stage: #20211d;
+  --hold: #8fbfe8;
+  --warn-text: #e6b35c;
+  --warn-wash: #2a2112;
+}
+
+.surgeon-answer {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.surgeon-answer h3 {
+  margin-bottom: 4px;
+  padding: 6px 12px;
+  border-radius: var(--r-control);
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.surgeon-answer h3[data-tone='safe'] {
+  background: var(--safe-wash);
+  color: var(--safe-text);
+}
+
+.surgeon-answer h3[data-tone='warn'] {
+  background: var(--warn-wash);
+  color: var(--warn-text);
+}
+
+.surgeon-answer h3[data-tone='fault'] {
+  background: var(--fault-wash);
+  color: var(--fault-text);
+}
+
+.surgeon-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+
+@container (min-width: 620px) {
+  .surgeon-body {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 40px;
+  }
+}
+
+/* The plate */
+.surgeon-body figure {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  max-width: 440px;
+}
+
+.surgeon-body figure > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.surgeon-body figcaption {
+  display: grid;
+  gap: 16px;
+  font-size: var(--size-control);
+}
+
+.surgeon-body figcaption > span {
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.surgeon-body figcaption ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.surgeon-body figcaption li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Every line keeps its width on the screen, however large the plate is drawn. */
+.surgeon-body svg * {
+  vector-effect: non-scaling-stroke;
+}
+
+.surgeon-bed {
+  fill: var(--stage);
+  stroke: var(--border-strong);
+}
+
+/* What is really printed on Layer 1. The evenodd rule leaves the holes in a part open. */
+.surgeon-part {
+  fill: var(--bar);
+  fill-opacity: 0.45;
+  fill-rule: evenodd;
+  stroke: var(--bar);
+  stroke-linejoin: round;
+}
+
+/* The outline a file gives an object spans the gaps between its pieces, so it is a line and never a solid shape. */
+.surgeon-group {
+  fill: none;
+  stroke: var(--bar);
+  stroke-dasharray: 1 3;
+  stroke-linejoin: round;
+}
+
+.surgeon-probed {
+  fill: none;
+  stroke: var(--hold);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+/* The old place is an empty outline. The new one is filled, so the two differ without their color. */
+.surgeon-old {
+  fill: none;
+  stroke: var(--fault);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+
+.surgeon-new {
+  fill: var(--safe);
+  fill-opacity: 0.22;
+  stroke: var(--safe);
+  stroke-width: 2.5;
+}
+
+.surgeon-now {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.surgeon-arrow line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.surgeon-arrow polygon {
+  fill: var(--ink);
+}
+
+/* Numbers and checks */
+.surgeon-side {
+  display: grid;
+  align-content: start;
+  gap: 32px;
+  font-size: var(--size-label);
+}
+
+.surgeon-side dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.surgeon-side dt {
+  color: var(--ink-muted);
+}
+
+.surgeon-side dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.surgeon-side h4 {
+  font-size: var(--size-body);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.surgeon-checks > li {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.surgeon-checks > li:last-child {
+  border-bottom: 0;
+}
+
+.surgeon-checks p {
+  color: var(--ink-muted);
+}
+
+.surgeon-checks strong {
+  display: block;
+  color: var(--ink);
+}
+
+.surgeon-checks span {
+  color: var(--warn-text);
+  font-weight: 600;
+}
+
+.surgeon-checks [data-state='passed'] span {
+  color: var(--safe-text);
+}
+
+.surgeon-checks [data-state='failed'] span {
+  color: var(--fault-text);
+}
+
+/* What the move does not promise. It stands right above the button that saves the copy. */
+.surgeon-limits {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--r-control);
+  background: var(--surface-subtle);
+  font-size: var(--size-label);
+}
+
+.surgeon-limits p {
+  max-width: 72ch;
+}
+
+.surgeon-limits p + p {
+  color: var(--ink-muted);
+}

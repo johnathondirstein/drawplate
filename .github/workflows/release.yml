@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: test
+    name: Build ${{ matrix.asset }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: aarch64-apple-darwin
+            asset: drawplate-macos-arm64
+            bin: drawplate
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset: drawplate-linux-x86_64
+            bin: drawplate
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset: drawplate-windows-x86_64.exe
+            bin: drawplate.exe
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release CLI binary
+        shell: bash
+        run: |
+          export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+          RUSTFLAGS="--remap-path-prefix=$HOME=/build --remap-path-prefix=$CARGO_HOME=/cargo --remap-path-prefix=$PWD=/src" \
+            cargo build --locked --release --target ${{ matrix.target }} -p drawplate-cli
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${{ matrix.asset }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Attach license files
+        run: cp LICENSE-MIT LICENSE-APACHE THIRD_PARTY_NOTICES.md dist/
+
+      - name: Package CLI and verify Orca hooks
+        shell: bash
+        run: |
+          set -euo pipefail
+          licenses=(LICENSE-MIT LICENSE-APACHE THIRD_PARTY_NOTICES.md)
+          # pair-orca looks for scripts/ relative to the installed executable.
+          for asset in drawplate-macos-arm64 drawplate-linux-x86_64; do
+            install -m 755 "dist/$asset" drawplate
+            tar -czf "dist/$asset.tar.gz" drawplate scripts/orca-postprocess.sh "${licenses[@]}"
+            tar -xOzf "dist/$asset.tar.gz" scripts/orca-postprocess.sh | cmp - scripts/orca-postprocess.sh
+          done
+          cp dist/drawplate-windows-x86_64.exe drawplate.exe
+          zip -q dist/drawplate-windows-x86_64.zip drawplate.exe scripts/orca-postprocess.cmd "${licenses[@]}"
+          unzip -p dist/drawplate-windows-x86_64.zip scripts/orca-postprocess.cmd | cmp - scripts/orca-postprocess.cmd
+
+      - name: Generate SHA256SUMS
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/*

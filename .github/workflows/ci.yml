@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust Tests, Clippy & 18 Proofs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Strict Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      # `shell: bash` turns on pipefail, so a failed test still fails a step that also saves its output.
+      - name: Workspace tests (unit + Orca 2.4.2 fixtures), held against the published count
+        shell: bash
+        run: |
+          cargo test --workspace --locked | tee "$RUNNER_TEMP/rust-tests.txt"
+          node scripts/drawplate-truth-gate.mjs --counted workspacePassingTests "$RUNNER_TEMP/rust-tests.txt"
+
+      - name: Deterministic 18/18 offline proof suite
+        run: cargo run --locked -p drawplate-cli -- prove --offline
+
+  wasm-web-build-and-privacy:
+    name: WebAssembly, Web Bundle, Cockpit & Privacy Audit
+    runs-on: ubuntu-latest
+    steps:
+      # The truth gate looks up the measured engine in the history, so it needs all of it.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pinned wasm-bindgen-cli
+        run: cargo install --locked wasm-bindgen-cli --version 0.2.130
+
+      # When several prefixes match, rustc uses the last one, so CARGO_HOME goes after HOME.
+      - name: Build wasm-release with path remapping
+        run: |
+          export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+          RUSTFLAGS="--remap-path-prefix=$HOME=/build --remap-path-prefix=$CARGO_HOME=/cargo --remap-path-prefix=$PWD=/src" \
+            cargo build --locked --target wasm32-unknown-unknown --profile wasm-release -p drawplate-wasm
+          wasm-bindgen --target web --out-dir web/public/pkg \
+            target/wasm32-unknown-unknown/wasm-release/drawplate_wasm.wasm
+
+      - name: Build React web app
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Privacy & size audit
+        run: |
+          ls -lh web/public/pkg/drawplate_wasm_bg.wasm web/dist/pkg/drawplate_wasm_bg.wasm
+          if grep -rlaE '/Users/|/home/' web/public/pkg web/dist/pkg; then
+            echo "::error::Home directory path in a WebAssembly build artifact"
+            exit 1
+          fi
+
+      # The cockpit parity test runs target/debug/drawplate.
+      - name: Build native CLI for the parity test
+        run: cargo build --locked -p drawplate-cli
+
+      # The engine and the page were built above from this commit, so a stale copy cannot pass here.
+      - name: Zero-drift truth gate (docs, facts, CSP, read-only boundary, built engine, offline copy)
+        run: node scripts/drawplate-truth-gate.mjs --artifacts
+
+      - name: Accuracy result table counts to the published score
+        run: python3 fixtures/accuracy/scripts/score.py --recount fixtures/accuracy/exam-results.csv
+
+      - name: Cockpit read-only security, HTTP, MCP & native CLI parity tests
+        shell: bash
+        run: |
+          node --test cockpit/test/*.test.mjs | tee "$RUNNER_TEMP/cockpit-tests.txt"
+          node scripts/drawplate-truth-gate.mjs --counted cockpitTestCount "$RUNNER_TEMP/cockpit-tests.txt"
+
+      - name: Web pre-flight, Peel Lab & print receipt unit tests
+        shell: bash
+        run: |
+          node --experimental-strip-types --test web/test/*.test.mjs | tee "$RUNNER_TEMP/web-tests.txt"
+          node scripts/drawplate-truth-gate.mjs --counted webTestCount "$RUNNER_TEMP/web-tests.txt"

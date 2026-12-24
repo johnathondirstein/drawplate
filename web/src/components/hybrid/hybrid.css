@@ -1,0 +1,657 @@
+/* Shared Hybrid visual components. Strictly inherits index.css tokens (zero hardcoded fonts). */
+
+.hicon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* Every tab's text is a different height, so the columns hold their tops and nothing jumps. */
+.landing .hybrid-hero {
+  align-items: start;
+}
+
+/* Right-hand interactive comparison stage */
+.hcompare {
+  min-width: 0;
+  /* A row further down scrolls up to here, and the page header covers the top. */
+  scroll-margin-top: calc(var(--header) + 16px);
+}
+
+.hcompare-tabs {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hcompare-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--size-label);
+  font-weight: 520;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 150ms ease-out;
+}
+
+.hcompare-tab:hover,
+.hcompare-tab[aria-selected='true'] {
+  color: var(--ink);
+}
+
+.hcompare-tab[aria-selected='true'] {
+  background: var(--surface-hover);
+  font-weight: 640;
+}
+
+@media (forced-colors: active) {
+  .hcompare-tab[aria-selected='true'] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
+.hcompare-photo {
+  position: relative;
+  isolation: isolate;
+  height: clamp(320px, 29vw, 420px);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--stage);
+}
+
+.hcompare-img,
+.hcompare-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hcompare-video {
+  object-fit: contain;
+  background: #141513;
+}
+
+/* A photo that numbers were measured from is shown whole, never cut to fill the frame. */
+.hcompare-img.crop-whole {
+  object-fit: contain;
+}
+
+.hcompare-img.crop-top {
+  object-position: 50% 10%;
+}
+
+.hcompare-img.crop-specks {
+  object-position: 50% 26%;
+}
+
+/* The whole picture: its bottom line is where the -0.205 mm notch is written. */
+.hcompare-img-mesh {
+  object-fit: contain;
+  background: var(--surface-subtle);
+}
+
+.hcompare-ab-mobile {
+  display: none;
+}
+
+.hcompare-ab-tags {
+  position: absolute;
+  inset: 14px 14px auto 14px;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.hcompare-ab-tag {
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: rgb(23 23 23 / 82%);
+  color: #f4f4f0;
+  font-size: var(--size-label);
+  font-weight: 560;
+  line-height: 1.2;
+  backdrop-filter: blur(6px);
+}
+
+.hcompare-ab-tag-with {
+  background: #fbfcf8;
+  color: #171717;
+  border: 1px solid rgb(23 23 23 / 14%);
+}
+
+.hcompare-photo-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: rgb(23 23 23 / 82%);
+  color: #f4f4f0;
+  font-size: var(--size-label);
+  font-weight: 560;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.hcompare-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--size-label);
+  font-weight: 560;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 150ms ease-out, transform 150ms ease-out;
+}
+
+.hcompare-tool:hover {
+  background: var(--surface-subtle);
+}
+
+.hcompare-tool:active {
+  transform: translateY(1px);
+}
+
+.hcompare-tool-zoom {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 2;
+  padding: 0;
+}
+
+.hcompare-tool-alt {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 2;
+  padding: 0 12px;
+}
+
+.hcompare-metrics {
+  margin-top: 16px;
+}
+
+.echart-card {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 12px 16px 10px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+
+.echart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.echart-title {
+  color: var(--ink);
+  font-size: var(--size-label);
+  font-weight: 600;
+}
+
+.echart-unit {
+  color: var(--muted);
+  font-size: var(--size-control);
+}
+
+.echart-svg {
+  display: block;
+  width: 100%;
+  max-width: 530px;
+  margin-inline: auto;
+  height: auto;
+  max-height: 115px;
+  aspect-ratio: 460 / 100;
+  overflow: visible;
+}
+
+/* One name under each part of the plot, lined up past the scale on the left. */
+.echart-names {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  max-width: 530px;
+  margin-inline: auto;
+  padding-left: 53px;
+  color: var(--ink);
+  font-size: var(--size-micro);
+  font-weight: 560;
+  line-height: 1.3;
+}
+
+.echart-names > span {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+
+.echart-names[data-mode='profile'] > span:first-child {
+  text-align: left;
+}
+
+.echart-names[data-mode='profile'] > span:last-child {
+  text-align: right;
+}
+
+.echart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.echart-axis {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.echart-split {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.echart-thresh {
+  stroke: var(--brand);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+}
+
+.echart-mean {
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-opacity: 0.35;
+  stroke-dasharray: 2 2;
+}
+
+.echart-mean-alert {
+  stroke: var(--brand);
+  stroke-width: 1;
+  stroke-opacity: 0.35;
+  stroke-dasharray: 2 2;
+}
+
+.echart-bar {
+  fill: var(--ink);
+  fill-opacity: 0.24;
+}
+
+.echart-bar-alert {
+  fill: var(--brand);
+  fill-opacity: 0.32;
+}
+
+.echart-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.echart-line-alert {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2;
+}
+
+.echart-dot {
+  fill: var(--ink);
+}
+
+.echart-dot-alert {
+  fill: var(--brand);
+}
+
+.echart-svg text.echart-tick {
+  fill: var(--muted);
+  font-size: 13.5px;
+}
+
+.echart-svg text.echart-val {
+  fill: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.echart-svg text.echart-val-alert,
+.echart-svg text.echart-thresh-label {
+  fill: var(--fault-text);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* The drawing is 460 units wide. Narrower than that, its type grows so it stays 13px on screen. */
+@container (max-width: 459px) {
+  .echart-svg text.echart-tick,
+  .echart-svg text.echart-val,
+  .echart-svg text.echart-val-alert,
+  .echart-svg text.echart-thresh-label {
+    font-size: 17px;
+  }
+}
+
+@container (max-width: 359px) {
+  /* The scale's words grow here, so the drawing moves over and they stay inside the card. */
+  .echart-svg {
+    width: calc(100% - 24px);
+    margin-right: 0;
+    margin-left: 24px;
+  }
+
+  .echart-svg text.echart-tick,
+  .echart-svg text.echart-val,
+  .echart-svg text.echart-val-alert,
+  .echart-svg text.echart-thresh-label {
+    font-size: 20px;
+  }
+}
+
+@container (max-width: 299px) {
+  .echart-svg text.echart-tick,
+  .echart-svg text.echart-val,
+  .echart-svg text.echart-val-alert,
+  .echart-svg text.echart-thresh-label {
+    font-size: 23px;
+  }
+}
+
+.hcompare-result {
+  max-width: none;
+  margin-top: 12px;
+  color: var(--ink);
+  font-size: var(--size-label);
+  line-height: 1.35;
+}
+
+.hcompare-result strong {
+  font-size: 1.5rem;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+
+.hcompare-evidence {
+  max-width: none;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--size-micro);
+  line-height: 1.4;
+}
+
+/* Native Lightbox */
+.hlightbox {
+  width: fit-content;
+  max-width: calc(96vw - 24px);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.hlightbox::backdrop {
+  background: var(--veil);
+}
+
+.hlightbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.hlightbox-head h2 {
+  font-size: var(--size-body);
+  font-weight: 600;
+}
+
+.hlightbox-img {
+  display: block;
+  max-width: calc(94vw - 40px);
+  max-height: calc(90dvh - 88px);
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+/* Real-print catches list */
+.hhistory {
+  padding: 64px 0 72px;
+  border-top: 1px solid var(--border);
+}
+
+.hhistory h2 {
+  margin-bottom: 32px;
+}
+
+.hhistory-list {
+  display: grid;
+}
+
+.hhistory-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 8px;
+  border-top: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 150ms ease-out;
+}
+
+.hhistory-row:hover {
+  background: var(--surface-subtle);
+}
+
+/* The photo covers the drawing under it once it has loaded. */
+.hhistory-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hhistory-thumb.thumb-specks {
+  object-position: 50% 30%;
+}
+
+.hhistory-thumb.thumb-top {
+  object-position: 50% 8%;
+}
+
+.hhistory-icon-tile {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  width: 82px;
+  height: 60px;
+  flex: none;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.hicon-tile {
+  width: 24px;
+  height: 24px;
+}
+
+.hhistory-title {
+  width: 26%;
+  flex: none;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.hhistory-desc {
+  color: var(--muted);
+  font-size: var(--size-body);
+}
+
+.hhistory-evidence {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--size-micro);
+}
+
+.hhistory-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: var(--size-label);
+}
+
+.hhistory-more li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hhistory-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 560;
+  text-decoration: none;
+}
+
+.hhistory-more a:hover {
+  color: var(--muted);
+}
+
+.hhistory-cue {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  flex: none;
+  color: var(--muted);
+}
+
+@media (max-width: 1020px) {
+  .hcompare-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 16px;
+  }
+
+  .hcompare-tab {
+    width: fit-content;
+  }
+
+}
+
+@media (max-width: 767px) {
+  .echart-card {
+    padding: 12px 10px 10px;
+  }
+
+  .hcompare-ab-tags {
+    display: none;
+  }
+
+  .hcompare-ab-mobile {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .hcompare-ab-mobile .hcompare-ab-tag {
+    font-size: 0.8125rem;
+    padding: 4px 10px;
+  }
+
+  .hcompare-photo {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .hcompare-photo:has(.crop-whole) {
+    aspect-ratio: 4 / 3;
+  }
+
+  .hcompare-tool-alt,
+  .hcompare-tool-zoom {
+    bottom: 8px;
+    min-height: 44px;
+    min-width: 44px;
+    font-size: 0.875rem;
+  }
+
+  .hcompare-tool-alt {
+    left: 8px;
+    padding: 0 12px;
+  }
+
+  .hcompare-tool-zoom {
+    right: 8px;
+  }
+
+  .hhistory {
+    padding: 40px 0 48px;
+  }
+
+  .hhistory-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px 14px;
+    padding: 16px 4px;
+  }
+
+  .hhistory-icon-tile {
+    grid-row: span 2;
+    width: 64px;
+    height: 54px;
+  }
+
+  .hhistory-title {
+    width: auto;
+    font-size: 1rem;
+  }
+
+  .hhistory-desc {
+    font-size: var(--size-label);
+  }
+
+  .hhistory-cue {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+}

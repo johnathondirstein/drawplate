@@ -1,0 +1,42 @@
+# Rust build artifacts
+/target
+**/*.rs.bk
+
+# Generated WASM bundle & web build outputs (rebuilt cleanly by CI & Pages workflow)
+/web/pkg
+/web/public/pkg
+/web/dist
+/web/node_modules
+/drawplate-offline.html
+/node_modules
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs and caches
+*.log
+*.tsbuildinfo
+/web/.vite/
+
+# Local scratch and tool state
+/.qa-shots/
+/.moodboard-ref/
+/.claude/
+/scratch/
+/tmp/
+/dist/
+/cockpit/test/workspace-*/
+/HANDOFF_STATE.json
+
+# Editor and OS files
+__pycache__/
+*.py[cod]
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/

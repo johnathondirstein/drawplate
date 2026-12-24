@@ -1,0 +1,55 @@
+{
+  "result": {
+    "eventtime": 170500.125,
+    "status": {
+      "print_stats": {
+        "filename": "Drawplate_AB_Showdown_SideBySide_06mm.gcode",
+        "total_duration": 147.7,
+        "print_duration": 0.0,
+        "filament_used": 0.0,
+        "state": "standby",
+        "exception": {},
+        "message": "",
+        "info": { "total_layer": 100, "current_layer": 0 }
+      },
+      "virtual_sdcard": { "progress": 0.0, "file_size": 4182231, "file_position": 0 },
+      "heater_bed": { "temperature": 60.0, "target": 60.0 },
+      "extruder": { "temperature": 26.0, "target": 0.0, "nozzle_diameter": 0.6, "state": "PARKED", "park_pin": true, "active_pin": false, "switch_count": 189, "retry_count": 0, "error_count": 0 },
+      "extruder1": { "temperature": 26.0, "target": 0.0, "nozzle_diameter": 0.6, "state": "PARKED", "park_pin": true, "active_pin": false, "switch_count": 274, "retry_count": 0, "error_count": 0 },
+      "extruder2": { "temperature": 178.0, "target": 155.0, "nozzle_diameter": 0.6, "state": "ACTIVATE", "park_pin": false, "active_pin": true, "switch_count": 192, "retry_count": 0, "error_count": 0 },
+      "extruder3": { "temperature": 27.0, "target": 0.0, "nozzle_diameter": 0.6, "state": "PARKED", "park_pin": true, "active_pin": false, "switch_count": 343, "retry_count": 0, "error_count": 0 },
+      "toolhead": { "extruder": "extruder2" },
+      "motion_report": { "live_extruder_velocity": 0.0 },
+      "filament_motion_sensor e0_filament": { "filament_detected": true, "enabled": true },
+      "filament_motion_sensor e1_filament": { "filament_detected": true, "enabled": true },
+      "filament_motion_sensor e2_filament": { "filament_detected": true, "enabled": true },
+      "filament_motion_sensor e3_filament": { "filament_detected": true, "enabled": true },
+      "filament_feed left": {
+        "extruder0": { "module_exist": true, "filament_detected": true, "disable_auto": false, "channel_state": "load_finish", "channel_error": "ok" },
+        "extruder1": { "module_exist": true, "filament_detected": true, "disable_auto": false, "channel_state": "load_finish", "channel_error": "ok" }
+      },
+      "filament_feed right": {
+        "extruder2": { "module_exist": true, "filament_detected": true, "disable_auto": false, "channel_state": "load_finish", "channel_error": "ok" },
+        "extruder3": { "module_exist": true, "filament_detected": false, "disable_auto": true, "channel_state": "wait_insert", "channel_error": "ok" }
+      },
+      "filament_detect": {
+        "info": [
+          { "VENDOR": "Snapmaker", "MAIN_TYPE": "PETG-CF", "SUB_TYPE": "", "RGB_1": 6316136, "OFFICIAL": true },
+          { "VENDOR": "Snapmaker", "MAIN_TYPE": "PETG", "SUB_TYPE": "HF", "RGB_1": 16481819, "OFFICIAL": true },
+          { "VENDOR": "Snapmaker", "MAIN_TYPE": "PLA", "SUB_TYPE": "Matte", "RGB_1": 16777215, "OFFICIAL": true },
+          { "VENDOR": "Snapmaker", "MAIN_TYPE": "TPU", "SUB_TYPE": "95A HF", "RGB_1": 0, "OFFICIAL": true }
+        ]
+      },
+      "print_task_config": {
+        "filament_type": ["PETG-CF", "PETG", "PLA", "TPU"],
+        "filament_sub_type": ["", "HF", "Matte", "95A HF"],
+        "filament_color_rgba": ["606068FF", "FB7E1BFF", "FFFFFFFF", "000000FF"],
+        "filament_official": [true, true, true, true],
+        "filament_edit": [false, false, false, false]
+      },
+      "led cavity_led": { "color_data": [[0.0, 0.0, 0.0, 1.0]] },
+      "temperature_sensor cavity": { "temperature": 29.0 },
+      "exception_manager": { "exceptions": [] }
+    }
+  }
+}

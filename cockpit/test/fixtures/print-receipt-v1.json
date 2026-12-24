@@ -1,0 +1,44 @@
+{
+  "schema": "drawplate.print-receipt/v1",
+  "gcode": {
+    "receipt": null,
+    "archiveSha256": null
+  },
+  "binding": {
+    "level": "name-and-size",
+    "printerFileSha256": null,
+    "fileName": "peel_test_B_petg_release.gcode"
+  },
+  "telemetry": {
+    "source": "RECORDED_DEMO",
+    "startedAt": "2026-12-22T14:10:00.000Z",
+    "endedAt": "2026-12-22T15:42:13.000Z",
+    "totalS": 5533,
+    "pausedS": 0,
+    "bedC": { "target": 60, "min": 59.7, "max": 60.3 },
+    "nozzles": [
+      { "head": 1, "targetC": 215, "maxC": 216.1 },
+      { "head": 2, "targetC": 237, "maxC": 238.2 }
+    ],
+    "swaps": {
+      "count": 6,
+      "timed": 5,
+      "medianS": 11.4,
+      "minS": 10.9,
+      "maxS": 13.2,
+      "plusMinusS": 0.6,
+      "last": {
+        "from": 1,
+        "to": 2,
+        "layer": 61,
+        "activeToActiveS": 11.4,
+        "dockToDockS": null,
+        "clean": true,
+        "reason": null
+      }
+    }
+  },
+  "stills": [],
+  "peel": null,
+  "selfSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+}

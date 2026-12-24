@@ -1,0 +1,38 @@
+name: Bug Report
+description: Report a missed G-code issue, false positive, .3mf or .stl conversion bug, or cockpit error
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Plain-English description of what you expected vs. what Drawplate reported.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Browser Workbench (WASM)
+        - G-Code Verifier (CLI / Core)
+        - .3mf / .stl Converter & 6-Panel X-Ray
+        - Read-Only LAN Cockpit
+        - Local HTTP API or MCP Server
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Snapmaker U1 Setup
+      placeholder: "e.g., 4x 0.6 mm Hardened Steel, PLA / PETG / PLA / TPU, Snapmaker Orca 2.4.2"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal G-code snippet or steps to reproduce
+      description: Paste the smallest G-code excerpt (or steps) that triggers the issue. Please avoid uploading third-party paid models.
+      render: text
+    validations:
+      required: true

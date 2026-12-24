@@ -1,0 +1,155 @@
+{
+  "schema": "drawplate.status/v2",
+  "mode": "LIVE",
+  "observedAtIso": "2026-12-22T17:10:00.000Z",
+  "stale": false,
+  "printerModel": "Snapmaker U1",
+  "jobName": "peel_test_B_petg_release.gcode",
+  "state": "printing",
+  "layer": 61,
+  "totalLayers": 121,
+  "progressPct": 50.4,
+  "bedTempC": 60.0,
+  "bedTargetC": 60.0,
+  "cavityTempC": null,
+  "activeHead": 2,
+  "eventTime": 81234.51,
+  "job": {
+    "file": "peel_test_B_petg_release.gcode",
+    "sizeBytes": 4182231,
+    "positionBytes": 1822311,
+    "printS": 5120,
+    "totalS": 5533
+  },
+  "heads": [
+    { "head": 1, "material": "PLA", "colorHex": "#2A2D32", "tempC": 190.0, "targetC": 190.0, "status": "standby", "usedGrams": null, "spoolRemainingGrams": null },
+    { "head": 2, "material": "PETG", "colorHex": "#0D9488", "tempC": 237.0, "targetC": 237.0, "status": "printing", "usedGrams": null, "spoolRemainingGrams": null },
+    { "head": 3, "material": "PLA", "colorHex": "#E8DFCE", "tempC": 25.0, "targetC": 0.0, "status": "idle", "usedGrams": null, "spoolRemainingGrams": null },
+    { "head": 4, "material": "TPU", "colorHex": "#7A5CC8", "tempC": 24.0, "targetC": 0.0, "status": "idle", "usedGrams": null, "spoolRemainingGrams": null }
+  ],
+  "bays": [
+    {
+      "head": 1,
+      "side": "left",
+      "filamentDetected": true,
+      "channelState": "load_finish",
+      "feed": "loaded",
+      "material": "PLA",
+      "materialSource": "rfid",
+      "colorHex": "#2A2D32",
+      "nozzleMm": 0.6,
+      "nozzleSource": "printer-config",
+      "filamentDetectedSource": "head_sensor",
+      "disableAuto": false
+    },
+    {
+      "head": 2,
+      "side": "left",
+      "filamentDetected": false,
+      "channelState": "preload_finish",
+      "feed": "preloaded",
+      "material": "PETG",
+      "materialSource": "rfid",
+      "colorHex": "#0D9488",
+      "nozzleMm": 0.6,
+      "nozzleSource": "printer-config",
+      "filamentDetectedSource": "head_sensor",
+      "disableAuto": false
+    },
+    {
+      "head": 3,
+      "side": "right",
+      "filamentDetected": true,
+      "channelState": "load_finish",
+      "feed": "loaded",
+      "material": "PLA",
+      "materialSource": "rfid",
+      "colorHex": "#E8DFCE",
+      "nozzleMm": 0.6,
+      "nozzleSource": "printer-config",
+      "filamentDetectedSource": "head_sensor",
+      "disableAuto": false
+    },
+    {
+      "head": 4,
+      "side": "right",
+      "filamentDetected": true,
+      "channelState": "load_finish",
+      "feed": "loaded",
+      "material": "TPU",
+      "materialSource": "manual",
+      "colorHex": "#7A5CC8",
+      "nozzleMm": 0.6,
+      "nozzleSource": "printer-config",
+      "filamentDetectedSource": "head_sensor",
+      "disableAuto": false
+    }
+  ],
+  "swaps": {
+    "count": 6,
+    "timed": 5,
+    "medianS": 11.4,
+    "minS": 10.9,
+    "maxS": 13.2,
+    "plusMinusS": 0.6,
+    "last": {
+      "from": 1,
+      "to": 2,
+      "layer": 61,
+      "activeToActiveS": 11.4,
+      "dockToDockS": null,
+      "clean": true,
+      "reason": null
+    }
+  },
+  "light": { "on": true },
+  "objects": { "current": "Bridge", "excluded": [] },
+  "exceptions": [],
+  "corexy": {
+    "driftStatus": "unavailable",
+    "origin": null,
+    "homing": null,
+    "tmcTempXC": null,
+    "tmcTempYC": null,
+    "driftMm": null,
+    "baselineOrigin": null
+  },
+  "dockSummary": { "healthy": null, "activeCount": 0, "anomalyHeads": [], "maxOffsetZSpreadMm": null },
+  "hardwareWhenNotReported": {
+    "rfid": {
+      "present": false,
+      "vendor": null,
+      "manufacturer": null,
+      "mainType": null,
+      "subType": null,
+      "sku": null,
+      "hotendMinC": null,
+      "hotendMaxC": null,
+      "bedTempC": null,
+      "firstLayerTempC": null,
+      "otherLayerTempC": null,
+      "dryingTempC": null,
+      "dryingHours": null,
+      "official": null,
+      "ghostRfid": false
+    },
+    "pressureAdvance": null,
+    "dock": { "state": null, "parkPin": null, "activePin": null, "grabValidPin": null, "healthy": null },
+    "extruderOffset": null,
+    "counters": { "switchCount": null, "retryCount": null, "errorCount": null }
+  },
+  "camera": {
+    "state": "live",
+    "source": "stream",
+    "viewers": 1,
+    "frameAgeMs": 210,
+    "calm": false
+  },
+  "recorder": {
+    "state": "recording",
+    "run": "20261222-1410-part",
+    "stills": 184,
+    "missedLayers": 0
+  },
+  "note": "Live read-only Moonraker status. No control routes exist on this server."
+}

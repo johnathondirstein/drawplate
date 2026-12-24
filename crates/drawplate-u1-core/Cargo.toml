@@ -1,0 +1,12 @@
+[package]
+name = "drawplate-u1-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+drawplate-contracts = { path = "../drawplate-contracts" }
+drawplate-3mf = { path = "../drawplate-3mf" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

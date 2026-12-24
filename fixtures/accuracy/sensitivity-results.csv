@@ -1,0 +1,97 @@
+base,axis,value,unit,answer,new_codes,file,how
+pla04,control,,,PASS,,files/pla04_control.gcode.3mf,untouched slice of Snapmaker PLA Basic @U1 0.4 nozzle
+pla04,flow,0.95,x limit,PASS,,files/pla04_flow_+0.95.gcode.3mf,T0 layer 15: 37 moves at 0.95 x 15 mm3/s
+pla04,flow,1.0,x limit,PASS,,files/pla04_flow_+1.gcode.3mf,T0 layer 15: 37 moves at 1 x 15 mm3/s
+pla04,flow,1.02,x limit,Warning,FLOW_AT_LIMIT,files/pla04_flow_+1.02.gcode.3mf,T0 layer 15: 37 moves at 1.02 x 15 mm3/s
+pla04,flow,1.05,x limit,FAIL,VOLUMETRIC_OVERFLOW,files/pla04_flow_+1.05.gcode.3mf,T0 layer 15: 37 moves at 1.05 x 15 mm3/s
+pla04,flow,1.1,x limit,FAIL,VOLUMETRIC_OVERFLOW,files/pla04_flow_+1.1.gcode.3mf,T0 layer 15: 37 moves at 1.1 x 15 mm3/s
+pla04,flow,1.25,x limit,FAIL,VOLUMETRIC_OVERFLOW,files/pla04_flow_+1.25.gcode.3mf,T0 layer 15: 37 moves at 1.25 x 15 mm3/s
+pla04,flow,1.5,x limit,FAIL,VOLUMETRIC_OVERFLOW,files/pla04_flow_+1.5.gcode.3mf,T0 layer 15: 37 moves at 1.5 x 15 mm3/s
+pla04,nozzle,-25,C,FAIL,COLD_EXTRUSION,files/pla04_nozzle_-25.gcode.3mf,T0 prints at 165 C; its preset allows 190-240 C
+pla04,nozzle,-15,C,FAIL,COLD_EXTRUSION,files/pla04_nozzle_-15.gcode.3mf,T0 prints at 175 C; its preset allows 190-240 C
+pla04,nozzle,-5,C,PASS,,files/pla04_nozzle_-5.gcode.3mf,T0 prints at 185 C; its preset allows 190-240 C
+pla04,nozzle,0,C,PASS,,files/pla04_nozzle_+0.gcode.3mf,T0 prints at 240 C; its preset allows 190-240 C
+pla04,nozzle,5,C,PASS,,files/pla04_nozzle_+5.gcode.3mf,T0 prints at 245 C; its preset allows 190-240 C
+pla04,nozzle,15,C,FAIL,EXCESSIVE_TEMPERATURE,files/pla04_nozzle_+15.gcode.3mf,T0 prints at 255 C; its preset allows 190-240 C
+pla04,nozzle,30,C,FAIL,EXCESSIVE_TEMPERATURE,files/pla04_nozzle_+30.gcode.3mf,T0 prints at 270 C; its preset allows 190-240 C
+pla04,rear_y,0.0,mm,FAIL,COLD_CORE_INTRUSION OUT_OF_ENVELOPE,files/pla04_rear_y_+0.gcode.3mf,"print moved 120.210 mm in Y; rearmost line is ""Outer wall"" at Y 271.000"
+pla04,rear_y,0.5,mm,FAIL,COLD_CORE_INTRUSION OUT_OF_ENVELOPE,files/pla04_rear_y_+0.5.gcode.3mf,"print moved 120.710 mm in Y; rearmost line is ""Outer wall"" at Y 271.500"
+pla04,rear_y,1.5,mm,FAIL,COLD_CORE_INTRUSION OUT_OF_ENVELOPE,files/pla04_rear_y_+1.5.gcode.3mf,"print moved 121.710 mm in Y; rearmost line is ""Outer wall"" at Y 272.500"
+pla04,rear_y,2.4,mm,FAIL,COLD_CORE_INTRUSION OUT_OF_ENVELOPE,files/pla04_rear_y_+2.4.gcode.3mf,"print moved 122.610 mm in Y; rearmost line is ""Outer wall"" at Y 273.400"
+pla04,rear_y,2.6,mm,FAIL,COLD_CORE_INTRUSION OUT_OF_ENVELOPE,files/pla04_rear_y_+2.6.gcode.3mf,"print moved 122.810 mm in Y; rearmost line is ""Outer wall"" at Y 273.600"
+pla04,rear_y,5.0,mm,FAIL,COLD_CORE_INTRUSION OUT_OF_ENVELOPE,files/pla04_rear_y_+5.gcode.3mf,"print moved 125.210 mm in Y; rearmost line is ""Outer wall"" at Y 276.000"
+pla04,first_z,-0.25,mm,FAIL,NOZZLE_ON_BED,files/pla04_first_z_-0.25.gcode.3mf,"layer 1 printed at Z [0.0], declared 0.25"
+pla04,first_z,-0.15,mm,PASS,,files/pla04_first_z_-0.15.gcode.3mf,"layer 1 printed at Z [0.1], declared 0.25"
+pla04,first_z,-0.05,mm,PASS,,files/pla04_first_z_-0.05.gcode.3mf,"layer 1 printed at Z [0.2], declared 0.25"
+pla04,first_z,0.01,mm,PASS,,files/pla04_first_z_+0.01.gcode.3mf,"layer 1 printed at Z [0.26], declared 0.25"
+pla04,first_z,0.05,mm,PASS,,files/pla04_first_z_+0.05.gcode.3mf,"layer 1 printed at Z [0.3], declared 0.25"
+pla04,first_z,0.2,mm,PASS,,files/pla04_first_z_+0.2.gcode.3mf,"layer 1 printed at Z [0.45], declared 0.25"
+pla04,blob,0.5,mm3,PASS,,files/pla04_blob_+0.5.gcode.3mf,"T0 layer 15, after L2159: ['G1 E0.20788 F187.1', 'G1 F9065']"
+pla04,blob,2.0,mm3,PASS,,files/pla04_blob_+2.gcode.3mf,"T0 layer 15, after L2159: ['G1 E0.83150 F187.1', 'G1 F9065']"
+pla04,blob,5.0,mm3,PASS,,files/pla04_blob_+5.gcode.3mf,"T0 layer 15, after L2159: ['G1 E2.07876 F187.1', 'G1 F9065']"
+pla04,blob,15.0,mm3,FAIL,BLOB_ON_PART,files/pla04_blob_+15.gcode.3mf,"T0 layer 15, after L2159: ['G1 E6.23628 F187.1', 'G1 F9065']"
+pla04,blob,30.0,mm3,FAIL,BLOB_ON_PART,files/pla04_blob_+30.gcode.3mf,"T0 layer 15, after L2159: ['G1 E12.47255 F187.1', 'G1 F9065']"
+tpu06,control,,,PASS,,files/tpu06_control.gcode.3mf,untouched slice of Snapmaker TPU 95A HF @U1 0.6 nozzle
+tpu06,flow,0.95,x limit,PASS,,files/tpu06_flow_+0.95.gcode.3mf,T0 layer 10: 29 moves at 0.95 x 12 mm3/s
+tpu06,flow,1.0,x limit,PASS,,files/tpu06_flow_+1.gcode.3mf,T0 layer 10: 29 moves at 1 x 12 mm3/s
+tpu06,flow,1.02,x limit,FAIL,VOLUMETRIC_OVERFLOW,files/tpu06_flow_+1.02.gcode.3mf,T0 layer 10: 29 moves at 1.02 x 12 mm3/s
+tpu06,flow,1.05,x limit,FAIL,VOLUMETRIC_OVERFLOW,files/tpu06_flow_+1.05.gcode.3mf,T0 layer 10: 29 moves at 1.05 x 12 mm3/s
+tpu06,flow,1.1,x limit,FAIL,VOLUMETRIC_OVERFLOW,files/tpu06_flow_+1.1.gcode.3mf,T0 layer 10: 29 moves at 1.1 x 12 mm3/s
+tpu06,flow,1.25,x limit,FAIL,VOLUMETRIC_OVERFLOW,files/tpu06_flow_+1.25.gcode.3mf,T0 layer 10: 29 moves at 1.25 x 12 mm3/s
+tpu06,flow,1.5,x limit,FAIL,VOLUMETRIC_OVERFLOW,files/tpu06_flow_+1.5.gcode.3mf,T0 layer 10: 29 moves at 1.5 x 12 mm3/s
+tpu06,nozzle,-25,C,FAIL,COLD_EXTRUSION,files/tpu06_nozzle_-25.gcode.3mf,T0 prints at 175 C; its preset allows 200-250 C
+tpu06,nozzle,-15,C,FAIL,COLD_EXTRUSION,files/tpu06_nozzle_-15.gcode.3mf,T0 prints at 185 C; its preset allows 200-250 C
+tpu06,nozzle,-5,C,FAIL,COLD_EXTRUSION,files/tpu06_nozzle_-5.gcode.3mf,T0 prints at 195 C; its preset allows 200-250 C
+tpu06,nozzle,0,C,PASS,,files/tpu06_nozzle_+0.gcode.3mf,T0 prints at 250 C; its preset allows 200-250 C
+tpu06,nozzle,5,C,PASS,,files/tpu06_nozzle_+5.gcode.3mf,T0 prints at 255 C; its preset allows 200-250 C
+tpu06,nozzle,15,C,FAIL,EXCESSIVE_TEMPERATURE,files/tpu06_nozzle_+15.gcode.3mf,T0 prints at 265 C; its preset allows 200-250 C
+tpu06,nozzle,30,C,FAIL,EXCESSIVE_TEMPERATURE,files/tpu06_nozzle_+30.gcode.3mf,T0 prints at 280 C; its preset allows 200-250 C
+tpu06,rear_y,0.0,mm,Warning,COLD_CORE_INTRUSION,files/tpu06_rear_y_+0.gcode.3mf,"print moved 120.310 mm in Y; rearmost line is ""Outer wall"" at Y 271.000"
+tpu06,rear_y,0.5,mm,FAIL,COLD_CORE_INTRUSION OUT_OF_ENVELOPE,files/tpu06_rear_y_+0.5.gcode.3mf,"print moved 120.810 mm in Y; rearmost line is ""Outer wall"" at Y 271.500"
+tpu06,rear_y,1.5,mm,FAIL,COLD_CORE_INTRUSION OUT_OF_ENVELOPE,files/tpu06_rear_y_+1.5.gcode.3mf,"print moved 121.810 mm in Y; rearmost line is ""Outer wall"" at Y 272.500"
+tpu06,rear_y,2.4,mm,FAIL,COLD_CORE_INTRUSION OUT_OF_ENVELOPE,files/tpu06_rear_y_+2.4.gcode.3mf,"print moved 122.710 mm in Y; rearmost line is ""Outer wall"" at Y 273.400"
+tpu06,rear_y,2.6,mm,FAIL,COLD_CORE_INTRUSION OUT_OF_ENVELOPE,files/tpu06_rear_y_+2.6.gcode.3mf,"print moved 122.910 mm in Y; rearmost line is ""Outer wall"" at Y 273.600"
+tpu06,rear_y,5.0,mm,FAIL,COLD_CORE_INTRUSION OUT_OF_ENVELOPE,files/tpu06_rear_y_+5.gcode.3mf,"print moved 125.310 mm in Y; rearmost line is ""Outer wall"" at Y 276.000"
+tpu06,first_z,-0.25,mm,FAIL,NOZZLE_ON_BED,files/tpu06_first_z_-0.25.gcode.3mf,"layer 1 printed at Z [0.05], declared 0.3"
+tpu06,first_z,-0.15,mm,PASS,,files/tpu06_first_z_-0.15.gcode.3mf,"layer 1 printed at Z [0.15], declared 0.3"
+tpu06,first_z,-0.05,mm,PASS,,files/tpu06_first_z_-0.05.gcode.3mf,"layer 1 printed at Z [0.25], declared 0.3"
+tpu06,first_z,0.01,mm,PASS,,files/tpu06_first_z_+0.01.gcode.3mf,"layer 1 printed at Z [0.31], declared 0.3"
+tpu06,first_z,0.05,mm,PASS,,files/tpu06_first_z_+0.05.gcode.3mf,"layer 1 printed at Z [0.35], declared 0.3"
+tpu06,first_z,0.2,mm,PASS,,files/tpu06_first_z_+0.2.gcode.3mf,"layer 1 printed at Z [0.5], declared 0.3"
+tpu06,blob,0.5,mm3,PASS,,files/tpu06_blob_+0.5.gcode.3mf,"T0 layer 10, after L1401: ['G1 E0.20788 F149.7', 'G1 F3721']"
+tpu06,blob,2.0,mm3,PASS,,files/tpu06_blob_+2.gcode.3mf,"T0 layer 10, after L1401: ['G1 E0.83150 F149.7', 'G1 F3721']"
+tpu06,blob,5.0,mm3,PASS,,files/tpu06_blob_+5.gcode.3mf,"T0 layer 10, after L1401: ['G1 E2.07876 F149.7', 'G1 F3721']"
+tpu06,blob,15.0,mm3,FAIL,BLOB_ON_PART,files/tpu06_blob_+15.gcode.3mf,"T0 layer 10, after L1401: ['G1 E6.23628 F149.7', 'G1 F3721']"
+tpu06,blob,30.0,mm3,FAIL,BLOB_ON_PART,files/tpu06_blob_+30.gcode.3mf,"T0 layer 10, after L1401: ['G1 E12.47255 F149.7', 'G1 F3721']"
+mix04,control,,,PASS,,files/mix04_control.gcode.3mf,untouched slice of Snapmaker PETG-CF @U1 0.4 nozzle + Snapmaker PETG @U1 0.4 nozzle + Snapmaker PETG-CF @U1 0.4 nozzle + Snapmaker PETG @U1 0.4 nozzle
+mix04,flow,0.95,x limit,PASS,,files/mix04_flow_+0.95.gcode.3mf,T1 layer 12: 25 moves at 0.95 x 12 mm3/s
+mix04,flow,1.0,x limit,PASS,,files/mix04_flow_+1.gcode.3mf,T1 layer 12: 25 moves at 1 x 12 mm3/s
+mix04,flow,1.02,x limit,Warning,FLOW_AT_LIMIT,files/mix04_flow_+1.02.gcode.3mf,T1 layer 12: 25 moves at 1.02 x 12 mm3/s
+mix04,flow,1.05,x limit,FAIL,VOLUMETRIC_OVERFLOW,files/mix04_flow_+1.05.gcode.3mf,T1 layer 12: 25 moves at 1.05 x 12 mm3/s
+mix04,flow,1.1,x limit,FAIL,VOLUMETRIC_OVERFLOW,files/mix04_flow_+1.1.gcode.3mf,T1 layer 12: 25 moves at 1.1 x 12 mm3/s
+mix04,flow,1.25,x limit,FAIL,VOLUMETRIC_OVERFLOW,files/mix04_flow_+1.25.gcode.3mf,T1 layer 12: 25 moves at 1.25 x 12 mm3/s
+mix04,flow,1.5,x limit,FAIL,VOLUMETRIC_OVERFLOW,files/mix04_flow_+1.5.gcode.3mf,T1 layer 12: 25 moves at 1.5 x 12 mm3/s
+mix04,nozzle,-25,C,FAIL,COLD_EXTRUSION VOLUMETRIC_OVERFLOW,files/mix04_nozzle_-25.gcode.3mf,T1 prints at 205 C; its preset allows 230-270 C
+mix04,nozzle,-15,C,FAIL,COLD_EXTRUSION VOLUMETRIC_OVERFLOW,files/mix04_nozzle_-15.gcode.3mf,T1 prints at 215 C; its preset allows 230-270 C
+mix04,nozzle,-5,C,PASS,,files/mix04_nozzle_-5.gcode.3mf,T1 prints at 225 C; its preset allows 230-270 C
+mix04,nozzle,0,C,PASS,,files/mix04_nozzle_+0.gcode.3mf,T1 prints at 270 C; its preset allows 230-270 C
+mix04,nozzle,5,C,FAIL,EXCESSIVE_TEMPERATURE,files/mix04_nozzle_+5.gcode.3mf,T1 prints at 275 C; its preset allows 230-270 C
+mix04,nozzle,15,C,FAIL,EXCESSIVE_TEMPERATURE,files/mix04_nozzle_+15.gcode.3mf,T1 prints at 285 C; its preset allows 230-270 C
+mix04,nozzle,30,C,FAIL,EXCESSIVE_TEMPERATURE,files/mix04_nozzle_+30.gcode.3mf,T1 prints at 300 C; its preset allows 230-270 C
+mix04,rear_y,0.0,mm,Warning,PRIME_TOWER_PAST_EDGE,files/mix04_rear_y_+0.gcode.3mf,"print moved 3.825 mm in Y; rearmost line is ""Prime tower"" at Y 271.000"
+mix04,rear_y,0.5,mm,FAIL,OUT_OF_ENVELOPE PRIME_TOWER_PAST_EDGE,files/mix04_rear_y_+0.5.gcode.3mf,"print moved 4.325 mm in Y; rearmost line is ""Prime tower"" at Y 271.500"
+mix04,rear_y,1.5,mm,FAIL,OUT_OF_ENVELOPE PRIME_TOWER_PAST_EDGE,files/mix04_rear_y_+1.5.gcode.3mf,"print moved 5.325 mm in Y; rearmost line is ""Prime tower"" at Y 272.500"
+mix04,rear_y,2.4,mm,FAIL,OUT_OF_ENVELOPE PRIME_TOWER_PAST_EDGE,files/mix04_rear_y_+2.4.gcode.3mf,"print moved 6.225 mm in Y; rearmost line is ""Prime tower"" at Y 273.400"
+mix04,rear_y,2.6,mm,FAIL,OUT_OF_ENVELOPE PRIME_TOWER_PAST_EDGE,files/mix04_rear_y_+2.6.gcode.3mf,"print moved 6.425 mm in Y; rearmost line is ""Prime tower"" at Y 273.600"
+mix04,rear_y,5.0,mm,FAIL,OUT_OF_ENVELOPE PRIME_TOWER_PAST_EDGE,files/mix04_rear_y_+5.gcode.3mf,"print moved 8.825 mm in Y; rearmost line is ""Prime tower"" at Y 276.000"
+mix04,first_z,-0.25,mm,FAIL,NOZZLE_ON_BED,files/mix04_first_z_-0.25.gcode.3mf,"layer 1 printed at Z [0.0], declared 0.25"
+mix04,first_z,-0.15,mm,PASS,,files/mix04_first_z_-0.15.gcode.3mf,"layer 1 printed at Z [0.1], declared 0.25"
+mix04,first_z,-0.05,mm,PASS,,files/mix04_first_z_-0.05.gcode.3mf,"layer 1 printed at Z [0.2], declared 0.25"
+mix04,first_z,0.01,mm,PASS,,files/mix04_first_z_+0.01.gcode.3mf,"layer 1 printed at Z [0.26], declared 0.25"
+mix04,first_z,0.05,mm,PASS,,files/mix04_first_z_+0.05.gcode.3mf,"layer 1 printed at Z [0.3], declared 0.25"
+mix04,first_z,0.2,mm,PASS,,files/mix04_first_z_+0.2.gcode.3mf,"layer 1 printed at Z [0.45], declared 0.25"
+mix04,blob,0.5,mm3,PASS,,files/mix04_blob_+0.5.gcode.3mf,"T3 layer 12, after L15357: ['G1 E0.20788 F149.7', 'G1 F9308.925']"
+mix04,blob,2.0,mm3,PASS,,files/mix04_blob_+2.gcode.3mf,"T3 layer 12, after L15357: ['G1 E0.83150 F149.7', 'G1 F9308.925']"
+mix04,blob,5.0,mm3,PASS,,files/mix04_blob_+5.gcode.3mf,"T3 layer 12, after L15357: ['G1 E2.07876 F149.7', 'G1 F9308.925']"
+mix04,blob,15.0,mm3,FAIL,BLOB_ON_PART,files/mix04_blob_+15.gcode.3mf,"T3 layer 12, after L15357: ['G1 E6.23628 F149.7', 'G1 F9308.925']"
+mix04,blob,30.0,mm3,FAIL,BLOB_ON_PART,files/mix04_blob_+30.gcode.3mf,"T3 layer 12, after L15357: ['G1 E12.47255 F149.7', 'G1 F9308.925']"

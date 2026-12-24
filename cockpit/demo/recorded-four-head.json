@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "schema": "drawplate.status/v2",
+  "mode": "RECORDED_DEMO",
+  "disclaimer": "Synthetic 5-frame multi-head telemetry trace for offline evaluation (labeled RECORDED_DEMO). Not a live printer connection.",
+  "printerModel": "Snapmaker U1",
+  "nozzleConfig": "4 x 0.6 mm Hardened Steel",
+  "jobName": "u1_nozzle_caddy_clean.gcode",
+  "totalLayers": 52,
+  "bays": [
+    { "head": 1, "side": "left", "filamentDetected": true, "channelState": "load_finish", "feed": "loaded", "material": "PLA", "materialSource": "rfid", "colorHex": "#2A2D32", "nozzleMm": 0.6, "nozzleSource": "printer-config" },
+    { "head": 2, "side": "left", "filamentDetected": false, "channelState": "preload_finish", "feed": "preloaded", "material": "PETG", "materialSource": "rfid", "colorHex": "#0D9488", "nozzleMm": 0.6, "nozzleSource": "printer-config" },
+    { "head": 3, "side": "right", "filamentDetected": true, "channelState": "load_finish", "feed": "loaded", "material": "PLA", "materialSource": "rfid", "colorHex": "#E8DFCE", "nozzleMm": 0.6, "nozzleSource": "printer-config" },
+    { "head": 4, "side": "right", "filamentDetected": true, "channelState": "load_finish", "feed": "loaded", "material": "TPU", "materialSource": "manual", "colorHex": "#7A5CC8", "nozzleMm": 0.6, "nozzleSource": "printer-config" }
+  ],
+  "swaps": {
+    "count": 3,
+    "timed": 0,
+    "medianS": null,
+    "minS": null,
+    "maxS": null,
+    "plusMinusS": null,
+    "last": null
+  },
+  "light": { "on": true },
+  "camera": { "state": "unsupported", "source": "none", "viewers": 0, "frameAgeMs": null, "calm": false },
+  "recorder": { "state": "idle", "run": null, "stills": 0, "missedLayers": 0 },
+  "frames": [
+    {
+      "elapsedSec": 0,
+      "state": "printing",
+      "layer": 1,
+      "progressPct": 1.9,
+      "bedTempC": 65.0,
+      "bedTargetC": 65.0,
+      "activeHead": 1,
+      "event": "Layer 1: First layer down on Textured PEI with the bed at 65 °C",
+      "heads": [
+        { "head": 1, "material": "PLA", "colorHex": "#2A2D32", "tempC": 218.0, "targetC": 218.0, "status": "printing", "usedGrams": 0.4, "spoolRemainingGrams": 816.6 },
+        { "head": 2, "material": "PETG", "colorHex": "#0D9488", "tempC": 195.0, "targetC": 195.0, "status": "standby", "usedGrams": 0.0, "spoolRemainingGrams": 996.0 },
+        { "head": 3, "material": "PLA", "colorHex": "#E8DFCE", "tempC": 24.0, "targetC": 0.0, "status": "idle", "usedGrams": 0.0, "spoolRemainingGrams": 1000.0 },
+        { "head": 4, "material": "TPU", "colorHex": "#7A5CC8", "tempC": 185.0, "targetC": 185.0, "status": "standby", "usedGrams": 0.0, "spoolRemainingGrams": 965.0 }
+      ]
+    },
+    {
+      "elapsedSec": 640,
+      "state": "printing",
+      "layer": 11,
+      "progressPct": 21.2,
+      "bedTempC": 65.0,
+      "bedTargetC": 65.0,
+      "activeHead": 2,
+      "event": "Head 2 (PETG) printing latch bridge",
+      "heads": [
+        { "head": 1, "material": "PLA", "colorHex": "#2A2D32", "tempC": 190.0, "targetC": 190.0, "status": "standby", "usedGrams": 1.6, "spoolRemainingGrams": 815.4 },
+        { "head": 2, "material": "PETG", "colorHex": "#0D9488", "tempC": 248.0, "targetC": 248.0, "status": "printing", "usedGrams": 0.5, "spoolRemainingGrams": 995.5 },
+        { "head": 3, "material": "PLA", "colorHex": "#E8DFCE", "tempC": 180.0, "targetC": 180.0, "status": "standby", "usedGrams": 0.2, "spoolRemainingGrams": 999.8 },
+        { "head": 4, "material": "TPU", "colorHex": "#7A5CC8", "tempC": 185.0, "targetC": 185.0, "status": "standby", "usedGrams": 0.1, "spoolRemainingGrams": 964.9 }
+      ]
+    },
+    {
+      "elapsedSec": 1380,
+      "state": "printing",
+      "layer": 28,
+      "progressPct": 53.8,
+      "bedTempC": 65.0,
+      "bedTargetC": 65.0,
+      "activeHead": 4,
+      "event": "Layer 28: Head 4 (TPU) running safely at 3.99 mm³/s (under 4.2 limit)",
+      "heads": [
+        { "head": 1, "material": "PLA", "colorHex": "#2A2D32", "tempC": 190.0, "targetC": 190.0, "status": "standby", "usedGrams": 2.8, "spoolRemainingGrams": 814.2 },
+        { "head": 2, "material": "PETG", "colorHex": "#0D9488", "tempC": 205.0, "targetC": 205.0, "status": "standby", "usedGrams": 1.1, "spoolRemainingGrams": 994.9 },
+        { "head": 3, "material": "PLA", "colorHex": "#E8DFCE", "tempC": 180.0, "targetC": 180.0, "status": "standby", "usedGrams": 0.6, "spoolRemainingGrams": 999.4 },
+        { "head": 4, "material": "TPU", "colorHex": "#7A5CC8", "tempC": 233.0, "targetC": 233.0, "status": "printing", "usedGrams": 0.4, "spoolRemainingGrams": 964.6 }
+      ]
+    },
+    {
+      "elapsedSec": 2120,
+      "state": "printing",
+      "layer": 42,
+      "progressPct": 80.8,
+      "bedTempC": 65.0,
+      "bedTargetC": 65.0,
+      "activeHead": 3,
+      "event": "Head 3 (PLA) finishing the nozzle size gauge bar",
+      "heads": [
+        { "head": 1, "material": "PLA", "colorHex": "#2A2D32", "tempC": 190.0, "targetC": 190.0, "status": "standby", "usedGrams": 3.5, "spoolRemainingGrams": 813.5 },
+        { "head": 2, "material": "PETG", "colorHex": "#0D9488", "tempC": 205.0, "targetC": 205.0, "status": "standby", "usedGrams": 1.3, "spoolRemainingGrams": 994.7 },
+        { "head": 3, "material": "PLA", "colorHex": "#E8DFCE", "tempC": 218.0, "targetC": 218.0, "status": "printing", "usedGrams": 0.8, "spoolRemainingGrams": 999.2 },
+        { "head": 4, "material": "TPU", "colorHex": "#7A5CC8", "tempC": 185.0, "targetC": 185.0, "status": "standby", "usedGrams": 0.5, "spoolRemainingGrams": 964.5 }
+      ]
+    },
+    {
+      "elapsedSec": 2940,
+      "state": "complete",
+      "layer": 52,
+      "progressPct": 100.0,
+      "bedTempC": 33.4,
+      "bedTargetC": 0.0,
+      "activeHead": 0,
+      "event": "Example print complete. In this recording the bed has cooled below 35 °C.",
+      "heads": [
+        { "head": 1, "material": "PLA", "colorHex": "#2A2D32", "tempC": 28.0, "targetC": 0.0, "status": "idle", "usedGrams": 3.6, "spoolRemainingGrams": 813.4 },
+        { "head": 2, "material": "PETG", "colorHex": "#0D9488", "tempC": 26.0, "targetC": 0.0, "status": "idle", "usedGrams": 1.3, "spoolRemainingGrams": 994.7 },
+        { "head": 3, "material": "PLA", "colorHex": "#E8DFCE", "tempC": 24.0, "targetC": 0.0, "status": "idle", "usedGrams": 0.8, "spoolRemainingGrams": 999.2 },
+        { "head": 4, "material": "TPU", "colorHex": "#7A5CC8", "tempC": 27.0, "targetC": 0.0, "status": "idle", "usedGrams": 0.5, "spoolRemainingGrams": 964.5 }
+      ]
+    }
+  ]
+}

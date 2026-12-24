@@ -1,0 +1,8 @@
+# Keep fixture and source bytes identical on every platform. Receipts hash file bytes.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.3mf binary
+*.stl binary
+*.woff2 binary
+*.png binary
+*.wasm binary

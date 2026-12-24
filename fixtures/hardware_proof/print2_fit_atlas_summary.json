@@ -1,0 +1,105 @@
+{
+  "schema": "drawplate.hardware-proof-summary/v1",
+  "print": "Print #2, Fit Atlas fit gauge (PLA and PETG joints and vernier combs)",
+  "evidenceClass": "historic-receipt",
+  "replayableFromCheckout": false,
+  "notInRepository": {
+    "gcode": "Contains Snapmaker's start, end and tool-change macro blocks. Only its hash is published.",
+    "telemetry": "Contains the unique IDs of the filament spool tags. Only its hash is published."
+  },
+  "receipt": {
+    "path": "fixtures/hardware_proof/print2_fit_atlas_closed_loop_receipt.json",
+    "fileSha256": "07926a108c51ca35687e9027f54d16066c5df380eadf8dbb7c6185f5e7c4d357",
+    "chainSha256": "9d55ff0666749ddf624360bcf2926d12b5a136fd2d6e149dfd4cfbd7ec265657",
+    "verdict": "INCOMPLETE",
+    "checksPassed": 10,
+    "checksTotal": 11,
+    "checksFailed": 0,
+    "unconfirmed": ["registration_integrity"],
+    "unconfirmedReason": "The log holds no XY drift measurement."
+  },
+  "job": {
+    "filename": "fit-atlas-v2.gcode",
+    "bytes": 6082778,
+    "gcodeSha256": "4bb7f171b49bc85a8126abb8ba950bf89acee115d83d37abaf4f3f9a53cc7773",
+    "telemetrySha256": "b4594d05df93afe32db00e359e5234a317118322c203ffa3576ba78e2098e439",
+    "identityEvidence": "The log shows the file name and byte size. The hash was compared on a copy reported as read back from the printer after the print; the log itself carries no hash.",
+    "nozzleMm": 0.6,
+    "heads": {
+      "2": "PETG HF, model material, 245 C",
+      "3": "PLA Matte, model material, 230 C on layer 1 and 220 C after"
+    },
+    "slicerSupports": false
+  },
+  "telemetry": {
+    "rows": 3173,
+    "printingRows": 3168,
+    "failedPolls": 0,
+    "pollIntervalSeconds": 2.0,
+    "finalState": "complete",
+    "layersSeen": 46,
+    "layersTotal": 46,
+    "printDurationS": 5760.5,
+    "totalDurationS": 6367.5,
+    "filamentUsedMaxMm": 12128.0,
+    "rowsWithException": 0,
+    "newHeadErrors": 0,
+    "newHeadRetries": 0,
+    "errorCounterNote": "Head 2's lifetime error counter was already at 1 before the print and stayed at 1.",
+    "feederChannelErrorOkRows": 3173
+  },
+  "headChanges": {
+    "count": 45,
+    "printerSwitchCounterIncrease": { "head2": 23, "head3": 22 },
+    "pauseToResumeS": { "min": 6.0, "p25": 8.0, "median": 8.1, "p75": 10.0, "max": 10.2, "mean": 8.33 },
+    "clusters": { "about6s": 8, "about8s": 22, "about10s": 15 },
+    "resolutionNote": "One row every 2 s, so each interval can be off by up to about 2 s.",
+    "incomingHeadTemperature": "On the first row after each of the 45 changes, the new head was 0 to 1 C above its target.",
+    "comparedWithPrint1": "Print #1 had a median of 11.3 s over 10 changes, also between Head 2 and Head 3. Its raw log is not available, so the cause of the difference is not established."
+  },
+  "preRegisteredPrediction": {
+    "fileSha256": "e3ef235c6643076f719ac31ae8974a7c8fe6d83f1be35f3e26fb113f97dd8ae7",
+    "writtenUtc": "2026-12-24T14:33:22Z",
+    "jobStartUtcFromLog": "2026-12-24T14:34:32Z",
+    "timestampNote": "Both times come from our own computer. No outside party timestamped the prediction.",
+    "results": [
+      { "item": "layers", "predicted": 46, "measured": 46, "match": true },
+      { "item": "head changes, with layer, order and direction", "predicted": 45, "measured": 45, "match": true },
+      { "item": "nozzle targets on Heads 2 and 3", "match": true },
+      { "item": "bed target, C", "predicted": 65, "measured": 65, "match": true },
+      { "item": "only Head 3 (PLA) prints layer 1", "match": true },
+      { "item": "print minutes, slicer estimate", "predicted": 95.6, "measured": 96.0, "errorMinutes": 0.4 },
+      { "item": "print minutes, Drawplate swap bill", "predicted": 100.3, "predictedRange": [98.6, 103.5], "measured": 96.0, "errorMinutes": -4.3, "match": false },
+      { "item": "start-up minutes", "predicted": 8, "predictedRange": [7, 9], "measured": 10.1, "match": false },
+      { "item": "grams", "predicted": 37.03, "measured": null }
+    ],
+    "timeResult": "The slicer's estimate was right. Drawplate's was 4.3 minutes too long and outside its own range."
+  },
+  "bedProbing": {
+    "source": "Head positions logged during start-up. The mesh object itself was not recorded.",
+    "gridPointsXY": [10, 9],
+    "gridPointsSeen": 90,
+    "boxMm": { "x": [23.5, 241.48], "y": [26.0, 232.96] },
+    "primeTowerLayer1Mm": { "x": [184.822, 230.93], "y": [181.846, 227.632] },
+    "towerSource": "Outer bead edges of layer 1, measured in the G-code.",
+    "towerInsideBox": true,
+    "nearestMarginsMm": { "rear": 5.33, "right": 10.55 }
+  },
+  "temperature": {
+    "sensorResolutionC": 1,
+    "activeExtrusion": {
+      "head2PetgHf245": { "rows": 934, "minC": 245, "maxC": 246, "rmsErrorC": 0.71 },
+      "head3PlaMatte230Layer1": { "rows": 474, "minC": 230, "maxC": 231, "rmsErrorC": 0.35 },
+      "head3PlaMatte220": { "rows": 955, "minC": 219, "maxC": 223, "rmsErrorC": 0.43 }
+    },
+    "excludedRows": 35,
+    "excludedNote": "Rows just before a head change, where the file had already set the outgoing head's lower standby target (95 or 70 C) while it was still extruding at 218 to 246 C.",
+    "bed": { "targetC": 65, "minWhilePrintingC": 64, "peakC": 66, "rmsErrorC": 0.14 }
+  },
+  "notYetChecked": [
+    "whether the layers or the two heads are aligned (vernier combs VX and VY not read)",
+    "whether any of the 12 joints turns, holds or wears",
+    "whether the PETG parts stayed on their PLA pads and how the pads peel off",
+    "weight and dimensions"
+  ]
+}

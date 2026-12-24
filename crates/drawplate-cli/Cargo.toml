@@ -1,0 +1,16 @@
+[package]
+name = "drawplate-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "drawplate"
+path = "src/main.rs"
+
+[dependencies]
+drawplate-contracts = { path = "../drawplate-contracts" }
+drawplate-3mf = { path = "../drawplate-3mf" }
+drawplate-u1-core = { path = "../drawplate-u1-core" }
+serde.workspace = true
+serde_json.workspace = true
