@@ -124,9 +124,13 @@ test('where you are is shown by a filled shape, never by a line under the word',
   assert.deepEqual(bad, []);
 });
 
-test('picking another example does not move the headline or the button', () => {
-  // The two columns share a row, so centering the words let a taller example push them down.
-  assert.match(source('src/components/hybrid/hybrid.css'), /\.landing \.hybrid-hero \{\s*align-items: start;/);
+test('moving the tower on the front page does not move the headline or a button', () => {
+  // The two columns share a row and the words are centered in it, so nothing beside them may change height.
+  const css = source('src/pages/landing.css');
+  assert.match(css, /\.plate-view \{\s*position: relative;\s*height: min\(/);
+  assert.match(css, /\.plate-bar > p \{\s*min-width: 15em;/, 'and the line beside the two buttons keeps its width');
+  assert.match(source('src/pages/LandingPage.tsx'), /const PLACE = <div className="plate"><div className="plate-view" \/><div className="plate-bar" \/><\/div>;/);
+  assert.match(css, /\.plate-bar \{[^}]*min-height: 72px;/, 'nor does the page jump when the plate arrives');
 });
 
 test('the Developers page lists every printer read that SECURITY.md lists', async () => {
@@ -281,7 +285,8 @@ test('the sealed exam line and its section say what spec/facts.json records, lim
   const nav = { go: () => {}, theme: 'light', setTheme: () => {} };
   const plain = (html) => html.replaceAll('<!-- -->', '');
   const landing = plain(await markup('/src/pages/LandingPage.tsx', 'default', { nav }));
-  assert.match(landing, new RegExp(`${exam.right} of ${exam.counted} test files right\\. The other ${exam.unsure} had no clear\\s+answer, so we left them out\\. The ${exam.missed} it got wrong were good files that it failed\\. <a href="/developers#accuracy">How it was measured</a>`));
+  assert.match(landing, new RegExp(`${exam.right} of ${exam.counted} test files right\\. Another ${exam.unsure} had no clear\\s+answer, so we left\\s+them out\\. The ${exam.missed} it got wrong were good files that it failed\\.</p>`));
+  assert.match(landing.split('id="measured"')[1], /<a [^>]*href="\/developers#accuracy"[^>]*>How it was measured<\/a>/);
   assert.equal(landing.match(/test files right/g).length, 1, 'said once, and quietly');
 
   globalThis.location ??= { hostname: 'drawplate.test', hash: '', search: '', pathname: '/' };
@@ -315,10 +320,14 @@ test('the sealed exam line and its section say what spec/facts.json records, lim
   same(SPEED, facts.performance, 'speed');
   same(SWAPS, records.miniU1SwapCatch, 'swaps');
   same(TOWER, facts.towerSurgeon.ownFirstSlice, 'tower');
-  const strip = landing.split('class="proofstrip"')[1].split('</section>')[0];
-  for (const words of [exam.pct, `all ${exam.mustFail} planted faults, of ${exam.defectKinds} kinds`, `The ${exam.missed} misses were false alarms`, 'The second stays incomplete'])
+  // Every limit the front page names stands in one place, and none of them may be dropped.
+  const strip = landing.split('id="measured"')[1].split('</section>')[0];
+  for (const words of [exam.pct, `${exam.files} files with ${exam.slicerVersion}`, `all ${exam.mustFail} planted faults, of ${exam.defectKinds} kinds`,
+    `The ${exam.missed} it got wrong were good files`, 'Nobody else has repeated it', 'The second stays incomplete', 'a log cannot see if layers line up',
+    'we cannot say which one helped', 'Whether the printer probes every corner of it is not measured', 'on our Mac', 'Nothing is sent to control your U1',
+    'What Drawplate cannot check, it never calls a pass'])
     assert.ok(strip.includes(words), words);
-  assert.match(landing, /Nobody has printed a moved copy yet/);
+  assert.match(strip, /Nobody has printed a copy that Drawplate moved/);
   const runs = plain(await markup('/src/pages/DevelopersPage.tsx', 'PrintRuns'));
   for (const words of ['INCOMPLETE', 'no measurement of how layers line up', 'have not been inspected', 'on our own Mac'])
     assert.ok(runs.includes(words), words);

@@ -88,7 +88,7 @@ test('the headline of an answer on Watch is as large as in Studio', () => {
   const size = /:is\(h1, h2\) \{\s*font-size: var\(--size-answer\);/.source;
   assert.match(source('src/workspace.css'), new RegExp('\\n\\.answer-head \\.answer-copy > ' + size));
   // The page shell sizes every h2 and ties with the shared rule, so Watch needs one that outranks both.
-  assert.match(source('src/pages/developers.css'), /\n\.hub h2:not\(\.card-title\) \{\s*font-size:/);
+  assert.match(source('src/pages/hub.css'), /\n\.hub h2:not\(\.card-title\) \{\s*font-size:/);
   assert.match(source('src/pages/watch.css'), new RegExp('\\n\\.hub \\.answer-head \\.answer-copy > ' + size));
 });
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { isUpdateRequired, studioWorker } from '../../lib/drawplate';
 import { canRelocateTower } from '../../lib/towerCheck';
 import type { TowerMove as Move } from '../../lib/towerSurgeon';
@@ -23,7 +23,7 @@ const TROUBLE = {
  * Draw it with the receipt as its key: another plate or setting starts over.
  */
 export function TowerMove({ check, copy }: { check: Check; copy: FixedCopy }) {
-  const { original, source, plate, custom } = check;
+  const { original, source, plate, custom, exampleBytes } = check;
   const [state, set] = useState<State>({ at: 'idle' });
   const here = useRef(true);
   useEffect(() => {
@@ -32,12 +32,15 @@ export function TowerMove({ check, copy }: { check: Check; copy: FixedCopy }) {
       here.current = false;
     };
   }, []);
-  const file = source?.file;
+  const file = useMemo<Blob | undefined>(
+    () => source?.file ?? (exampleBytes && new Blob([exampleBytes as BlobPart])),
+    [source, exampleBytes],
+  );
   // A copy holds the settings in the file, so one that was checked with other settings gets no offer.
   if (!original || !file || custom || !canRelocateTower(original.meta.report)) return null;
 
   const { receiptId } = original.receipt;
-  async function run(from: File) {
+  async function run(from: Blob) {
     set({ at: 'working' });
     let next: State;
     try {
@@ -93,10 +96,13 @@ export function TowerMove({ check, copy }: { check: Check; copy: FixedCopy }) {
             {ready && (
               <div className="stack tight">
                 <div className="actions">
-                  <button type="button" className="btn btn-raised" onClick={save}>
-                    {done.saved ? 'Save again' : 'Save moved copy'}
-                  </button>
+                  {source?.file && (
+                    <button type="button" className="btn btn-raised" onClick={save}>
+                      {done.saved ? 'Save again' : 'Save moved copy'}
+                    </button>
+                  )}
                 </div>
+                {!source?.file && <p>This is a demo, so the copy is not saved. Nobody has printed it yet.</p>}
                 {ready.plainOnly && (
                   <p>The .gcode.3mf could not be packed again, so this copy is plain .gcode with the same moves.</p>
                 )}

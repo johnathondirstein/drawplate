@@ -13,27 +13,24 @@
   font-display: swap;
 }
 
-/* Warm ceramic workshop paper (#FBFCF8) paired with Kiln Vermilion (#C84312) for the single
-   primary action and active alert traces, quiet stone (#EDEEE8) for recessed stages and charts,
-   and deep ink (#171717) for primary typography and the filled current tab. */
+/* Graphite, cool grey and near-white. The four filament colors, one red and one green are the only hues,
+   so a color on a page always means a head, a problem or a pass. The main button has none. */
 :root {
   --sans: 'Mona Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
 
-  /* Micro is the floor for status chips and chart ticks; prose stays >= 15px. */
+  /* Five sizes: 13, 16, 20, a title and a display line. The other names point at one of them. */
   --size-micro: 0.8125rem;
-  --size-control: 0.875rem;
-  --size-label: 0.9375rem;
   --size-body: 1rem;
   --size-heading: 1.25rem;
-  /* The answer at the top of the studio bench, which shares a narrow column with its button. */
-  --size-answer: 1.75rem;
-  --size-title: clamp(1.75rem, 2.6vw, 2.375rem);
-  /* Display headline scales smoothly for 14-inch laptop split hero. */
-  --size-display: clamp(2.125rem, 3.6vw, 3.375rem);
+  --size-title: clamp(1.625rem, 2.5vw, 2.25rem);
+  --size-display: clamp(2.5rem, 4.7vw, 4.25rem);
+  --size-control: var(--size-body);
+  --size-label: var(--size-body);
+  --size-answer: var(--size-title);
 
-  --r-control: 7px;
-  --r-frame: 10px;
+  --r-control: 8px;
+  --r-frame: 16px;
 
   /* How tall controls are. A finger needs more than a pointer, see the media query below. */
   --tap: 40px;
@@ -45,119 +42,121 @@
   --aside: 392px;
 
   color-scheme: light;
-  --paper: #fbfcf8;
+  --paper: #f3f5f8;
   --surface: #ffffff;
-  --surface-subtle: #edeee8;
-  --surface-hover: #e3e4dd;
-  --stage: #edeee8;
+  --surface-subtle: #e6eaef;
+  --surface-hover: #d9dfe6;
+  --stage: #e6eaef;
   --thumb: #ffffff;
-  --thumb-ring: rgb(23 23 23 / 12%);
-  --ink: #171717;
-  --ink-muted: #5a5c56;
-  --border: #e3e4dd;
-  --border-strong: #878982;
-  --brand: #c84312;
-  --accent: #171717;
-  --action: #c84312;
-  --action-hover: #b3390c;
-  --action-press: #9a3009;
+  --thumb-ring: rgb(18 22 27 / 12%);
+  --ink: #12161b;
+  --ink-muted: #525d69;
+  --border: #d8dee5;
+  --border-strong: #7a8591;
+  --brand: #12161b;
+  --accent: #12161b;
+  --action: #12161b;
+  --action-hover: #2b333c;
+  --action-press: #000000;
   --on-action: #ffffff;
-  --action-tint: #faede5;
+  --action-tint: #e6eaef;
   --release: #0d9488;
-  --safe: #2e6b40;
-  --safe-text: #225432;
-  --safe-wash: #e8f1e9;
-  --fault: #c84312;
-  --fault-text: #ad370b;
-  --fault-wash: #faede5;
-  --warn: #b8640b;
-  --warn-text: #854606;
-  --warn-wash: #f9efdd;
-  /* Waiting on a head or the printer, not on the file. */
-  --hold: #2a5a85;
-  --hold-wash: #e6eef6;
-  --bar: #757770;
-  --veil: rgb(17 18 15 / 72%);
-  --band: #171717;
-  --mark-dot: #c84312;
-  --shadow-overlay: 0 16px 40px -12px rgb(0 0 0 / 24%);
-  --shadow-cta: none;
-  --sheen: none;
-  --shadow-card: 0 1px 2px rgb(23 23 23 / 4%);
-  --shadow-stage: 0 1px 2px rgb(23 23 23 / 6%);
-}
-
-[data-theme='slate'] {
-  color-scheme: dark;
-  --paper: #141513;
-  --surface: #1b1c19;
-  --surface-subtle: #242521;
-  --surface-hover: #2e302b;
-  --stage: #20211d;
-  --thumb: #3c3e38;
-  --thumb-ring: rgb(255 255 255 / 14%);
-  --ink: #f3f2ed;
-  --ink-muted: #a9aaa3;
-  --border: #33352f;
-  --border-strong: #767870;
-  --brand: #f2835a;
-  --accent: #f3f2ed;
-  --action: #f2835a;
-  --action-hover: #f59470;
-  --action-press: #e06d44;
-  --on-action: #141513;
-  --action-tint: #2d1d17;
-  --release: #2dd4bf;
-  --safe: #73c78d;
-  --safe-text: #73c78d;
-  --safe-wash: #16281c;
-  --fault: #f2835a;
-  --fault-text: #f2835a;
-  --fault-wash: #2d1d17;
-  --warn: #e6b35c;
-  --warn-text: #e6b35c;
-  --warn-wash: #2a2112;
-  --hold: #8fbfe8;
-  --hold-wash: #15222e;
-  --bar: #8a8c84;
-  --veil: rgb(0 0 0 / 72%);
-  --band: #0e0f0d;
-  --mark-dot: #f2835a;
-  --shadow-overlay: 0 16px 40px -12px rgb(0 0 0 / 72%);
+  --safe: #16784a;
+  --safe-text: #115c39;
+  --safe-wash: #dff2e8;
+  --fault: #c8242f;
+  --fault-text: #a51c26;
+  --fault-wash: #fbe5e7;
+  /* Things to read and things to wait for are not a problem, so they stay grey and carry an icon. */
+  --warn: #525d69;
+  --warn-text: #3a434d;
+  --warn-wash: #e6eaef;
+  --hold: #525d69;
+  --hold-wash: #e6eaef;
+  --bar: #6a7581;
+  --veil: rgb(14 16 18 / 72%);
+  --band: #0e1012;
+  --mark-dot: #0d9488;
+  --shadow-overlay: 0 16px 40px -12px rgb(14 16 18 / 28%);
   --shadow-cta: none;
   --sheen: none;
   --shadow-card: none;
   --shadow-stage: none;
 }
 
+[data-theme='slate'] {
+  color-scheme: dark;
+  --paper: #0e1012;
+  --surface: #15181c;
+  --surface-subtle: #1e2227;
+  --surface-hover: #2a2f36;
+  --stage: #0e1012;
+  --thumb: #353c45;
+  --thumb-ring: rgb(255 255 255 / 14%);
+  --ink: #f1f4f7;
+  --ink-muted: #9ba6b2;
+  --border: #272c32;
+  --border-strong: #66717d;
+  --brand: #f1f4f7;
+  --accent: #f1f4f7;
+  --action: #f1f4f7;
+  --action-hover: #ffffff;
+  --action-press: #cdd5dd;
+  --on-action: #0e1012;
+  --action-tint: #1e2227;
+  --release: #2dd4bf;
+  --safe: #4fce8f;
+  --safe-text: #4fce8f;
+  --safe-wash: #10251b;
+  --fault: #ff6b63;
+  --fault-text: #ff7d76;
+  --fault-wash: #2d1517;
+  --warn: #9ba6b2;
+  --warn-text: #cdd5dd;
+  --warn-wash: #1e2227;
+  --hold: #9ba6b2;
+  --hold-wash: #1e2227;
+  --bar: #7f8a96;
+  --mark-dot: #2dd4bf;
+  --veil: rgb(0 0 0 / 72%);
+  --band: #08090a;
+  --shadow-overlay: 0 16px 40px -12px rgb(0 0 0 / 72%);
+}
+
 /* Always dark, so it always uses the bright signal colors. */
 .obsidian {
-  --surface: #1b1c19;
-  --surface-subtle: #242521;
-  --surface-hover: #2e302b;
-  --thumb: #3c3e38;
+  --paper: #0e1012;
+  --surface: #15181c;
+  --surface-subtle: #1e2227;
+  --surface-hover: #2a2f36;
+  --stage: #0e1012;
+  --thumb: #353c45;
   --thumb-ring: rgb(255 255 255 / 14%);
-  --border: #33352f;
-  --border-strong: #767870;
-  --ink: #f3f2ed;
-  --ink-muted: #a9aaa3;
-  --brand: #f2835a;
-  --accent: #f3f2ed;
-  --action: #f2835a;
-  --action-hover: #f59470;
-  --action-press: #e06d44;
-  --on-action: #141513;
-  --action-tint: #2d1d17;
+  --ink: #f1f4f7;
+  --ink-muted: #9ba6b2;
+  --border: #272c32;
+  --border-strong: #66717d;
+  --brand: #f1f4f7;
+  --accent: #f1f4f7;
+  --action: #f1f4f7;
+  --action-hover: #ffffff;
+  --action-press: #cdd5dd;
+  --on-action: #0e1012;
+  --action-tint: #1e2227;
   --release: #2dd4bf;
-  --mark-dot: #f2835a;
-  --safe: #73c78d;
-  --safe-text: #73c78d;
-  --safe-wash: #16281c;
-  --fault: #f2835a;
-  --fault-text: #f2835a;
-  --fault-wash: #2d1d17;
-  --bar: #858881;
-  --sheen: none;
+  --safe: #4fce8f;
+  --safe-text: #4fce8f;
+  --safe-wash: #10251b;
+  --fault: #ff6b63;
+  --fault-text: #ff7d76;
+  --fault-wash: #2d1517;
+  --warn: #9ba6b2;
+  --warn-text: #cdd5dd;
+  --warn-wash: #1e2227;
+  --hold: #9ba6b2;
+  --hold-wash: #1e2227;
+  --bar: #7f8a96;
+  --mark-dot: #2dd4bf;
   background: var(--band);
   color: var(--ink);
 }
@@ -231,17 +230,17 @@ h3 {
 
 h1 {
   font-size: var(--size-display);
-  font-weight: 620;
-  font-stretch: 108%;
-  line-height: 1.04;
+  font-weight: 680;
+  font-stretch: 112%;
+  line-height: 1.02;
   letter-spacing: -0.035em;
 }
 
 h2 {
   font-size: var(--size-title);
   font-weight: 600;
-  font-stretch: 106%;
-  line-height: 1.1;
+  font-stretch: 112%;
+  line-height: 1.12;
   letter-spacing: -0.025em;
 }
 
@@ -253,6 +252,71 @@ h3,
   font-stretch: 100%;
   line-height: 1.3;
   letter-spacing: -0.01em;
+}
+
+/* The page language. Home sets it, and every page is built from the same few pieces. */
+
+/* The one sentence under a headline. */
+.lead {
+  max-width: 38ch;
+  color: var(--muted);
+  font-size: var(--size-heading);
+  line-height: 1.5;
+}
+
+/* A number that is the point of its section, with a quiet unit inside a span. */
+.hero-number {
+  display: block;
+  font-size: var(--size-display);
+  font-stretch: 112%;
+  font-weight: 680;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.hero-number > span {
+  color: var(--muted);
+  font-size: var(--size-heading);
+  font-stretch: 100%;
+  font-weight: 560;
+  letter-spacing: 0;
+}
+
+/* The second way forward. The main button is the first. */
+.page-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  transition: text-decoration-color 150ms ease-out;
+}
+
+.page-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* A page's headline, with its tools on the right. */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+/* More room between ideas than inside them. */
+.idea {
+  padding-block: 0 160px;
+}
+
+@media (max-width: 1023px) {
+  .idea {
+    padding-bottom: 112px;
+  }
 }
 
 /* A quiet heading beside or above its content. */
@@ -931,21 +995,6 @@ button.text-link {
   gap: 10px;
 }
 
-.device-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: var(--size-label);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.device-chip svg {
-  width: 18px;
-  height: 18px;
-  flex: none;
-}
 
 .brand {
   display: inline-flex;

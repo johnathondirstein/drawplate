@@ -603,7 +603,7 @@
 .bed-ramp {
   height: 8px;
   border-radius: 2px;
-  background: linear-gradient(90deg, #c84312, #e2cda0, #0d9488);
+  background: linear-gradient(90deg, #c8242f, #cdd5dd, #0d9488);
 }
 
 .bed-actions > .btn {

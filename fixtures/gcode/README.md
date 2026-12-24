@@ -42,6 +42,22 @@ It has not been printed. It is test data.
 
 `pla-06`, `petg-06`, `petgcf-06` and `mixed-06` are the first 2 layers of 20-layer Snapmaker Orca 2.4.2 exports. Their headers still say 20 layers, so Drawplate reports the file as cut off. Their start and tool-change macros were also removed (see [provenance](../../docs/provenance.md)). They are test data, not files to print.
 
+## The fit gauge on the website
+
+The slice behind the front page is not in this folder. It is `web/public/demo/fit-gauge.gcode.gz`, because the website loads it. It is a real print of ours, 46 layers in PLA and PETG with 0.6 mm nozzles, sliced in Snapmaker Orca 2.4.3 on 24 December 2026.
+
+- Verdict: `PASS`, 0, with the note `PRIME_TOWER_OUTSIDE_MESH`. The prime tower reaches 14.8 mm outside the box around the parts, which is the area the printer is asked to probe.
+- We tried to print it once and layer 1 tore. That is our report. There is no log of it here.
+- `Move prime tower` in Studio shifts the tower 10.606 mm left and 14.808 mm to the front, and then 0 mm of it is outside. Nobody has printed the moved copy.
+- Snapmaker's macro blocks are replaced by neutral commands and the preview pictures are gone, as in the passing file above. `BED_MESH_CALIBRATE` stays.
+- SHA-256 of the unpacked file: `b169aa3ea71ef948dae8abb5c6b00b2cc9ddd4d23dbb97fd0461e9d0ffe12913`.
+
+```bash
+mkdir -p scratch
+gunzip -c web/public/demo/fit-gauge.gcode.gz > scratch/fit-gauge.gcode
+./target/release/drawplate verify scratch/fit-gauge.gcode
+```
+
 ## Check the rest of a cut-off file
 
 The tests check the rest of an excerpt by correcting its layer count first. You can do the same on a copy. The file in this folder is not changed.

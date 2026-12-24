@@ -9,9 +9,8 @@ import { convertNozzle, type ConvertNozzle } from './projectNozzle.ts';
 import { placementOverflow } from './verdictScope.ts';
 import { EARLY_ID, engineKey, openWorker, sampleRequest, takeEarlyWorker } from './earlyWorker.ts';
 
-export { HEAD_COLORS, onPublicSite, POLYMERS, REPO_PUBLIC, REPO_URL, safeHex, type Tone } from './basics.ts';
+export { BED_MM, HEAD_COLORS, onPublicSite, POLYMERS, REPO_PUBLIC, REPO_URL, safeHex, type Tone } from './basics.ts';
 
-export const BED_MM = 270;
 
 /** Overhang whose support starts on the bed, and overhang whose support lands on the model. */
 export const SCAR_BED = '#DC2626';

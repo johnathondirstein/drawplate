@@ -337,6 +337,7 @@ const VERTEX = `
 layout(location=0)in vec3 aAt;
 layout(location=2)in vec4 aTint;
 uniform mat4 uView;
+uniform vec4 uAt;
 out vec3 vAt,vTurn,vTint;
 #ifdef BEAD
 layout(location=1)in vec4 aRun;
@@ -347,11 +348,11 @@ vec2 d=aRun.zw-aRun.xy,e=aAt.x>0.?aRun.zw:aRun.xy;
 float l=length(d),h=aFit.y*.5;
 d=l>1e-5?d/l:vec2(1,0);
 vec3 x=vec3(d.x,0,-d.y),z=vec3(d.y,0,d.x);
-vAt=vec3(e.x,aFit.x+aAt.y*uTall,-e.y)+(x*aAt.x+z*aAt.z)*h;
+vAt=vec3(e.x,aFit.x+aAt.y*uTall,-e.y)+(x*aAt.x+z*aAt.z)*h+uAt.xyz;
 vTurn=(x*aAt.x+z*aAt.z)/h+vec3(0,aAt.y/uTall,0);
 #else
 layout(location=1)in vec4 aTurn;
-uniform vec4 uAt;uniform float uNear;
+uniform float uNear;
 void main(){
 vAt=aAt*uAt.w+uAt.xyz;
 vTurn=aTurn.xyz;

@@ -3,6 +3,8 @@ import { createOpenedFiles } from './openedFiles';
 
 /** Built-in model examples. The rest of the examples are sliced prints. */
 export type ModelExample = 'peel-test' | 'nozzle-caddy' | 'support-bridge';
+/** A real slice that comes with the site. The others are made by the engine. */
+export type SliceExample = 'fit-gauge';
 
 /** Something the studio can show: a built-in example or a file opened in this session. */
 export type Source = {
@@ -10,7 +12,7 @@ export type Source = {
   origin: 'example' | 'user';
   name: string;
   /** Address of a built-in example, as in /app?sample=tpu-spike. */
-  sample?: SampleId | ModelExample;
+  sample?: SampleId | SliceExample | ModelExample;
   /** One line about what the example shows. */
   about?: string;
   /** Opens with the easy-peel switch already on. */
@@ -23,7 +25,8 @@ export type Source = {
 };
 
 /** The one name each example goes by, wherever it is shown. Short enough for a tab on a phone. */
-export const EXAMPLE_NAMES: Record<SampleId | ModelExample, string> = {
+export const EXAMPLE_NAMES: Record<SampleId | SliceExample | ModelExample, string> = {
+  'fit-gauge': 'Prime tower outside',
   'peel-test': 'Overhang peel',
   'nozzle-caddy': '4-color holder',
   'support-bridge': 'Easy-peel supports',
@@ -33,6 +36,12 @@ export const EXAMPLE_NAMES: Record<SampleId | ModelExample, string> = {
 };
 
 export const PRINT_EXAMPLES: Source[] = [
+  {
+    origin: 'example',
+    name: EXAMPLE_NAMES['fit-gauge'],
+    sample: 'fit-gauge',
+    about: 'A prime tower outside the probed area',
+  },
   {
     origin: 'example',
     name: EXAMPLE_NAMES['tpu-spike'],
@@ -86,6 +95,9 @@ export function exampleSource(id: string | null): Source | undefined {
 
 export const isModelExample = (source: Source) =>
   MODEL_EXAMPLES.some((s) => s.sample === source.sample);
+
+/** The engine writes these prints itself. The fit gauge is a file, and a model is not a print. */
+export const madeByEngine = (source: Source) => !isModelExample(source) && source.sample !== 'fit-gauge';
 
 // Files stay in this list, in memory, until the tab closes. The browser history only stores
 // a position in it, which is how Back can return to a file you dropped. The session part keeps

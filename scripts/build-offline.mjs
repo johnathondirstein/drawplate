@@ -23,6 +23,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = {
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp',
   '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.wasm': 'application/wasm',
+  // The built-in fit gauge: the whole slice, and the drawing of it on the front page.
+  '.gz': 'application/gzip', '.bin': 'application/octet-stream',
   // The license texts: two have no ending.
   '': 'text/plain;charset=utf-8', '.md': 'text/plain;charset=utf-8',
 };
@@ -306,9 +308,12 @@ export function packOffline(dist) {
   // And one a script names must be there, or the page shows a broken picture with no network to blame.
   for (const [, n] of words.matchAll(/["'`/]media\/([\w.-]+\.\w+)/g))
     if (!every.includes(n)) throw new Error(`A page shows media/${n}, which is not in the build.`);
+  // The built-in slice is asked for by an address put together in the page, so its folder comes whole.
+  const demo = fs.existsSync(path.join(dist, 'demo')) ? fs.readdirSync(path.join(dist, 'demo')).sort() : [];
   const files = {
     '/engine.wasm': stored(`pkg/${engine}/drawplate_wasm_bg.wasm`, withoutHomeFolder),
     ...Object.fromEntries(media.map((n) => ['/media/' + n, stored('media/' + n)])),
+    ...Object.fromEntries(demo.map((n) => ['/demo/' + n, stored('demo/' + n)])),
     ...Object.fromEntries(LICENSES.filter((n) => fs.existsSync(path.join(dist, n))).map((n) => ['/' + n, stored(n)])),
   };
 

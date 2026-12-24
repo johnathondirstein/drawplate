@@ -109,8 +109,8 @@ function buildModel(data: PathData, mode: Coloring, dark: boolean) {
   };
 }
 
-/** The U1's textured plate, in the same bronze as the printer on the landing page. */
-const BRONZE = '#8F7E64';
+/** The plate from below, in the grey it has from above. */
+const BRONZE = '#7A8591';
 
 /**
  * The bronze plate as if it were glass, for looking up through it at a model. It is mixed in before

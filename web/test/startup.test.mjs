@@ -308,9 +308,9 @@ test('on a phone the line about an example wraps, and cannot widen the page', ()
 });
 
 test('an answer is never a tinted box inside a bordered one', () => {
+  // On the front page nothing is boxed at all: no tint, no border and no shadow around an idea.
   const landing = source('src/pages/landing.css');
-  for (const [, body] of landing.matchAll(/\.hverdict li(?:\[[^\]]*\])? \{([^}]*)\}/g))
-    assert.doesNotMatch(body, /background|border-radius|wash/);
+  assert.doesNotMatch(landing, /wash|box-shadow|\bborder(?:-(?:top|right|bottom|left))?:/);
   const css = source('src/workspace.css');
   assert.match(rule(css, '.bench-answer > .answer-head:where([data-verdict])'), /margin: -24px -24px 0;[\s\S]*border-radius: 0;/);
   assert.doesNotMatch(rule(css, '.answer-copy > .answer-note'), /background|border-radius/);

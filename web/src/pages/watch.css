@@ -15,14 +15,6 @@
   letter-spacing: -0.01em;
 }
 
-.watch-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
-}
-
 .watch-title {
   display: flex;
   flex-wrap: wrap;
@@ -607,61 +599,6 @@
   max-width: 400px;
 }
 
-/* Peel Lab */
-.peel-lab {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 40px;
-}
-
-.peel-answer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px 32px;
-}
-
-.hub.watch .peel-answer h2 {
-  font-size: var(--size-answer);
-  line-height: 1.2;
-}
-
-.peel-answer > .surface-refusal {
-  flex-basis: 100%;
-}
-
-.peel-stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-}
-
-.peel-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
-  min-height: 44px;
-}
-
-.heat-key,
-.release-pick {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.release-pick > input {
-  width: 44px;
-  height: 44px;
-  padding: 4px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-control);
-  background: var(--surface);
-  cursor: pointer;
-}
-
 .surfaces {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -681,58 +618,6 @@
   gap: 8px;
 }
 
-.surface-view,
-.surface-loupe {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-frame);
-}
-
-.surface-view > canvas,
-.surface-loupe > canvas {
-  width: 100%;
-  height: auto;
-}
-
-.surface-wait,
-.surface-empty {
-  aspect-ratio: 4 / 3;
-}
-
-.surface-empty {
-  width: 100%;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--r-frame);
-  background: transparent;
-  color: var(--ink);
-  font-size: var(--size-label);
-  font-weight: 560;
-  cursor: pointer;
-}
-
-.surface-empty:hover {
-  background: var(--surface-subtle);
-}
-
-.surface-refusal {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  max-width: 62ch;
-  font-size: var(--size-label);
-}
-
-.surface-refusal > .state-icon {
-  margin-top: 3px;
-}
-
-.peel-over {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
 .corner {
   cursor: grab;
   touch-action: none;
@@ -742,60 +627,8 @@
   cursor: grabbing;
 }
 
-.corner-frame {
-  fill: none;
-  stroke: var(--brand);
-  stroke-width: 2;
-  pointer-events: none;
-}
-
-.corner-ring {
-  fill: rgb(255 255 255 / 72%);
-  stroke: var(--brand);
-  stroke-width: 2;
-}
-
-.corner-cross {
-  fill: none;
-  stroke: #161716;
-  stroke-width: 1.5;
-}
-
 .corner:focus-visible {
   outline: none;
-}
-
-.corner:focus-visible > .corner-ring {
-  fill: #ffffff;
-  stroke-width: 6;
-}
-
-/* A finger can still scroll the page up and down from here. */
-.loupe-frame {
-  cursor: crosshair;
-  touch-action: pan-y;
-}
-
-.loupe-frame:focus-visible {
-  outline-offset: -3px;
-}
-
-.loupe-frame > rect {
-  fill: rgb(255 255 255 / 8%);
-  stroke: #ffffff;
-  stroke-width: 2;
-}
-
-.formula {
-  padding: 8px 16px 24px;
-}
-
-.formula pre {
-  margin: 0;
-  padding: 16px;
-  border-radius: var(--r-control);
-  background: var(--track);
-  white-space: pre-wrap;
 }
 
 .proof {
@@ -804,41 +637,6 @@
   gap: 20px;
   padding-top: 24px;
   border-top: 1px solid var(--border);
-}
-
-.proof-print {
-  display: none;
-}
-
-.verifier-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-}
-
-.verifier-answer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.verifier-rows {
-  margin-top: 12px;
-}
-
-.verifier-rows > div {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 4px 16px;
-  padding-block: 12px;
-  border-top: 1px solid var(--border);
-}
-
-.verifier-rows dd {
-  display: grid;
-  gap: 4px;
 }
 
 @media (max-width: 1023px) {
@@ -876,29 +674,11 @@
   .load-actions > .btn {
     flex: 1 1 100%;
   }
-
-  .watch-more .disclosure-body,
-  .formula {
-    padding-inline: 0;
-  }
-
-  .verifier-rows > div {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 479px) {
   .temp-charts {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .peel-tools > .seg {
-    width: 100%;
-  }
-
-  .peel-tools > .seg > button {
-    flex: 1 1 auto;
-    padding-inline: 8px;
   }
 
   .connect-grid .copy-line > .btn {
@@ -907,11 +687,6 @@
 }
 
 @media (forced-colors: active) {
-  .monitor-frame,
-  .surface-view,
-  .surface-loupe {
-    border: 1px solid CanvasText;
-  }
 
   .timeline-line > input[type='range']::-webkit-slider-thumb {
     background: Highlight;
@@ -926,38 +701,9 @@
 
 /* On paper Peel Lab is only its result: the answer, both surfaces, the numbers and the hash. */
 @media print {
-  .watch-page:has(.proof-print) > :not(main),
-  .watch-page:has(.proof-print) .watch-head,
-  .watch-page .peel-lab:has(.proof-print) > :not(.proof),
-  .watch-page .proof:has(.proof-print) > :not(.proof-card),
-  .watch-page .proof-card > :not(.proof-print) {
-    display: none;
-  }
 
   .watch-page .proof {
     padding: 0;
     border: 0;
-  }
-
-  .watch-page .proof-print {
-    display: grid;
-    gap: 16px;
-    color: #161716;
-  }
-
-  .watch-page .proof-pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .watch-page .proof-pair figure {
-    break-inside: avoid;
-  }
-
-  .watch-page .proof-pair img {
-    display: block;
-    width: 100%;
-    height: auto;
   }
 }

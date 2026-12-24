@@ -110,7 +110,7 @@ A few build warnings are expected. [Step 0 of the judge guide](JUDGE_60S_PROOF.m
 
 `web/dist` is a static site, so you can also host it elsewhere (set `VITE_BASE` when building if it lives under a sub-path). The included GitHub Pages workflow does this. The local server uses the built verifier in `web/dist/pkg` alongside the built page. If the engine or the page is not built yet, the server stops and names the missing build step. Rebuild the page after changing the engine.
 
-**One file for a computer with no internet:** after the build, `node scripts/build-offline.mjs drawplate-offline.html` packs the page, the engine, the fonts and the pictures into a single HTML file of about 7.7 MB. Open it from a folder or a USB stick. It cannot load anything from the network, and the printer link does not work in it. It needs a browser with `DecompressionStream`. Tested in Chrome on macOS.
+**One file for a computer with no internet:** after the build, `node scripts/build-offline.mjs drawplate-offline.html` packs the page, the engine, the fonts and the pictures into a single HTML file of about 10.1 MB. Open it from a folder or a USB stick. It cannot load anything from the network, and the printer link does not work in it. It needs a browser with `DecompressionStream`. Tested in Chrome on macOS.
 
 ### 2. Command Line (`drawplate`)
 

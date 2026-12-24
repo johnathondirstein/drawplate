@@ -9,10 +9,10 @@
 
 /* A dark band keeps the light values of the colors it does not name itself. The card needs these four. */
 .obsidian .surgeon-card {
-  --stage: #20211d;
-  --hold: #8fbfe8;
-  --warn-text: #e6b35c;
-  --warn-wash: #2a2112;
+  --stage: #0e1012;
+  --hold: #9ba6b2;
+  --warn-text: #cdd5dd;
+  --warn-wash: #1e2227;
 }
 
 .surgeon-answer {

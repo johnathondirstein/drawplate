@@ -94,7 +94,6 @@ export function ThemeSwitch({
 }
 
 const NAV_ITEMS: { page: Page; href: string; label: string }[] = [
-  { page: 'home', href: base, label: 'Overview' },
   { page: 'studio', href: app, label: 'Studio' },
   { page: 'watch', href: watch, label: 'Watch' },
   { page: 'developers', href: developers, label: 'Developers' },
@@ -171,23 +170,7 @@ function DeviceStatus({ page, example }: { page: Page; example: boolean }) {
   const link = useU1Link();
   // A live badge never sits next to an example.
   if (example || link.badgeState === 'none') {
-    // No printer is linked, so no nozzle size is claimed here. Studio shows the one in use.
-    return (
-      <span className="device-chip wide-only" title="Built for Snapmaker U1 0.6 mm and 0.4 mm toolheads">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM3 7h18M6.5 17h11M10 7v4l2 2 2-2V7" />
-        </svg>
-        Snapmaker U1
-      </span>
-    );
+    return null;
   }
   return <LinkBadge hideWhenNone={page === 'home'} watchOpen={page === 'watch' && new URLSearchParams(location.search).get('view') !== 'peel'} />;
 }
@@ -244,15 +227,6 @@ export function SiteFooter() {
       <div className="wrap">
         <nav aria-label="Footer">
           <RepoLink>Source on GitHub</RepoLink>
-          <a className="btn" href={app}>
-            Studio
-          </a>
-          <a className="btn" href={watch}>
-            Watch
-          </a>
-          <a className="btn" href={developers}>
-            Developers
-          </a>
           <a className="btn" href={developers + '#limits'}>
             Known limits
           </a>

@@ -57,8 +57,8 @@ export async function decodeCrop(base64: string): Promise<RgbaImage | null> {
 const WIDTH = 1200,
   HEIGHT = 630;
 /** The light theme's own colors. A saved picture has no dark theme. */
-const INK = '#161716',
-  MUTED = '#52544f';
+const INK = '#12161b',
+  MUTED = '#525d69';
 const font = (weight: number, size: number) => `${weight} ${size}px 'Mona Sans', system-ui, sans-serif`;
 
 async function drawCard(peel: PeelAnalysisResult, selfSha256: string): Promise<Blob> {
@@ -69,7 +69,7 @@ async function drawCard(peel: PeelAnalysisResult, selfSha256: string): Promise<B
   canvas.height = HEIGHT;
   const c = canvas.getContext('2d');
   if (!c) throw new Error('No canvas');
-  c.fillStyle = '#fbfcf8';
+  c.fillStyle = '#f3f5f8';
   c.fillRect(0, 0, WIDTH, HEIGHT);
 
   c.fillStyle = INK;

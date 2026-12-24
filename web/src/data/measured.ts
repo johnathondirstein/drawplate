@@ -45,7 +45,7 @@ export const SPEED = {
   cliFileMb: 50.2,
   cliMbPerS: 316.3,
   cliPeakMemoryMb: 7.5,
-  offlineCopyMb: 7.7,
+  offlineCopyMb: 10.1,
 } as const;
 
 /** `towerSurgeon.ownFirstSlice` */

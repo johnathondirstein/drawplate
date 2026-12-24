@@ -4,6 +4,22 @@ All notable changes to **Drawplate for Snapmaker U1** are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- The front page opens on a real plate: our own fit gauge, with its prime tower 14.8 mm outside the probed area, and the same plate
+  with the tower moved in. The moved copy has not been printed.
+- That slice is a built-in example in Studio, "Prime tower outside" (`/app?sample=fit-gauge`).
+- One command that downloads the local tool on a Mac and pairs it with Orca.
+- A preview picture for shared links.
+
+### Changed
+
+- New colors and type. Graphite and cool grey, with color kept for the four heads, a problem and a pass.
+- The front page keeps one idea to a section. Every limit it named is under "How we measured this".
+- The one-file offline copy is about 10.1 MB instead of about 7.7 MB, because the fit gauge is in it.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

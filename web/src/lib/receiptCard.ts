@@ -573,18 +573,18 @@ function wrap(text: string, width: number, most = Infinity): string[] {
 
 /** The studio's own light and dark colors, see index.css. A saved file cannot read variables. */
 const PALETTE = {
-  paper: ['#ffffff', '#1b1c19'],
-  ink: ['#171717', '#f3f2ed'],
-  muted: ['#5a5c56', '#a9aaa3'],
-  line: ['#e3e4dd', '#33352f'],
-  pass: ['#225432', '#73c78d'],
-  'pass-wash': ['#e8f1e9', '#16281c'],
-  neutral: ['#171717', '#f3f2ed'],
-  'neutral-wash': ['#edeee8', '#242521'],
-  warn: ['#854606', '#e6b35c'],
-  'warn-wash': ['#f9efdd', '#2a2112'],
-  fail: ['#ad370b', '#f2835a'],
-  'fail-wash': ['#faede5', '#2d1d17'],
+  paper: ['#ffffff', '#15181c'],
+  ink: ['#12161b', '#f1f4f7'],
+  muted: ['#525d69', '#9ba6b2'],
+  line: ['#d8dee5', '#272c32'],
+  pass: ['#115c39', '#4fce8f'],
+  'pass-wash': ['#dff2e8', '#10251b'],
+  neutral: ['#12161b', '#f1f4f7'],
+  'neutral-wash': ['#e6eaef', '#1e2227'],
+  warn: ['#3a434d', '#cdd5dd'],
+  'warn-wash': ['#e6eaef', '#1e2227'],
+  fail: ['#a51c26', '#ff7d76'],
+  'fail-wash': ['#fbe5e7', '#2d1517'],
 } as const;
 type Color = keyof typeof PALETTE;
 

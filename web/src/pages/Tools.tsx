@@ -72,8 +72,9 @@ import type {
   SwapSummary,
   WatchStatusV2,
 } from '../lib/watch';
-import './developers.css';
+import './hub.css';
 import './watch.css';
+import '../components/watch/peel.css';
 
 const VIEWS = ['Printer', 'Undersides'] as const;
 const PEEL = watch + '?view=peel';
@@ -989,9 +990,8 @@ export default function WatchPage({ nav, route }: { nav: Navigation; route: Rout
   const [dropped, drop] = useState<File[]>();
   const [peelExample, setPeelExample] = useState(false);
 
-  const pill = peel
-    ? peelExample && 'Demo'
-    : trouble === 'access_denied'
+  const pill =
+    trouble === 'access_denied'
       ? 'Access denied'
       : trouble === 'stale_reading'
         ? 'Waiting for U1'
@@ -1018,6 +1018,21 @@ export default function WatchPage({ nav, route }: { nav: Navigation; route: Rout
   );
   const camera = live?.mode === 'LIVE' && !offline ? live.camera : undefined;
 
+  /** Undersides draws its own headline, so it gets the switch to put beside it. */
+  const views = (
+    <Segments
+      label="View"
+      visibleLabel="View:"
+      items={VIEWS}
+      value={peel ? 'Undersides' : 'Printer'}
+      set={(view) => {
+        const next = view === 'Undersides' ? PEEL : watch;
+        const query = entry ? (view === 'Undersides' ? '&' : '?') + 'plate=' + encodeURIComponent(entry) : '';
+        nav.go(next + query, route.file);
+      }}
+    />
+  );
+
   return (
     <div className="watch-page">
       {peel ? (
@@ -1035,30 +1050,19 @@ export default function WatchPage({ nav, route }: { nav: Navigation; route: Rout
       )}
       <SiteHeader nav={nav} page="watch" example={example && !peel} />
       <main className="wrap hub watch">
-        <div className="watch-head">
-          <div className="watch-title">
-            <h1>{peel ? 'Compare two undersides' : 'Watch your U1'}</h1>
-            {pill && (
-              <span
-                className={'pill' + (offline && !peel ? ' pill-warn' : '')}
-                role="status"
-              >
-                {pill}
-              </span>
-            )}
+        {!peel && (
+          <div className="page-head">
+            <div className="watch-title">
+              <h1>Watch your U1</h1>
+              {pill && (
+                <span className={'pill' + (offline ? ' pill-warn' : '')} role="status">
+                  {pill}
+                </span>
+              )}
+            </div>
+            {views}
           </div>
-          <Segments
-            label="View"
-            visibleLabel="View:"
-            items={VIEWS}
-            value={peel ? 'Undersides' : 'Printer'}
-            set={(view) => {
-              const next = view === 'Undersides' ? PEEL : watch;
-              const query = entry ? (view === 'Undersides' ? '&' : '?') + 'plate=' + encodeURIComponent(entry) : '';
-              nav.go(next + query, route.file);
-            }}
-          />
-        </div>
+        )}
         {/* Nothing about a real print appears on the example. */}
         {!peel && !example && <SentinelBar />}
         {!peel && (link === 'unreachable' || (watching && offline)) && (
@@ -1093,6 +1097,7 @@ export default function WatchPage({ nav, route }: { nav: Navigation; route: Rout
         )}
         {peel ? (
           <PeelLab
+            views={views}
             job={job}
             canCapture={canCaptureCamera(camera)}
             dropped={dropped}

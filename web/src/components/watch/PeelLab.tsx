@@ -6,6 +6,7 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from 'react';
 import { publishedWords, REAL_PEEL_PROOF } from '../../data/peelProof';
 import {
@@ -561,11 +562,14 @@ const UNBOUND_JOB: PeelJob = {
 };
 
 export function PeelLab({
+  views,
   job,
   canCapture,
   dropped,
   setExample,
 }: {
+  /** The switch between the printer and the undersides. */
+  views: ReactNode;
   /** What the rest of the page knows about the print. It goes into the receipt. */
   job: PeelJob;
   /** The U1 has a camera this page can take one picture from. */
@@ -794,6 +798,17 @@ export function PeelLab({
   );
   return (
     <div className="peel-lab">
+      <div className="page-head">
+        <div className="peel-title">
+          <h1>Compare two undersides</h1>
+          {example && (
+            <span className="pill" role="status">
+              Demo
+            </span>
+          )}
+        </div>
+        {views}
+      </div>
       <section className="peel-answer" aria-labelledby="peel-title">
         <div className="stack tight">
           <h2 id="peel-title" aria-live="polite">

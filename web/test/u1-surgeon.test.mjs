@@ -459,8 +459,13 @@ test('every word and mark on the card can be read in light, in dark and on a dar
   // Each text color in the sheet is one of those tested above, and each size is on the page's scale.
   for (const [, color] of own.matchAll(/(?:^|[\s;{])color: var\(--([\w-]+)\)/g)) assert.ok(text.some(([front]) => front === color), color);
   for (const [, size] of own.matchAll(/font-size: ([^;]+);/g)) {
-    const rem = Number(new RegExp(`${/var\((--[\w-]+)\)/.exec(size)[1]}: ([\\d.]+)rem`).exec(css)[1]);
-    assert.ok(rem * 16 >= 13, size);
+    // A name may point at another size, and a size that grows with the page starts at its smallest.
+    const smallest = (name) => {
+      const value = new RegExp(`${name}: ([^;]+);`).exec(css)[1];
+      const next = /^var\((--[\w-]+)\)$/.exec(value);
+      return next ? smallest(next[1]) : Number(/^(?:clamp\()?([\d.]+)rem/.exec(value)[1]);
+    };
+    assert.ok(smallest(/var\((--[\w-]+)\)/.exec(size)[1]) * 16 >= 13, size);
   }
   for (const [, radius] of own.matchAll(/border-radius: ([^;]+);/g)) assert.equal(radius, 'var(--r-control)');
 });

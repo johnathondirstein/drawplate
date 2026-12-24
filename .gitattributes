@@ -6,3 +6,6 @@
 *.woff2 binary
 *.png binary
 *.wasm binary
+*.webp binary
+*.gz binary
+*.bin binary

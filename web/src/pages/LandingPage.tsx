@@ -1,69 +1,40 @@
-import { useRef, useState } from 'react';
-import { HeroProofCompare } from '../components/hybrid/HeroProofCompare';
-import { HeroVerdict } from '../components/hybrid/HeroVerdict';
-import { ProofRowList } from '../components/hybrid/ProofRowList';
-import { ProofStrip, RepairRow, WhyPair } from '../components/hybrid/WhyPair';
-import {
-  app,
-  developers,
-  DropZone,
-  SiteFooter,
-  SiteHeader,
-  watch,
-  type Navigation,
-} from '../components/Navigation';
-import { ACCURACY } from '../data/accuracy';
-import type { ComparisonTabId } from '../data/empiricalProof';
-import { REPO_PUBLIC } from '../lib/basics';
+import { Fragment, useRef } from 'react';
+import { Answer } from '../components/landing/Answer';
+import { Measured } from '../components/landing/Measured';
+import { Copy } from '../components/Copy';
+import { app, base, DropZone, RepoLink, SiteFooter, SiteHeader, type Navigation } from '../components/Navigation';
+import { SWAPS } from '../data/measured';
+import { PAIR_ON_A_MAC, REPO_PUBLIC } from '../lib/basics';
+import { later } from '../lib/later';
 import './landing.css';
 
-const PEEL_LAB = watch + '?view=peel';
+/** Fetched on its own, so the words and the button never wait for the 3D plate. Its place is kept. */
+const PLACE = <div className="plate"><div className="plate-view" /><div className="plate-bar" /></div>;
+const HeroPlate = later(() => import('../components/landing/HeroPlate').then((m) => m.HeroPlate), () => PLACE);
 
 export default function LandingPage({ nav }: { nav: Navigation }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const open = (file: File) => nav.go(app, file);
-  // A new object for every click, so the same row works twice in a row.
-  const [asked, ask] = useState<{ id: ComparisonTabId }>();
 
   return (
     <div className="landing">
       <DropZone open={open} />
       <SiteHeader nav={nav} page="home" />
 
-      <main className="wrap">
-        <section className="hybrid-hero">
-          <div className="hybrid-intro">
-            <h1>Know before you print</h1>
-            <p className="hybrid-lead">
-              Orca slices your print. Drawplate reads every move back, finds what can ruin a four-head
-              job on your <span className="nowrap">Snapmaker U1</span>, and fixes common failures in one
-              press.
+      <main>
+        <section className="hero">
+          <div className="hero-words">
+            <h1>Find the bad move before your printer makes it</h1>
+            <p>
+              Drawplate checks your sliced <span className="nowrap">Snapmaker U1</span> file, right in your browser.
             </p>
-
-            <div className="hybrid-actions">
-              <button
-                type="button"
-                className="btn btn-primary hybrid-cta"
-                onClick={() => fileInput.current?.click()}
-              >
-                <svg
-                  className="hicon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 15V3m-5 5 5-5 5 5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5" />
-                </svg>
+            <div className="hero-actions">
+              <button type="button" className="btn btn-primary btn-large" onClick={() => fileInput.current?.click()}>
                 Check a file
               </button>
-              <a className="btn btn-raised hybrid-cta" href={app + '?sample=tpu-spike'}>
+              <a className="btn btn-raised btn-large" href={app + '?sample=tpu-spike'}>
                 Try failing demo slice
               </a>
-
               <input
                 ref={fileInput}
                 type="file"
@@ -77,63 +48,85 @@ export default function LandingPage({ nav }: { nav: Navigation }) {
                 }}
               />
             </div>
-
-            <p className="hybrid-trust">
-              <svg
-                className="hicon-lock"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M6 10h12a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Zm2 0V7a4 4 0 0 1 8 0v3m-4 5v2" />
-              </svg>
-              <span>
-                Browser checks stay in your tab; optional Orca pairing runs locally on this computer.
-                {REPO_PUBLIC && ' Open source under MIT or Apache 2.0.'}
-              </span>
-            </p>
-
-            <WhyPair />
           </div>
-
-          <HeroVerdict />
+          <HeroPlate slate={nav.slate} waiting={PLACE} />
         </section>
 
-        <ProofStrip />
-        <RepairRow />
+        <Answer />
 
-        <section className="hproof" aria-labelledby="hproof-title">
-          <div className="hproof-words">
-            <h2 id="hproof-title">Where each number comes from</h2>
-            <a className="hybrid-link" href={PEEL_LAB}>
-              Compare real prints
-              <svg
-                className="hicon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M4 12h16m-7-7 7 7-7 7" />
-              </svg>
+        <section className="wrap band" aria-labelledby="swaps-title">
+          <figure>
+            <img
+              className="band-specks"
+              src={base + 'media/fail-phantom-orange.jpg'}
+              alt="Small orange specks of PETG printed on charcoal parts"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+          <div>
+            <h2 id="swaps-title">
+              {SWAPS.beforeSwaps} head swaps where {SWAPS.afterSwaps} would do
+            </h2>
+            <p>A head this plate barely needed left the orange specks. Drawplate names that head.</p>
+          </div>
+        </section>
+
+        <section className="wrap band band-flip" aria-labelledby="under-title">
+          <figure>
+            <img
+              src={base + 'media/peel-real-ab-underside.jpg'}
+              alt="The undersides of two printed bridges, side by side. The left one is covered in small pits. The right one is even."
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption>
+              <span>PLA supports</span>
+              <span>PETG release layer</span>
+            </figcaption>
+          </figure>
+          <div>
+            <h2 id="under-title">Supports that let go</h2>
+            <p>Not sliced yet? Drawplate can add a thin release layer from a spare head.</p>
+            <a className="page-link" href={app + '?sample=peel-test'}>
+              Try the support demo
             </a>
-            <p className="hproof-measured">
-              {ACCURACY.right} of {ACCURACY.counted} test files right. The other {ACCURACY.unsure} had no clear
-              answer, so we left them out. The {ACCURACY.missed} it got wrong were good files that it failed.{' '}
-              <a href={developers + '#accuracy'}>How it was measured</a>
-            </p>
           </div>
-          <HeroProofCompare asked={asked} />
         </section>
 
-        <ProofRowList show={(id) => ask({ id })} />
+        <section className="wrap orca" id="orca" aria-labelledby="orca-title">
+          <h2 id="orca-title">Check slices as you export from Orca</h2>
+          <p>This needs a small tool on your computer. A website cannot reach Orca.</p>
+          <p className="orca-phone">Open this page there to set it up.</p>
+          <ol>
+            <li>
+              <h3>Close Orca, then paste this in Mac Terminal</h3>
+              <div className="orca-command">
+                {/* A long address may break after a slash, and nowhere else. */}
+                <code>
+                  {PAIR_ON_A_MAC.split(/(?<=\w\/)/).map((part, i) => (
+                    <Fragment key={i}>
+                      {part}
+                      <wbr />
+                    </Fragment>
+                  ))}
+                </code>
+                <Copy label="Copy command" value={PAIR_ON_A_MAC} />
+              </div>
+              {REPO_PUBLIC && (
+                <RepoLink path="/releases" className="page-link">
+                  Windows and Linux downloads
+                </RepoLink>
+              )}
+            </li>
+            <li>
+              <h3>Pick a Drawplate Safe preset and export</h3>
+              <p>Sending straight to the printer skips the check.</p>
+            </li>
+          </ol>
+        </section>
+
+        <Measured />
       </main>
 
       <SiteFooter />

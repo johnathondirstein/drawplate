@@ -23,6 +23,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 import { compressOffline, packOffline, withoutHomeFolder } from './build-offline.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -454,9 +455,10 @@ check('Accuracy: README, judge guide, docs and page say what spec/facts.json say
   assert(measured.length === 4, 'Could not read SPEED in web/src/data/measured.ts');
   for (const [, key, value] of measured) assert(p[key] === Number(value), `web/src/data/measured.ts ${key} is ${value}, spec/facts.json says ${p[key]}`);
   // Every file was sealed but not every file was counted, so the score is never "of the sealed files".
-  says('web/src/pages/LandingPage.tsx', '{ACCURACY.right} of {ACCURACY.counted} test files right', 'The other {ACCURACY.unsure} had no clear', 'The {ACCURACY.missed} it got wrong were good files that it failed', "developers + '#accuracy'");
+  says('web/src/pages/LandingPage.tsx', '<Measured />');
+  says('web/src/components/landing/Measured.tsx', '{ACCURACY.right} of {ACCURACY.counted} test files right', 'Another {ACCURACY.unsure} had no clear', 'The {ACCURACY.missed} it got wrong were good files that it failed', "developers + '#accuracy'");
   says('web/src/pages/DevelopersPage.tsx', 'id="accuracy"', 'ACCURACY.docPath', '{right} of {counted} counted test files right');
-  for (const rel of ['LandingPage.tsx', 'DevelopersPage.tsx'].map((f) => `web/src/pages/${f}`)) {
+  for (const rel of ['pages/LandingPage.tsx', 'components/landing/Measured.tsx', 'pages/DevelopersPage.tsx'].map((f) => `web/src/${f}`)) {
     assert(!/counted\}\s+sealed/.test(read(rel)), `${rel} says every sealed file was right, but ${a.unsure} of ${a.files} were left out`);
   }
   const typed = new RegExp(`\\b(?:${[a.right, a.mustPass, a.mustPassRight, a.rightIfNothingLeftOut].join('|')}) (?:of|healthy|files)\\b`);
@@ -772,12 +774,20 @@ check('Ratchets: WASM_CACHE_KEY parity, optical/privacy honesty, sample cap, and
   const slicerWords = /^(?:[GMT]\d+|EXCLUDE_OBJECT_(?:DEFINE|START|END)|SET_PRINT_STATS_INFO|SET_VELOCITY_LIMIT|T\[next_extruder\])$/;
   const bundled = walkFiles('fixtures/gcode', ['.gcode']);
   assert(bundled.length >= 6, `Expected >= 6 bundled G-code files, got ${bundled.length}`);
-  for (const rel of bundled) {
-    const text = read(rel);
+  // The slice behind the front page's plate is packed, so it is opened first and held to the same rule.
+  const own = facts.towerSurgeon.ownFirstSlice;
+  const gauge = gunzipSync(fs.readFileSync(path.join(ROOT, own.path)));
+  const gaugeSha = createHash('sha256').update(gauge).digest('hex');
+  assert(gaugeSha === own.gcodeSha256, `${own.path} holds ${gaugeSha}, not the slice spec/facts.json names`);
+  assert(read('fixtures/gcode/README.md').includes(gaugeSha), 'fixtures/gcode/README.md does not name the bundled fit gauge');
+  assert(read('docs/provenance.md').includes(own.path), `docs/provenance.md does not say where ${own.path} comes from`);
+  for (const rel of [...bundled, own.path]) {
+    const text = rel === own.path ? gauge.toString('utf8') : read(rel);
     const settings = [...text.matchAll(/^; (?!emit_)\w*_gcode = (.*)$/gm)].flatMap((m) => m[1].split(/\\n|"/));
     const words = [...text.split('\n'), ...settings].map((l) => l.trim()).filter((l) => /^[^;"]/.test(l)).map((l) => l.split(/\s/)[0]);
     // docs/provenance.md names this one line: the excerpt around a head change kept it.
-    const kept = rel.endsWith('mixed-06.gcode') ? 'SM_PRINT_PREEXTRUDE_FILAMENT' : '';
+    // The fit gauge keeps Klipper's own probe command, because where the printer probes is what it shows.
+    const kept = rel.endsWith('mixed-06.gcode') ? 'SM_PRINT_PREEXTRUDE_FILAMENT' : rel === own.path ? 'BED_MESH_CALIBRATE' : '';
     const vendor = [...new Set(words)].filter((w) => !slicerWords.test(w) && w !== kept);
     assert(!vendor.length, `${rel} holds vendor macros: ${vendor.slice(0, 5).join(', ')}`);
     const named = text.match(/\b(?:DEFECT_DETECT\w*|PRINT_START|PRINT_END|TIMELAPSE_\w+|SM_PRINT_\w+)/g)?.find((w) => w !== kept);

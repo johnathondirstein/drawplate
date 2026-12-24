@@ -9,9 +9,9 @@ import { AnswerHead } from './VerdictBadge';
 import type { VerdictState } from './verdictState';
 
 /** The print that fails comes first, then one that passes, then the two models. */
-const TOUR = ['tpu-spike', 'clean-four-head', 'peel-test', 'nozzle-caddy'] as const;
+const TOUR = ['fit-gauge', 'tpu-spike', 'clean-four-head', 'peel-test', 'nozzle-caddy'] as const;
 
-/** Says once that this is not your file, and moves between the four showcases. */
+/** Says once that this is not your file, and moves between the showcases. */
 export function ExampleTourBar({ sample }: { sample: Source['sample'] }) {
   return (
     <nav className="tour" aria-label="Examples">

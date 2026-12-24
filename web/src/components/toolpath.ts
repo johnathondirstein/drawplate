@@ -1,4 +1,5 @@
-import { HEAD_COLORS, type GcodePreviewPayload } from '../lib/drawplate';
+import { HEAD_COLORS } from '../lib/basics';
+import type { GcodePreviewPayload } from '../lib/drawplate';
 import { bead, between, Box, bytes, light, RUN_BYTES, sheet, Solid, toHex, type Item, type Vec } from './gl';
 import type { View } from './ToolpathViewport';
 
@@ -20,7 +21,7 @@ const TONES = {
     hard: '#0F766E',
     ink: '#0B1220',
     edge: '#FFFFFF',
-    fault: '#C84312',
+    fault: '#C8242F',
     safe: '#16A34A',
   },
   dark: {
@@ -29,7 +30,7 @@ const TONES = {
     hard: '#2DD4BF',
     ink: '#EEF3FB',
     edge: '#0E131D',
-    fault: '#F2835A',
+    fault: '#FF6B63',
     safe: '#3DDC84',
   },
 };
@@ -61,7 +62,7 @@ function shades(dark: boolean) {
 const ramp = { light: shades(false), dark: shades(true) };
 
 /**
- * Color of one move. A move the engine flagged is vermilion in every mode. Workload shades
+ * Color of one move. A move the engine flagged is red in every mode. Workload shades
  * the real flow ratio from quiet to strong teal as it nears the safe limit.
  */
 export function paint(a: Float32Array, i: number, mode: Coloring, dark: boolean): string {
@@ -162,7 +163,7 @@ export function printedBeads(data: PathData, mode: Coloring, dark: boolean) {
   ];
 }
 
-/** A vermilion pin with a light edge and a soft halo. It always draws on top. */
+/** A red pin with a light edge and a soft halo. It always draws on top. */
 export function faultPin(dark: boolean) {
   const { fault, edge } = tones(dark);
   /** Where the tip touches, and how large the pin is. Every part of it reads the same four numbers. */

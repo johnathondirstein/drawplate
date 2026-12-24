@@ -27,6 +27,7 @@ const BUILD = {
   'favicon.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
   'media/photo.jpg': 'photo',
   'media/readme-only.jpg': 'a picture for the README',
+  'demo/slice.gcode.gz': 'a slice',
   'worker.js': `const WASM_CACHE_KEY = '${KEY}';
     self.ready = (async () => {
       const mod = await import(\`./pkg/${KEY}/drawplate_wasm.js?v=\${WASM_CACHE_KEY}\`);
@@ -69,8 +70,8 @@ test('a plain build of the engine packs, with the home folder name written out',
 
 test('the offline copy holds every file and its own policy forbids the network', (t) => {
   const { html, scripts, files, bytes, leftOut } = packOffline(build(t));
-  assert.deepEqual([scripts, files, bytes], [3, 2, Buffer.byteLength(html)]);
-  assert.deepEqual(Object.keys(block(html, 'dp-files')), ['/engine.wasm', '/media/photo.jpg']);
+  assert.deepEqual([scripts, files, bytes], [3, 3, Buffer.byteLength(html)]);
+  assert.deepEqual(Object.keys(block(html, 'dp-files')), ['/engine.wasm', '/media/photo.jpg', '/demo/slice.gcode.gz'], 'the built-in slice works without a network');
   assert.deepEqual(leftOut, [{ name: 'readme-only.jpg', bytes: 24 }], 'a picture no page shows is left out, and reported');
   assert.deepEqual(outsideLoads(html), []);
   assert.equal(html.match(/<script\b/g).length, html.match(/<\/script>/g).length, 'app text cannot end a script block');

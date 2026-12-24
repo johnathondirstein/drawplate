@@ -1,4 +1,4 @@
-import { BED_MM } from '../lib/drawplate';
+import { BED_MM } from '../lib/basics';
 import {
   along,
   Box,
@@ -19,11 +19,11 @@ import {
 /** A spot on the plate, in the plate's own mm, as the drawing has it: up is y, and the back is -z. */
 export const point = (x: number, y: number, z: number): Vec => [x, z, -y];
 
-/** The U1's textured PEI sheet: warm golden bronze, with the ink its markings are printed in. */
+/** The plate as a drawing board: cool grey, so the only colors on it are the four filaments. */
 export const BENCH = {
-  light: { base: '#C3A873', line: '#2A2418' },
+  light: { base: '#B3B6BA', line: '#12161B' },
   /** Deeper in the dark theme, so a charcoal model still stands off it. */
-  chamber: { base: '#54442A', line: '#F4EBD6' },
+  chamber: { base: '#25282C', line: '#E6EAEE' },
 };
 
 /** Where the textured sheet grips reliably, in mm. */
@@ -41,12 +41,13 @@ export const ruling = (marks: number[]): Shape => ({
 });
 
 /** What the plate says along its front edge. The lines are worked out while drawing and stay sharp. */
-function lettering() {
+function lettering(scale: boolean) {
   const canvas = document.createElement('canvas');
   canvas.width = 2048;
   canvas.height = 128;
   const c = canvas.getContext('2d')!,
     mm = 2048 / BED_MM;
+  if (!scale) return canvas;
   for (const x of [3, 2045]) c.fillRect(x - 3, 128 - 9 * mm, 6, 9 * mm);
   c.font = `600 ${Math.round(10 * mm)}px 'Mona Sans', system-ui, sans-serif`;
   c.fillText('0', 5 * mm, 128 - 5 * mm);
@@ -74,10 +75,10 @@ function sheetAndLip() {
   return s.shape();
 }
 
-function plate(dark: boolean): Item[] {
+function plate(dark: boolean, grip: boolean, scale: boolean): Item[] {
   const tone = dark ? BENCH.chamber : BENCH.light;
-  const aluminum = light(dark ? '#7C879A' : '#C5CDD9'),
-    trim = light(dark ? '#465063' : '#566071');
+  const aluminum = light(dark ? '#7E858D' : '#C9CED4'),
+    trim = light(dark ? '#474D54' : '#5B636C');
   const middle = BED_MM / 2;
   const slab = (w: number, h: number, y: number, r: number) => new Solid().slab([w, h, w], [middle, y, -middle], r).shape();
   return [
@@ -87,14 +88,15 @@ function plate(dark: boolean): Item[] {
     {
       kind: 'bench',
       shape: sheetAndLip(),
-      map: lettering(),
+      map: lettering(scale),
       u: {
         // Under this much light the full color would wash out to a pale yellow.
         uBase: light(tone.base, dark ? 1 : 0.74),
         uLine: light(tone.line),
         // How strong the 10 mm and the 50 mm lines are.
         uInk: dark ? [0.05, 0.13] : [0.24, 0.42],
-        uGrip: [(GRIP.minX + GRIP.maxX) / 2, (GRIP.minY + GRIP.maxY) / 2, (GRIP.maxX - GRIP.minX) / 2, (GRIP.maxY - GRIP.minY) / 2],
+        // Moved far off the sheet when it should not show.
+        uGrip: [(GRIP.minX + GRIP.maxX) / 2 - (grip ? 0 : 9999), (GRIP.minY + GRIP.maxY) / 2, (GRIP.maxX - GRIP.minX) / 2, (GRIP.maxY - GRIP.minY) / 2],
         uSkin: [0.62, 0.1],
       },
     },
@@ -102,8 +104,8 @@ function plate(dark: boolean): Item[] {
       // It reaches zero before its own edge, so no rectangle ever shows.
       kind: 'flat',
       coat: 'glass',
-      shape: sheet(-240, -240, 240, 240, 0),
-      u: { uAt: [137, -16, -130, 1], uBase: light('#0A1224'), uAlpha: dark ? 0.7 : 0.4, uFade: 240 },
+      shape: sheet(-190, -190, 190, 190, 0),
+      u: { uAt: [137, -16, -128, 1], uBase: light(dark ? '#000000' : '#1B222A'), uAlpha: dark ? 0.6 : 0.42, uFade: 190 },
     },
   ];
 }
@@ -118,7 +120,7 @@ function lighting(dark: boolean, below: boolean): Look {
   if (dark)
     // One light along the back edges and one low from the front, so dark plastic keeps its shape.
     lamps.push(
-      { from: [170, 95, -210], light: light('#D5E2FF', 1.7) },
+      { from: [170, 95, -210], light: light('#E8EEF5', 1.7) },
       { from: [70, 45, 200], light: white(0.7) },
     );
   if (below)
@@ -131,8 +133,8 @@ function lighting(dark: boolean, below: boolean): Look {
   return {
     lamps,
     sky: light('#F6F9FF', sky),
-    ground: light(dark ? '#263144' : '#8A96AA', sky),
-    air: light(dark ? '#262D3A' : '#5A6270'),
+    ground: light(dark ? '#2A2F36' : '#929AA3', sky),
+    air: light(dark ? '#24282D' : '#5E646B'),
   };
 }
 
@@ -224,6 +226,8 @@ export function orbit(canvas: HTMLCanvasElement, ratio: number, paint: (camera: 
   const api = {
     /** Moves things along before each picture. It returns true while there is more to come. */
     animate: undefined as (() => boolean) | undefined,
+    /** Hears about every picture, so words can stay beside the thing they name. */
+    seen: undefined as ((camera: Camera) => void) | undefined,
     /** The whole plate, tall enough for the finished print. */
     framePlate(height: number) {
       center = point(BED_MM / 2, BED_MM / 2, height / 2);
@@ -306,7 +310,7 @@ export function orbit(canvas: HTMLCanvasElement, ratio: number, paint: (camera: 
   canvas.addEventListener('wheel', wheel, { passive: false, signal });
   function stop() {
     visible = false;
-    api.animate = undefined;
+    api.animate = api.seen = undefined;
     cancelAnimationFrame(frame);
     resize.disconnect();
     observer.disconnect();
@@ -316,9 +320,9 @@ export function orbit(canvas: HTMLCanvasElement, ratio: number, paint: (camera: 
 }
 
 /** The interactive 3D plate. Throws when WebGL 2 is missing. */
-export function studio(canvas: HTMLCanvasElement, onLost: () => void, dark: boolean) {
+export function studio(canvas: HTMLCanvasElement, onLost: () => void, dark: boolean, { grip = true, scale = true } = {}) {
   const gl = stage(canvas);
-  const bed = plate(dark);
+  const bed = plate(dark, grip, scale);
   /** All that is left of the plate when it is seen from below: its ruling, faint, at bed height. */
   const ghost: Item = {
     kind: 'flat',
@@ -335,6 +339,7 @@ export function studio(canvas: HTMLCanvasElement, onLost: () => void, dark: bool
     for (const item of bed) item.hidden = below;
     ghost.hidden = !below;
     gl.draw(camera, below ? under : above);
+    view.seen?.(camera);
   });
   canvas.addEventListener('webglcontextlost', onLost);
   return Object.assign(view, {

@@ -26,6 +26,7 @@ import { evidenceWords } from '../data/evidence';
 import { PRINT_2, PRINT_RUNS, SPEED } from '../data/measured';
 import { PRINTER_READS } from '../data/printerReads';
 import { REPO_PUBLIC } from '../lib/basics';
+import './hub.css';
 import './developers.css';
 
 /**

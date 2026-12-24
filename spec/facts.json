@@ -20,7 +20,7 @@
     "workspaceIgnoredTests": 1,
     "offlineProofCount": 18,
     "cockpitTestCount": 366,
-    "webTestCount": 330
+    "webTestCount": 336
   },
   "accuracy": {
     "evidenceClass": "measured-on-author-machine",
@@ -80,7 +80,7 @@
     "cliMbPerS": 316.3,
     "cliPeakMemoryMb": 7.5,
     "browserDemoAnswerMs": 84.6,
-    "offlineCopyMb": 7.7
+    "offlineCopyMb": 10.1
   },
   "receipts": {
     "ruleset": 5,
@@ -126,10 +126,14 @@
     "evidenceClass": "software-proven",
     "printedOnHardware": false,
     "ownFirstSlice": {
-      "evidenceClass": "reported-only",
-      "sourceFilesInRepo": false,
+      "evidenceClass": "software-proven",
+      "sourceFilesInRepo": true,
+      "path": "web/public/demo/fit-gauge.gcode.gz",
+      "gcodeSha256": "b169aa3ea71ef948dae8abb5c6b00b2cc9ddd4d23dbb97fd0461e9d0ffe12913",
       "outsideProbedAreaMm": 14.8,
-      "outsideProbedAreaAfterMm": 0
+      "outsideProbedAreaAfterMm": 0,
+      "firstTryToreOnLayer1": true,
+      "firstTryEvidenceClass": "reported-only"
     }
   },
   "physicalPrintStatus": {

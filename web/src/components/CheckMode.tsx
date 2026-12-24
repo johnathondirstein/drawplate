@@ -22,6 +22,7 @@ import {
 } from '../lib/drawplate';
 import { plateBook, verifiedRepair } from '../lib/plateChecks';
 import type { Artifact } from '../lib/reportFile';
+import { GAUGE, gaugeGcode } from '../lib/gauge';
 import type { MyU1 } from '../lib/myU1';
 import type { Source } from '../lib/sources';
 import { namesNozzle, overrideNote, placementOverflow, type Declared } from '../lib/verdictScope';
@@ -96,6 +97,8 @@ export function useCheck(
     async function run() {
       let bytes = upload;
       let data: GcodePreviewPayload;
+      if (sample === GAUGE.sample) bytes = await gaugeGcode();
+      if (stale) return;
       if (!bytes && options === AUTOMATIC) {
         ({ bytes, data } = await studioWorker.checkSample(sample as SampleId));
       } else {
@@ -273,6 +276,8 @@ export function useCheck(
   return {
     ticket,
     source,
+    /** The bytes on screen, when they came with the site and not from a file. */
+    exampleBytes: source?.sample === GAUGE.sample ? current?.bytes : undefined,
     plate,
     plateNumber: plate && plate.total > 1 ? plate.number : undefined,
     original,

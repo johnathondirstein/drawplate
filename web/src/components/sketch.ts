@@ -76,7 +76,7 @@ export function sketch(
   /* The plate: its frame with the sides that face the camera, the sheet, and its markings */
 
   const { base, line } = dark ? BENCH.chamber : BENCH.light;
-  const metal = dark ? '#7C879A' : '#C5CDD9';
+  const metal = dark ? '#7E858D' : '#C9CED4';
   const top = square(5, -2),
     foot = square(5, -10);
   c.shadowColor = dark ? 'rgb(0 0 0 / 55%)' : 'rgb(10 18 36 / 26%)';
@@ -92,7 +92,7 @@ export function sketch(
     if (facing > 0) area([a, b, foot[(i + 1) % 4], foot[i]], between(metal, '#1B2230', shades[i]));
   });
   area(top, metal);
-  area(square(2.5, -0.1), dark ? '#465063' : '#566071');
+  area(square(2.5, -0.1), dark ? '#474D54' : '#5B636C');
   area(LIP.map(([x, y]) => point(x, y, 0)), base);
   area(square(0, 0), base);
   c.strokeStyle = line;

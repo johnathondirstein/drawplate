@@ -148,9 +148,10 @@ test('a save from another tab replaces what was laid over the old one', () => {
 
 test('the privacy line names the local Orca pairing, and both loaders share one engine key', () => {
   assert.match(
-    source('src/pages/LandingPage.tsx'),
+    source('src/components/landing/Measured.tsx'),
     /Browser checks stay in your tab; optional Orca pairing runs locally on this computer\./,
   );
+  assert.match(source('src/pages/LandingPage.tsx'), /<Measured \/>/, 'and the front page shows it');
   for (const file of ['public/worker.js', 'public/sdk/drawplate.js'])
     assert.match(source(file), /const WASM_CACHE_KEY = '0\.1\.0-v14';/, file);
 });

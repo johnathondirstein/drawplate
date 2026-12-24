@@ -131,7 +131,8 @@ test('the flow limit line and its key show only when a head has a limit', () => 
   }
 });
 
-test('the front page shows the answer first, with one action, and the engine gives that same answer', async () => {
+test('the front page has one headline, one main button and one idea to a section', async () => {
+  // The demo it sends people to does what its name says: it fails, and Drawplate's copy passes with a note.
   const { HERO_DEMO: shown } = await server.ssrLoadModule('/src/data/heroDemo.ts');
   const { data } = checked(sample('tpu-spike'));
   const { report, markers } = data.meta;
@@ -144,28 +145,45 @@ test('the front page shows the answer first, with one action, and the engine giv
     head: marker.head, filament: report.headPolymers[marker.head - 1], layer: marker.layer, flow: at(report),
     limit: Number(report.headFlowCapsMm3S[marker.head - 1].toFixed(2)), fixedFlow: at(patch.afterReport), changedLines: patch.changes.length,
   });
-
-  const { default: LandingPage } = await server.ssrLoadModule('/src/pages/LandingPage.tsx');
-  const page = render(createElement(LandingPage, { nav: { go: nothing } }));
-  const hero = page.slice(page.indexOf('<main'), page.indexOf('class="hproof"'));
-  assert.match(hero, /Snapmaker U1/);
-  assert.equal(hero.match(/btn-primary/g).length, 1);
-  assert.equal(page.match(/btn-primary/g).length, 1, 'one main button on the whole page');
-  // Someone without a file gets one more way in: the demo that fails, in one click.
-  assert.deepEqual(
-    [...hero.slice(0, hero.indexOf('hverdict')).matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]+)</g)].map((m) => [m[1], m[2].trim()]),
-    [['/app?sample=tpu-spike', 'Try failing demo slice']],
-  );
-  assert.ok(hero.indexOf('Do not print yet') > 0 && hero.indexOf('Fixed copy') > 0 && hero.indexOf('Check not finished') > 0);
-  assert.ok(page.indexOf('Do not print yet') < page.indexOf('hcompare-evidence'), 'measured numbers come after the answer');
-  assert.match(hero, /Our demo file/, 'and it is named as a demo');
-
-  // Studio says "passed with notes" for the fixed copy and names the note, so the front page does too.
   assert.equal(lib.plateOutcome(patch.afterReport, false), 'notes');
   assert.deepEqual([...new Set(patch.afterReport.advisories.map((a) => a.code))], ['PRIME_TOWER_MIXED_MATERIAL_RISK']);
-  const fixed = hero.slice(hero.indexOf('data-answer="fixed"'), hero.indexOf('data-answer="incomplete"'));
-  assert.match(fixed, /<h3>The fixed copy passed with notes<\/h3>/);
-  assert.match(fixed, /look at the prime tower in Orca’s preview\./);
+
+  const { default: LandingPage } = await server.ssrLoadModule('/src/pages/LandingPage.tsx');
+  const { HeroPlate } = await server.ssrLoadModule('/src/components/landing/HeroPlate.tsx');
+  const page = render(createElement(LandingPage, { nav: { go: nothing } })).replaceAll('<!-- -->', '');
+  const plate = render(createElement(HeroPlate, { slate: true })).replaceAll('<!-- -->', '');
+  // What is folded away has sections of its own, and does not count here.
+  const open = page.slice(page.indexOf('<main'), page.indexOf('</main>')).replace(/<details[\s\S]*<\/details>/, '');
+  const sections = open.split('<section ').slice(1);
+  const [hero, answer] = sections;
+  assert.equal(page.match(/<h1/g).length, 1);
+  assert.equal(page.match(/btn-primary/g).length, 1, 'one main button on the whole page');
+  assert.match(hero, /<button[^>]*btn-primary[^>]*>Check a file<\/button>/);
+  assert.match(hero, /Snapmaker U1/);
+  // Someone without a file gets one more way in: the demo that fails, in one click.
+  assert.deepEqual(
+    [...hero.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]+)</g)].map((m) => [m[1], m[2].trim()]),
+    [['/app?sample=tpu-spike', 'Try failing demo slice']],
+  );
+  // The plate gives its answer in words too, for anyone who cannot see it.
+  assert.match(plate, /role="status">As sliced: the prime tower reaches 14\.8 mm outside the area the printer probes\.</);
+  assert.match(plate, /aria-pressed="true">As sliced<[\s\S]*aria-pressed="false">Moved by Drawplate</);
+  assert.match(plate, /My prime tower stuck out\. Layer 1 tore\./);
+  // Right after it comes what a visitor gets back: the engine's answer to the demo, and to its fixed copy.
+  const [, failing, fixed] = answer.split('<li ');
+  assert.match(failing, /^data-answer="fail"[\s\S]*Do not print yet[\s\S]*12\.82[\s\S]*Head 4 pushes TPU past its 4\.20 limit on layer 28/);
+  assert.match(fixed, /^data-answer="fixed"[\s\S]*Fixed copy[\s\S]*3\.99[\s\S]*3 lines slowed\. It passes, with a note/);
+  assert.match(answer, /href="\/app\?sample=tpu-spike"[^>]*>\s*Open this demo in Studio/, 'and it is named as a demo');
+  assert.match(sections.at(-1), /How we measured this/, 'measured numbers and limits come last, in one place');
+
+  // Everything on a page has to earn its place.
+  const words = (html) => html.slice(html.indexOf('>') + 1).replace(/<code[\s\S]*?<\/code>/g, ' ')
+    .replace(/<p class="sr-only"[\s\S]*?<\/p>/g, ' ').replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;
+  assert.ok(words(hero) + words(plate) <= 60, `${words(hero) + words(plate)} words on the first screen`);
+  for (const section of sections) {
+    assert.ok(words(section) <= 60, `${words(section)} words in ${section.slice(0, 60)}`);
+    assert.equal(section.match(/<h[12]/g).length, 1, 'one headline to a section');
+  }
 });
 
 test('the live run on Developers gives the fixed copy the same notes as Studio, counted from the report', async () => {
@@ -221,7 +239,7 @@ test('on a phone Developers folds its detail, keeps the limits in sight, and a l
   // The front page's failures link to #rules, so what a rule looks for and its limits both open there.
   assert.equal(folded.filter((section) => section === 'rules').length, 2, 'both halves of the rules open from #rules');
   const css = source('src/pages/developers.css');
-  const phone = css.slice(css.indexOf('@media (max-width: 767px) {\n  .hub {'));
+  const phone = css.slice(css.indexOf('@media (max-width: 767px)'));
   assert.match(phone, /\.code-window pre code \{\s*white-space: pre-wrap;/, 'a command is never cut at the edge');
 });
 
