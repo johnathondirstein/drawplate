@@ -1,6 +1,7 @@
-import { problemHead, wholeFileProblem, type OrcaRecipe } from '../../lib/drawplate';
+import { wholeFileProblem, type OrcaRecipe } from '../../lib/drawplate';
 import { capText, fixRecipe, reviewCheck, type Check } from '../CheckMode';
 import { Copy } from '../Inspector';
+import { FlowReadout } from './ScarReadout';
 
 const sameSetting = (a: OrcaRecipe | undefined, b: OrcaRecipe) =>
   a?.start === b.start && a?.breadcrumb === b.breadcrumb && a?.setting === b.setting;
@@ -53,23 +54,21 @@ export function OrcaFixSheet({ check }: { check: Check }) {
   // A new export replaces the whole file, so no other step matters before it.
   const whole = wholeFileProblem(markers);
   const recipes = whole ? [fixRecipe(whole, report)] : all;
-  // The bench already shows the number for a melt jam, large and ready to copy.
-  const onBench = flow && selected ? fixRecipe(selected, report) : undefined;
-  const soft =
-    flow && selected && report.headPolymers[problemHead(selected, report) - 1] === 'TPU';
+  // The number for a flow problem already stands beside the steps, large and ready to copy.
+  const shown = flow && selected ? fixRecipe(selected, report) : undefined;
   return (
-    <section className="row" aria-labelledby="orca-title">
-      <div className="row-head">
-        <h2 id="orca-title">Next in Snapmaker Orca</h2>
-        <p>Fix it at the source, so Print Plate works as usual.</p>
-      </div>
-      <div className="stack">
+    <section className="idea" aria-labelledby="orca-title">
+      <h2 id="orca-title">What to change in Snapmaker Orca</h2>
+      <p className="lead">Fix it at the source, so Print Plate works as usual.</p>
+      <div className="orca-fix">
+        <FlowReadout check={check} />
+        <div className="stack">
         {recipes.length ? (
           recipes.map((recipe, i) => (
             <Recipe
               key={[recipe.start, recipe.breadcrumb, recipe.setting].join('|')}
               recipe={recipe}
-              value={!sameSetting(onBench, recipe)}
+              value={!sameSetting(shown, recipe)}
               last={i === recipes.length - 1}
             />
           ))
@@ -79,18 +78,12 @@ export function OrcaFixSheet({ check }: { check: Check }) {
             file here.
           </p>
         )}
-        {onBench?.copyValue && !whole && (
+        {shown?.copyValue && !whole && (
           <p className="small muted">
-            {onBench.copyValue} is 5% under the {capText(flow?.cap ?? 0)} cap, for margin.
+            {shown.copyValue} is 5% under the {capText(flow?.cap ?? 0)} cap, for margin.
           </p>
         )}
-        {soft && !whole && (
-          <p className="small muted">
-            Flow caps for TPU: TPU 95A is 4.20 mm³/s on a 0.6&nbsp;mm nozzle and 3.50 on
-            0.4&nbsp;mm. TPU 90A and most Generic TPU presets are held to 3.20. High-flow presets such
-            as Generic TPU 95A HF have their own higher limits.
-          </p>
-        )}
+        </div>
       </div>
     </section>
   );

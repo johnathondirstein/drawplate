@@ -52,4 +52,4 @@ export const SPEED = {
 export const TOWER = { outsideProbedAreaMm: 14.8 } as const;
 
 /** `physicalPrintStatus.miniU1SwapCatch` */
-export const SWAPS = { beforeSwaps: 204, afterSwaps: 16, estimatedTimeSaved: '3h 08m' } as const;
+export const SWAPS = { beforeSwaps: 204, strayOrangePlateSwaps: 137, afterSwaps: 16, estimatedTimeSaved: '3h 08m' } as const;

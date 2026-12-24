@@ -131,10 +131,13 @@ export function SurgeonPreviewCard({ move, children }: { move: TowerMove; childr
             </dl>
           )}
           {moved && (
-            <section aria-labelledby={id + 'checks'}>
-              <h4 id={id + 'checks'}>
-                {passed} of {rows.length} checks passed
-              </h4>
+            <details open={passed < rows.length || undefined}>
+              <summary>
+                <h4>
+                  {passed} of {rows.length} checks passed
+                </h4>
+                <span className="page-link">See each check</span>
+              </summary>
               <ul className="surgeon-checks">
                 {rows.map(({ name, state, detail }) => (
                   <li key={name} data-state={state}>
@@ -146,7 +149,7 @@ export function SurgeonPreviewCard({ move, children }: { move: TowerMove; childr
                   </li>
                 ))}
               </ul>
-            </section>
+            </details>
           )}
         </div>
       </div>

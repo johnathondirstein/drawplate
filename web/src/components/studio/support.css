@@ -1,4 +1,4 @@
-/* The close-up of one support contact. It replaces the plate inside the same frame. */
+/* The close-up of one support contact. It takes the place of the plate. */
 .chamber[data-support] {
   display: block;
   height: auto;
@@ -6,8 +6,7 @@
 
 .support-detail {
   container-type: inline-size;
-  min-height: var(--stage-height);
-  background: var(--surface);
+  min-height: var(--plate-height);
 }
 
 .support-locations {
@@ -22,7 +21,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
-  padding: 24px;
   font-size: var(--size-label);
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -46,9 +44,6 @@
 }
 
 .support-fix {
-  padding: 16px;
-  border-radius: var(--r-frame);
-  background: var(--warn-wash);
 }
 
 .support-figure {

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   humanizeDetail,
   isPlaced,
@@ -14,8 +15,9 @@ import type { MyU1 } from '../../lib/myU1';
 import { advisoryText } from '../../lib/plateChecks';
 import { detailsNote, reportFile, type Artifact } from '../../lib/reportFile';
 import { placementOverflow } from '../../lib/verdictScope';
-import { reviewCheck, useLoadout, type Check } from '../CheckMode';
+import { capText, reviewCheck, useLoadout, type Check } from '../CheckMode';
 import { Copy, count, Disclosure, download, HeadField, shortId, StatusPill } from '../Inspector';
+import { PROVENANCE } from './demo';
 import { NozzleSize } from './HeadRail';
 
 /**
@@ -33,9 +35,9 @@ export function AttentionCard({ check, showPlate }: { check: Check; showPlate: (
   const unknown = report.unknownMacrosSeen;
   if (kinds < 2 && !unknown.length) return null;
   return (
-    <section className="draft" aria-label="Before you print">
+    <section className="idea stack-ideas" aria-label="Before you print">
       {kinds > 1 && (
-        <div className="stack">
+        <div>
           <h2>{kinds} kinds of problem to fix</h2>
           <ul className="rows">
             {counts.map(([code, times]) => {
@@ -67,9 +69,9 @@ export function AttentionCard({ check, showPlate }: { check: Check; showPlate: (
         </div>
       )}
       {!!unknown.length && (
-        <div className="stack">
+        <div>
           <h2 id="commands-title">{count(unknown.length, 'command')} to look at</h2>
-          <p>
+          <p className="lead">
             Drawplate doesn't know what {unknown.length === 1 ? 'this does' : 'these do'}, so it can't
             call the file safe. Print it only if you know where {unknown.length === 1 ? 'it' : 'they'}{' '}
             came from. To finish the check, remove {unknown.length === 1 ? 'it' : 'them'} from the custom
@@ -126,20 +128,20 @@ function ReceiptLine({ passed, name, id }: { passed: boolean; name: string; id: 
 /** Every line that differs, the receipt of each copy, and the fixed copy to take away. */
 export function PatchProof({ check, copy }: { check: Check; copy: FixedCopy }) {
   const { original } = check;
-  const { report, repaired } = reviewCheck(check);
+  const { report, repaired, flow } = reviewCheck(check);
   if (!original || !report || !repaired) return null;
+  const layer = check.selected?.layer;
   const { changes, afterReceipt } = repaired;
   const outside = placementOverflow(repaired.afterReport);
   const feed = sharedFeed(repaired);
   return (
-    <section className="row" aria-labelledby="patch-title">
-      <div className="row-head">
-        <h2 id="patch-title">What the fixed copy changes</h2>
-        <p>
-          {count(changes.length, 'line')} out of {report.totalLines.toLocaleString('en')}. The same
-          check ran on both copies, and each has its own SHA-256 receipt.
-        </p>
-      </div>
+    <section className="idea" aria-labelledby="patch-title">
+      <h2 id="patch-title">What the fixed copy changes</h2>
+      <p className="lead">
+        {count(changes.length, 'line')} out of {report.totalLines.toLocaleString('en')}.{' '}
+        {flow?.after != null &&
+          `${layer ? 'Layer\u00a0' + layer : 'The peak'} drops from ${flow.before.toFixed(2)} to ${flow.after.toFixed(2)}\u00a0mm³/s, under the ${capText(flow.cap)} cap.`}
+      </p>
       <div className="stack">
         {feed && (
           <p>
@@ -149,6 +151,7 @@ export function PatchProof({ check, copy }: { check: Check; copy: FixedCopy }) {
           </p>
         )}
         <Changes patch={repaired} />
+        <p className="muted">The same check ran on both copies, and each has its own SHA-256 receipt.</p>
         <ul className="receipts" aria-label="Receipts">
           <ReceiptLine
             passed={original.receipt.claim.verdict === 'PASS'}
@@ -197,7 +200,7 @@ export function PatchProof({ check, copy }: { check: Check; copy: FixedCopy }) {
 
 export type UtilityPanel = 'filaments' | 'findings';
 
-/** One quiet line at the end of a checked print: the receipt, and two things most skip. */
+/** The one closed section at the end of a checked print: the receipt, the settings, and what to know about the numbers. */
 export function StudioUtility({
   check,
   copy,
@@ -220,6 +223,7 @@ export function StudioUtility({
 }) {
   const { original, selected, previewing } = check;
   const { report, repaired, unreadable } = reviewCheck(check);
+  const [unfolded, unfold] = useState(false);
   if (!original || !report || unreadable) return null;
   const originalFile: Artifact = {
     role: 'original',
@@ -256,51 +260,80 @@ export function StudioUtility({
       {label}
     </button>
   );
+  // The main button of an unfinished check can open the filaments, wherever this was left.
+  const shownAll = unfolded || !!open;
+  const provenance = check.source?.origin === 'example' && check.source.sample && PROVENANCE[check.source.sample];
+  const soft = report.headPolymers.some((p, i) => p === 'TPU' && report.heads[i].used);
   return (
-    <footer className="studio-utility" aria-label="Receipt and raw data">
-      <div className="utility-row">
-        <span>
-          {check.plateNumber && `Plate ${check.plateNumber}. `}
-          {fixedFile ? (shown === fixedFile ? 'Fixed copy receipt ' : 'Original receipt ') : 'Receipt '}
-          <code title={id}>{shortId(id)}</code>
-        </span>
-        <Copy key={id} label="Copy receipt ID" value={id} className="btn btn-quiet" />
-        {fixedFile ? (
-          [originalFile, fixedFile].map((of) => (
-            <button
-              key={of.role}
-              type="button"
-              className="btn btn-quiet"
-              onClick={() => saveReport(of)}
-            >
-              Save {of.role} report
-            </button>
-          ))
-        ) : (
-          <button type="button" className="btn btn-quiet" onClick={() => saveReport(originalFile)}>
-            Save report
-          </button>
-        )}
-        {link('filaments', 'Change filaments')}
-        {hasFindings && link('findings', 'Show findings')}
-      </div>
-      {open === 'filaments' && (
-        <Override key={id + check.custom} check={check} report={report} myU1={myU1} lead={lead} />
-      )}
-      {open === 'findings' && hasFindings && (
-        <div className="utility-body stack">
-          <Findings
-            data={original}
-            selected={previewing ? undefined : selected}
-            choose={(m) => {
-              check.jump(m);
-              showPlate();
-            }}
-          />
-          <Advisories data={original} />
+    <section className="idea measured-studio" aria-labelledby="measured-title">
+      <h2 id="measured-title">How we measured this</h2>
+      <p className="lead">Drawplate read every move in the file. The receipt names the exact file and settings.</p>
+      <button
+        type="button"
+        className="btn btn-raised"
+        aria-expanded={shownAll}
+        onClick={() => {
+          unfold(!shownAll);
+          set(undefined);
+        }}
+      >
+        {shownAll ? 'Hide the receipt and settings' : 'Show the receipt and settings'}
+      </button>
+      {shownAll && (
+        <div className="measured-body">
+          {provenance && <p>{provenance}</p>}
+          <div className="utility-row">
+            <span>
+              {check.plateNumber && `Plate ${check.plateNumber}. `}
+              {fixedFile ? (shown === fixedFile ? 'Fixed copy receipt ' : 'Original receipt ') : 'Receipt '}
+              <code title={id}>{shortId(id)}</code>
+            </span>
+            <Copy key={id} label="Copy receipt ID" value={id} className="btn btn-quiet" />
+            {fixedFile ? (
+              [originalFile, fixedFile].map((of) => (
+                <button
+                  key={of.role}
+                  type="button"
+                  className="btn btn-quiet"
+                  onClick={() => saveReport(of)}
+                >
+                  Save {of.role} report
+                </button>
+              ))
+            ) : (
+              <button type="button" className="btn btn-quiet" onClick={() => saveReport(originalFile)}>
+                Save report
+              </button>
+            )}
+            {link('filaments', 'Change filaments')}
+            {hasFindings && link('findings', 'Show findings')}
+          </div>
+          {open === 'filaments' && (
+            <Override key={id + check.custom} check={check} report={report} myU1={myU1} lead={lead} />
+          )}
+          {open === 'findings' && hasFindings && (
+            <div className="utility-body stack">
+              <Findings
+                data={original}
+                selected={previewing ? undefined : selected}
+                choose={(m) => {
+                  check.jump(m);
+                  showPlate();
+                }}
+              />
+              <Advisories data={original} />
+            </div>
+          )}
+          {soft && (
+            <p className="muted">
+              Flow caps for TPU: TPU 95A is 4.20 mm³/s on a 0.6&nbsp;mm nozzle and 3.50 on
+              0.4&nbsp;mm. TPU 90A and most Generic TPU presets are held to 3.20. High-flow presets such
+              as Generic TPU 95A HF have their own higher limits.
+            </p>
+          )}
         </div>
       )}
-    </footer>
+    </section>
   );
 }
 

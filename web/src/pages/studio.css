@@ -1,0 +1,1193 @@
+/* Studio. The answer and its plate are the first screen; everything after it is one idea at a time.
+   Every rule stands under .studio-sheet, because all stylesheets stay loaded between pages. */
+
+.studio-sheet {
+  min-height: 100dvh;
+  --plate-height: clamp(360px, calc(100svh - var(--header) - 152px), 720px);
+}
+
+.studio-column {
+  position: relative;
+  overflow-x: clip;
+}
+
+/* The one switcher floats over the empty corner of the first screen, so the plate keeps its height. */
+.studio-sheet .studio-toolbar {
+  position: absolute;
+  z-index: 5;
+  inset: 24px 0 auto;
+  pointer-events: none;
+}
+
+.studio-sheet .studio-toolbar > * {
+  width: fit-content;
+  max-width: 480px;
+  margin-left: -16px;
+  pointer-events: auto;
+}
+
+.studio-sheet .switcher-button {
+  max-width: 100%;
+  color: var(--muted);
+}
+
+.studio-sheet .switcher-button:hover,
+.studio-sheet .switcher-button[aria-expanded='true'] {
+  color: var(--ink);
+}
+
+/* A long name takes another line. It is never cut, because its end is often what tells two apart. */
+.studio-sheet .switcher-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.studio-sheet .switcher .popover-card {
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 160px);
+  overflow-y: auto;
+}
+
+.studio-sheet .switcher-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The first screen */
+.studio-sheet .studio-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 17fr);
+  align-items: start;
+  width: min(100%, 1680px);
+  min-height: calc(100svh - var(--header));
+  margin-inline: auto;
+  padding-left: max(24px, calc((100% - 1280px) / 2));
+}
+
+/* The words start at one height in every state, so an answer comes in where the waiting words were. */
+.studio-sheet .studio-answer {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 32px;
+  padding-block: clamp(104px, 24svh, 232px) 32px;
+}
+
+.studio-sheet .studio-answer h1 {
+  /* Runs a little way over the empty corner of the stage, as on Home. */
+  margin-right: -64px;
+  font-size: var(--size-display);
+  font-weight: 680;
+  font-stretch: 112%;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+/* The verdict is a word and a drawing in its own color, on the bare page. The clock keeps the row of the
+   badge that will take its place, so the words and the plate stay where they are when the answer comes. */
+.studio-sheet .answer-head,
+.studio-sheet .answer-head:has(> .answer-checking + .answer-copy > p),
+.studio-sheet .answer-head[data-verdict] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.studio-sheet .answer-copy {
+  display: grid;
+  gap: 16px;
+}
+
+.studio-sheet .answer-copy > .answer-badge {
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--size-body);
+  font-weight: 640;
+}
+
+.studio-sheet [data-verdict='fail'] .answer-badge {
+  color: var(--fault-text);
+}
+
+.studio-sheet :is([data-verdict='pass'], [data-verdict='notes'], [data-verdict='fixed']) .answer-badge {
+  color: var(--safe-text);
+}
+
+/* Advice about a model has its words in the row of the badge, and so does the clock. */
+.studio-sheet .answer-head > .answer-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 640;
+}
+
+.studio-sheet .answer-checking,
+.studio-sheet .answer-checking:has(+ .answer-copy > p) {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.studio-sheet .answer-checking > svg {
+  width: 24px;
+  height: 24px;
+}
+
+.studio-sheet .answer-copy > p:not(.answer-badge) {
+  max-width: 36ch;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: var(--size-heading);
+  line-height: 1.5;
+}
+
+.studio-sheet .answer-copy > .answer-note:not(.answer-badge) {
+  color: var(--ink);
+}
+
+.studio-sheet .answer-copy > .small:not(.answer-badge) {
+  font-size: var(--size-body);
+}
+
+.studio-sheet .answer-notes {
+  display: grid;
+  gap: 16px;
+}
+
+.studio-sheet .answer-notes li {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: 48ch;
+  overflow-wrap: anywhere;
+}
+
+.studio-sheet .action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+}
+
+.studio-sheet .action-bar > .btn {
+  min-height: 56px;
+}
+
+.studio-sheet .action-bar > .btn-primary {
+  padding-inline: 32px;
+  font-weight: 640;
+}
+
+/* Saving is off for a reason, so the button stops looking ready. */
+.studio-sheet .action-bar > .btn-primary:disabled {
+  background: var(--surface-subtle);
+  color: var(--muted);
+}
+
+.studio-sheet .action-ghost {
+  width: 184px;
+  height: 56px;
+}
+
+.studio-sheet .notice {
+  max-width: 62ch;
+}
+
+/* The demos on the empty page: names, and nothing else. */
+.studio-sheet .demos {
+  margin-top: 16px;
+}
+
+.studio-sheet .demos .label {
+  color: var(--muted);
+  font-weight: 560;
+}
+
+.studio-sheet .demos ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+/* The plate stands on the page itself: no frame, no bar and no box. */
+.studio-sheet .studio-stage {
+  min-width: 0;
+  scroll-margin-top: calc(var(--header) + 16px);
+}
+
+.studio-sheet .chamber {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 8px;
+  padding-bottom: 24px;
+}
+
+.studio-sheet .chamber > * {
+  max-width: calc(100% - 48px);
+}
+
+.studio-sheet .chamber > .chamber-view {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  height: var(--plate-height);
+}
+
+.studio-sheet .chamber-view > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  /* A finger still scrolls the page. Sideways, it turns the plate. */
+  touch-action: pan-y;
+}
+
+/* From below and up close the plate runs past the picture, so it fades out instead of being cut off. */
+.studio-sheet .chamber-view > canvas[data-fades] {
+  mask-image:
+    linear-gradient(90deg, transparent, #000 160px calc(100% - 96px), transparent),
+    linear-gradient(transparent, #000 96px calc(100% - 96px), transparent);
+  mask-composite: intersect;
+}
+
+.studio-sheet .chamber-view > canvas:active {
+  cursor: grabbing;
+}
+
+/* Without 3D, the six drawn views take the plate's place at their own height. */
+.studio-sheet .chamber > .chamber-view[data-drawn] {
+  height: auto;
+  padding: 104px 48px 24px;
+}
+
+/* The close-up of a support contact, in place of the plate */
+.studio-sheet .support-detail {
+  width: 100%;
+  max-width: calc(100% - 48px);
+  padding-top: 88px;
+}
+
+.studio-sheet .stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+/* The empty plate is where a file goes. The words lie over its middle. */
+.studio-sheet .drop-spot {
+  position: absolute;
+  inset: 16% 12%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  border: 0;
+  border-radius: var(--r-frame);
+  background: none;
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+}
+
+/* The lines of the plate never run through the words. */
+.studio-sheet .drop-spot > span {
+  display: grid;
+  padding: 16px 24px;
+  border-radius: var(--r-frame);
+  background: var(--surface);
+  color: var(--muted);
+  transition: background-color 150ms ease-out;
+}
+
+.studio-sheet .drop-spot:hover > span {
+  background: var(--surface-subtle);
+}
+
+.studio-sheet .drop-spot strong {
+  color: var(--ink);
+  font-size: var(--size-heading);
+}
+
+/* Under the plate: the layers, and one button for every other way to look at it. */
+.studio-sheet .under-plate {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  width: min(640px, 100% - 48px);
+  min-height: 48px;
+}
+
+.studio-sheet .dock {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  min-height: 48px;
+}
+
+.studio-sheet .dock > .btn {
+  flex: none;
+}
+
+.studio-sheet .layer-picker {
+  /* Its thumb marks the chosen layer behind the bars, so it needs more tone than a white one. */
+  --thumb: color-mix(in srgb, var(--ink) 26%, var(--track));
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.studio-sheet .layer-bar {
+  transition:
+    y 600ms ease-out,
+    height 600ms ease-out,
+    fill 600ms ease-out;
+}
+
+.studio-sheet .layer-count {
+  display: grid;
+  min-width: 112px;
+  font-weight: 560;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* What the dashed line over the bars stands for */
+.studio-sheet .layer-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--size-micro);
+  font-weight: 520;
+}
+
+.studio-sheet .slice {
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+.studio-sheet .slice-reading {
+  min-width: 72px;
+  text-align: right;
+}
+
+.studio-sheet .plate-note {
+  color: var(--muted);
+  text-align: center;
+}
+
+.studio-sheet .view-tools .popover-card {
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: 304px;
+}
+
+.studio-sheet .view-list {
+  display: grid;
+  gap: 8px;
+}
+
+.studio-sheet .view-list > .btn {
+  justify-content: flex-start;
+  width: 100%;
+  padding-inline: 8px;
+}
+
+.studio-sheet .view-list > .btn[aria-pressed='true'] {
+  background: var(--surface-subtle);
+}
+
+.studio-sheet .view-list > .seg-labeled {
+  display: grid;
+  gap: 4px;
+  padding-inline: 8px;
+}
+
+.studio-sheet .view-list .seg > button {
+  flex: 1 1 0;
+}
+
+.studio-sheet .view-list > p {
+  padding: 8px 8px 0;
+}
+
+.studio-sheet .view-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-inline: 8px;
+}
+
+/* Bed height, only when it was asked for */
+.studio-sheet .bed-panel {
+  display: grid;
+  gap: 16px;
+  width: min(640px, 100% - 48px);
+  padding-top: 32px;
+}
+
+.studio-sheet .bed-facts {
+  display: grid;
+  gap: 8px;
+}
+
+.studio-sheet .bed-facts > div {
+  display: grid;
+  grid-template-columns: 144px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.studio-sheet .bed-facts dt {
+  color: var(--muted);
+}
+
+.studio-sheet .bed-facts dd {
+  font-weight: 560;
+}
+
+.studio-sheet .bed-key {
+  display: grid;
+  gap: 8px;
+}
+
+.studio-sheet .bed-ramp {
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #c8242f, #cdd5dd, #0d9488);
+}
+
+/* One idea at a time */
+.studio-sheet .studio-more {
+  padding-top: 128px;
+}
+
+.studio-sheet .idea {
+  scroll-margin-top: calc(var(--header) + 48px);
+}
+
+/* The heading only takes the focus so that reading goes on from there. It is not a control. */
+.studio-sheet h2[tabindex='-1']:focus {
+  outline: none;
+}
+
+.studio-sheet .idea h2:not(.label) {
+  font-size: var(--size-title);
+  font-weight: 600;
+  font-stretch: 112%;
+  line-height: 1.12;
+}
+
+.studio-sheet .idea > h2 + .lead,
+.studio-sheet .idea-head > p {
+  max-width: 56ch;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: var(--size-heading);
+  line-height: 1.5;
+}
+
+.studio-sheet .idea > :not(h2, .lead, .page-link) {
+  margin-top: 48px;
+}
+
+.studio-sheet .idea > :first-child {
+  margin-top: 0;
+}
+
+.studio-sheet .idea > .page-link {
+  margin-top: 24px;
+}
+
+.studio-sheet button.page-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.studio-sheet .idea h3 {
+  font-size: var(--size-heading);
+  font-weight: 640;
+  line-height: 1.4;
+}
+
+.studio-sheet .stack-ideas {
+  display: grid;
+  gap: 80px;
+}
+
+.studio-sheet .stack-ideas > * + * {
+  margin-top: 0;
+}
+
+.studio-sheet .stack-ideas .lead {
+  max-width: 56ch;
+  margin: 16px 0 24px;
+}
+
+.studio-sheet .stack-ideas .rows {
+  margin-top: 32px;
+}
+
+.studio-sheet .answer-plates .seg {
+  justify-self: start;
+}
+
+.studio-sheet .steps {
+  gap: 16px;
+  max-width: 72ch;
+}
+
+.studio-sheet .steps li {
+  grid-template-columns: 32px minmax(0, 1fr);
+}
+
+.studio-sheet .note-list {
+  display: grid;
+  gap: 16px;
+  max-width: 72ch;
+}
+
+/* The four heads, in the order they hang on the gantry. */
+.studio-sheet .rail {
+  container-type: inline-size;
+}
+
+.studio-sheet .rail-bar {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.studio-sheet .rail-bar > .lead {
+  max-width: 56ch;
+  margin-top: 0;
+}
+
+.studio-sheet .rail-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.studio-sheet .rail-heads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 48px;
+}
+
+.studio-sheet .rail-grid[data-titled] > .rail-heads {
+  margin-top: 48px;
+}
+
+.studio-sheet .rail-heads > li {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.studio-sheet .rail-name,
+.studio-sheet .rail-map {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+
+.studio-sheet .rail-map > svg:not(.swatch) {
+  flex: none;
+  color: var(--muted);
+}
+
+.studio-sheet .rail-heads > li[data-idle] .rail-name > strong {
+  color: var(--muted);
+}
+
+.studio-sheet .rail-gauge {
+  display: grid;
+  gap: 8px;
+}
+
+.studio-sheet .rail-value {
+  font-size: var(--size-title);
+  font-weight: 680;
+  font-stretch: 112%;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+.studio-sheet .rail-value > span {
+  color: var(--muted);
+  font-size: var(--size-body);
+  font-stretch: 100%;
+  font-weight: 520;
+  letter-spacing: 0;
+}
+
+.studio-sheet [data-fault] .rail-value {
+  color: var(--fault-text);
+}
+
+/* The icon stays on the first line of its words, even when they need two. */
+.studio-sheet .rail-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 560;
+}
+
+.studio-sheet .rail-state > .state-icon {
+  margin-top: 4px;
+}
+
+.studio-sheet .rail-state.fault {
+  color: var(--fault-text);
+}
+
+.studio-sheet .rail-on > .state-icon {
+  color: inherit;
+}
+
+.studio-sheet .rail-ghost {
+  display: block;
+  height: 56px;
+}
+
+.studio-sheet .rail .head-field {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+
+.studio-sheet .rail .head-field > .select-wrap {
+  grid-column: 1 / -1;
+}
+
+/* Choosing the head for a one-color model: the whole column is the button. */
+.studio-sheet .rail-choice > button {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  width: calc(100% + 32px);
+  height: calc(100% + 32px);
+  margin: -16px;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--r-frame);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.studio-sheet .rail-choice > button:hover,
+.studio-sheet .rail-choice > button[aria-pressed='true'] {
+  background: var(--surface-subtle);
+}
+
+.studio-sheet .rail-pick {
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 6px;
+}
+
+@container (max-width: 759px) {
+  .studio-sheet .rail-heads {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 32px;
+  }
+}
+
+/* The number that ends a flow problem, beside the way to its field in Orca */
+.studio-sheet .orca-fix:has(> .flow-set) {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 80px;
+}
+
+.studio-sheet .flow-set,
+.studio-sheet .scar-readout {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 16px;
+}
+
+.studio-sheet .readings {
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 80px;
+}
+
+.studio-sheet .readings > li {
+  display: grid;
+  gap: 8px;
+}
+
+.studio-sheet .reading-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.studio-sheet .idea .toggle {
+  max-width: 560px;
+}
+
+.studio-sheet .idea .seg {
+  justify-self: start;
+}
+
+.studio-sheet .idea > .stack {
+  gap: 32px;
+}
+
+.studio-sheet .split-plates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px;
+  max-width: 880px;
+}
+
+.studio-sheet .split-plates > li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+}
+
+.studio-sheet .split-plates .actions {
+  margin-top: 8px;
+}
+
+.studio-sheet .readout-note {
+  max-width: 62ch;
+  color: var(--muted);
+}
+
+/* Said out loud when a release layer was asked for and cannot be planned. */
+.studio-sheet .readout-note.release-off {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  color: var(--ink);
+}
+
+/* A finding that turns the model over to show itself. */
+.studio-sheet .btn.scar-jump {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.studio-sheet .scar-jump .muted {
+  display: block;
+  font-weight: 400;
+}
+
+/* Each name is centered on its own part of the drawing. */
+.studio-sheet .peel {
+  display: grid;
+  grid-template-columns: minmax(96px, 440px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.studio-sheet .peel > ul {
+  display: grid;
+  align-content: start;
+  grid-template-rows: 56px 24px 80px;
+}
+
+/* Nothing under the overhang, so the open air has all of that room. */
+.studio-sheet .peel[data-open] > ul {
+  grid-template-rows: 56px 104px;
+}
+
+.studio-sheet .peel li {
+  position: relative;
+  display: grid;
+  align-content: center;
+  padding-left: 32px;
+  line-height: 1.4;
+}
+
+.studio-sheet .peel li::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 24px;
+  height: 1px;
+  background: var(--border-strong);
+}
+
+/* What a filament is for, or what is looked for: a few short pairs. */
+.studio-sheet .looks,
+.studio-sheet .loaded {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 48px;
+}
+
+.studio-sheet .looks p {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.studio-sheet .loaded li {
+  display: grid;
+  gap: 8px;
+}
+
+.studio-sheet .loaded .muted {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.studio-sheet .loaded strong {
+  font-size: var(--size-title);
+  font-weight: 680;
+  font-stretch: 112%;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+.studio-sheet .disclosure-button {
+  width: fit-content;
+  padding-inline: 16px;
+}
+
+.studio-sheet .disclosure-body {
+  gap: 24px;
+  padding-block: 32px 0;
+}
+
+/* What is folded away at the end of the page */
+.studio-sheet .measured-body {
+  display: grid;
+  gap: 32px;
+}
+
+.studio-sheet .utility-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.studio-sheet .utility-row > span:first-child {
+  margin-right: 8px;
+}
+
+.studio-sheet .utility-body {
+  max-width: 640px;
+  scroll-margin-top: calc(var(--header) + 48px);
+}
+
+.studio-sheet .studio-more-detail > summary {
+  width: fit-content;
+  list-style: none;
+}
+
+.studio-sheet .studio-more-detail > summary::-webkit-details-marker {
+  display: none;
+}
+
+.studio-sheet .studio-more-detail[open] > summary {
+  margin-bottom: 32px;
+}
+
+/* The way on from a file that was just saved */
+.studio-sheet .studio-handoff {
+  padding-bottom: 128px;
+}
+
+.studio-sheet .stack.handoff {
+  border: 0;
+  border-radius: var(--r-frame);
+}
+
+.studio-sheet .receipts > li {
+  grid-template-columns: 184px minmax(0, 1fr) auto;
+}
+
+/* The tower move: its word is colored text, and what it does not promise is plain text. */
+.studio-sheet .surgeon-answer h3,
+.studio-sheet .surgeon-answer h3[data-tone] {
+  padding: 0;
+  background: none;
+}
+
+.studio-sheet .surgeon-limits {
+  padding: 0;
+  background: none;
+}
+
+/* The engine's six drawn views */
+.studio-sheet .views {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.studio-sheet .views figure {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  scroll-margin-block: calc(var(--header) + 16px) 16px;
+}
+
+.studio-sheet .views figure > svg {
+  height: auto;
+  border-radius: var(--r-control);
+}
+
+/* The picture a note pointed at. */
+.studio-sheet .views figure[data-wanted] > svg {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.studio-sheet .formats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 48px;
+}
+
+.studio-sheet .formats > section {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px;
+}
+
+.studio-sheet .formats p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.studio-sheet .formats strong {
+  color: var(--ink);
+}
+
+@media (max-width: 1199px) {
+  .studio-sheet .looks,
+  .studio-sheet .loaded {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 32px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .studio-sheet {
+    --plate-height: min(88vw, 620px);
+  }
+
+  .studio-sheet .studio-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 0;
+  }
+
+  .studio-sheet .studio-toolbar {
+    position: static;
+    padding-top: 8px;
+  }
+
+  .studio-sheet .studio-answer {
+    gap: 24px;
+    padding: 16px 32px 0;
+  }
+
+  .studio-sheet .studio-answer h1 {
+    max-width: 18ch;
+    margin-right: 0;
+  }
+
+  .studio-sheet .answer-copy > p:not(.answer-badge) {
+    max-width: 48ch;
+    font-size: var(--size-body);
+  }
+
+  .studio-sheet .studio-more {
+    padding-top: 80px;
+  }
+
+  .studio-sheet .orca-fix:has(> .flow-set) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+}
+
+@media (max-width: 767px) {
+  .studio-sheet .studio-toolbar > * {
+    max-width: 100%;
+  }
+
+  .studio-sheet .switcher .popover-card {
+    position: fixed;
+    top: calc(var(--header) + 8px);
+    left: 16px;
+    width: calc(100vw - 32px);
+    max-height: calc(100dvh - var(--header) - 24px);
+  }
+
+  /* The height of a two-line headline with its buttons, so the plate is already where it will stay. */
+  .studio-sheet .studio-answer {
+    gap: 16px;
+    min-height: 248px;
+    padding: 8px 16px 0;
+  }
+
+  /* With no file name above it, the headline starts where it does on every page. */
+  .studio-sheet:not(:has(.studio-toolbar)) .studio-answer {
+    padding-top: 24px;
+  }
+
+  .studio-sheet .answer-copy,
+  .studio-sheet .answer-head,
+  .studio-sheet .answer-head:has(> .answer-checking + .answer-copy > p),
+  .studio-sheet .answer-head[data-verdict] {
+    gap: 8px;
+  }
+
+  .studio-sheet .action-bar {
+    align-items: stretch;
+  }
+
+  .studio-sheet .action-bar > .btn {
+    flex: 1 1 0;
+    min-height: 48px;
+    padding-inline: 12px;
+  }
+
+  .studio-sheet .demos ul {
+    gap: 0 16px;
+  }
+
+  .studio-sheet .chamber > * {
+    max-width: calc(100% - 32px);
+  }
+
+  .studio-sheet .chamber > .chamber-view[data-drawn] {
+    padding: 16px;
+  }
+
+  .studio-sheet .under-plate {
+    gap: 8px;
+    min-height: 80px;
+    width: calc(100% - 32px);
+  }
+
+  .studio-sheet .dock {
+    gap: 8px;
+  }
+
+  /* The count stands over the strip, so the strip keeps its width. */
+  .studio-sheet .dock-layers {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .studio-sheet .dock-layers > .btn {
+    grid-row: 2;
+  }
+
+  .studio-sheet .dock-layers > .layer-count {
+    display: flex;
+    grid-row: 1;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    order: -1;
+  }
+
+  .studio-sheet .dock-layers + :last-child {
+    align-self: end;
+  }
+
+  .studio-sheet .bed-facts > div,
+  .studio-sheet .formats,
+  .studio-sheet .split-plates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-sheet .bed-facts > div {
+    gap: 0;
+  }
+
+  .studio-sheet .idea > :not(h2, .lead, .page-link) {
+    margin-top: 32px;
+  }
+
+  .studio-sheet .idea > :first-child {
+    margin-top: 0;
+  }
+
+  .studio-sheet .receipts > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-sheet .views {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .studio-sheet .peel {
+    grid-template-columns: minmax(96px, 5fr) minmax(0, 6fr);
+  }
+
+  .studio-sheet .peel li {
+    padding-left: 24px;
+  }
+
+  .studio-sheet .peel li::before {
+    width: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-sheet .layer-bar {
+    transition: none;
+  }
+}
+
+/* High contrast mode removes fills, so what is chosen comes back as a real outline. */
+@media (forced-colors: active) {
+  .studio-sheet .chamber-view,
+  .studio-sheet .peel > svg,
+  .studio-sheet .layer-picker {
+    forced-color-adjust: none;
+  }
+
+  .studio-sheet .rail-choice > button[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

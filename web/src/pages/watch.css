@@ -1,5 +1,6 @@
-/* Watch page. The picture leads, the answer sits beside it, then the four heads and two folds. The
-   page shell (.hub), the quiet buttons and the one pill are in developers.css. No text under 13px. */
+/* Watch and Undersides share the page shell (.hub, in hub.css) and the first rules here. Everything
+   under .watch-live is the printer view alone, built like Home: the words on the left, the print on
+   the open page, then one idea at a time. No text under 13px. */
 .hub.watch {
   gap: 48px;
   padding-block: 40px 96px;
@@ -13,26 +14,6 @@
 .hub.watch h2.label {
   font-size: var(--size-heading);
   letter-spacing: -0.01em;
-}
-
-.watch-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-}
-
-.watch-stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--aside);
-  align-items: start;
-  gap: 32px 48px;
-}
-
-.watch-screen {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
 }
 
 /* The answer. Its badge and tint are the ones Studio uses, from workspace.css. */
@@ -52,123 +33,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-/* What the printer itself has counted, under the answer. Two blocks, parted by one rule. */
-.watch-aside {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 32px;
-}
-
-.hw-stack {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
-}
-
-.hw-stack > section {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border);
-}
-
-.hw-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-}
-
-.hw-bars {
-  display: grid;
-  gap: 8px;
-}
-
-.hw-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 12px;
-  font-size: var(--size-label);
-}
-
-.hw-bar > svg {
-  grid-column: 1 / -1;
-  overflow: visible;
-}
-
-.hw-rail {
-  stroke: var(--border);
-}
-
-.hw-run {
-  stroke: var(--release);
-  stroke-width: 2;
-}
-
-.hw-mark {
-  fill: var(--release);
-}
-
-.hw-bar[data-tone='quiet'] .hw-run {
-  stroke: var(--muted);
-}
-
-.hw-bar[data-tone='quiet'] .hw-mark {
-  fill: var(--muted);
-}
-
-.hw-bar[data-tone='alert'] .hw-run {
-  stroke: var(--action);
-}
-
-.hw-bar[data-tone='alert'] .hw-mark {
-  fill: var(--action);
-}
-
-.hw-counts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.hw-counts dt {
-  color: var(--muted);
-  font-size: var(--size-micro);
-}
-
-.hw-counts dd {
-  font-size: var(--size-heading);
-  font-weight: 600;
-}
-
-.hw-facts {
-  display: grid;
-  gap: 4px;
-  font-size: var(--size-label);
-}
-
-.hw-facts > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 12px;
-}
-
-.hw-facts dt {
-  color: var(--muted);
-}
-
-.hw-facts dd {
-  font-weight: 560;
-}
-
-.hw-caption {
-  margin-top: 4px;
 }
 
 /* The monitor. It is dark in both themes, like any screen. */
@@ -238,7 +102,6 @@
 
 .monitor-head {
   display: flex;
-  justify-content: flex-end;
 }
 
 .monitor-tools {
@@ -357,148 +220,10 @@
   background: var(--ink);
 }
 
-.timeline-ends {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  max-width: none;
-}
-
 .timeline-notes {
   display: grid;
   gap: 4px;
   padding-top: 8px;
-}
-
-/* The four heads, open on the page. Two on the left of the printer, two on the right. */
-.rack {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border);
-}
-
-.rack-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  min-height: var(--tap-quiet);
-}
-
-.rack-bays {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 32px;
-}
-
-.rack-side {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.bay {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 8px;
-  padding-right: 20px;
-}
-
-.bay + .bay {
-  padding-right: 0;
-  padding-left: 20px;
-  border-left: 1px solid var(--border);
-}
-
-.bay-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 8px;
-}
-
-.bay-name > .number {
-  flex-basis: 100%;
-  font-size: var(--size-control);
-}
-
-.bay-state {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: var(--size-label);
-  font-weight: 560;
-  line-height: 1.4;
-}
-
-.bay-state > .bay-hold {
-  flex: none;
-  color: var(--hold);
-}
-
-.bay-state > .state-icon {
-  margin-top: 1px;
-}
-
-.rack-views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.bay-facts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  color: var(--muted);
-  font-size: var(--size-micro);
-}
-
-.bay-pa[data-high] {
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--warn-wash);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.bay-facts > [data-fault] {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.bay-confirm {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-height: 44px;
-  padding-block: 8px;
-  font-size: var(--size-control);
-  line-height: 1.4;
-  cursor: pointer;
-}
-
-.bay-confirm > input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--action);
-}
-
-/* The two folds */
-.watch-more {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-
-.watch-more .disclosure-body {
-  padding: 8px 16px 24px;
 }
 
 .temp-charts {
@@ -570,79 +295,584 @@
   stroke: #ab92ee;
 }
 
-.connect-grid {
+/* The printer view */
+.hub.watch.watch-live {
+  gap: 0;
+  padding-block: 0;
+  overflow-x: clip;
+}
+
+.hub.watch.watch-live h1 {
+  font-size: var(--size-display);
+  letter-spacing: -0.035em;
+}
+
+.watch-live h2:not(.card-title) {
+  max-width: 24ch;
+  font-size: var(--size-title);
+}
+
+.watch-live h3 {
+  font-weight: 640;
+}
+
+.watch-live .btn-raised {
+  padding-inline: 16px;
+}
+
+.watch-live .btn-large {
+  padding-inline: 24px;
+}
+
+.watch-live > .sentinel-bar {
+  width: min(100% - 64px, 1280px);
+  margin: 24px auto 0;
+}
+
+.watch-hero {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 11fr) minmax(0, 17fr);
+  align-items: center;
+  width: min(100%, 1680px);
+  min-height: min(820px, calc(100svh - var(--header)));
+  margin-inline: auto;
+  padding-left: max(24px, calc((100% - 1280px) / 2));
+}
+
+.watch-hero[data-alone] {
+  min-height: min(640px, calc(100svh - var(--header)));
+}
+
+.watch-words {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+  padding-block: 32px;
+}
+
+/* A camera picture has edges, so it keeps to the column, and the words start level with it. */
+.watch-hero[data-live] {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
   align-items: start;
-  gap: 24px 48px;
+  gap: 64px;
+  width: min(100% - 64px, 1280px);
+  min-height: 0;
+  padding: 0;
 }
 
-.reach {
-  min-width: 0;
+.watch-hero[data-live] > .watch-words {
+  padding-block: 80px 32px;
 }
 
-.connect-grid .copy-line code {
-  min-width: 0;
-  overflow-wrap: break-word;
+.watch-hero[data-live] > .watch-screen {
+  padding-top: 24px;
 }
 
-.hub .copy-line > .btn-raised {
-  background: var(--surface);
+.watch-hero[data-live] .monitor-frame[data-plate] {
+  height: min(520px, calc(100svh - var(--header) - 280px));
 }
 
-.hub .copy-line > .btn-raised:disabled {
-  border: 1px dashed var(--border-strong);
-  background: transparent;
+.watch-hero[data-live] > .watch-views {
+  right: 0;
 }
 
-.pin {
-  max-width: 400px;
+.watch-hero[data-live] .watch-bar {
+  width: 100%;
+  margin-top: 16px;
 }
 
-.surfaces {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 32px;
+.watch-live .monitor {
+  gap: 16px;
 }
 
-.surface {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+.watch-live .monitor-head {
+  min-height: 40px;
 }
 
-.surface > figcaption {
+.watch-live .monitor-frame {
+  border-radius: var(--r-frame);
+}
+
+/* Words where a picture would be. A black screen would look broken. */
+.watch-live .monitor-frame:has(> .monitor-words) {
+  background: var(--track);
+  color: var(--muted);
+}
+
+.watch-live .monitor > .watch-fold {
+  margin: 0;
+}
+
+.watch-live button.page-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* In the corner over the empty side of the plate, where Undersides has it too. */
+.watch-views {
+  position: absolute;
+  top: 24px;
+  right: max(32px, calc((100% - 1280px) / 2));
+}
+
+.watch-actions {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.watch-actions .btn {
+  min-height: 56px;
+}
+
+.watch-live .btn-primary.btn-large {
+  padding-inline: 32px;
+  font-weight: 640;
+}
+
+.watch-trouble {
+  display: grid;
   gap: 8px;
 }
 
-.corner {
-  cursor: grab;
-  touch-action: none;
+/* An answer is type and color here, with no box around it. */
+.watch-live .answer-head[data-verdict] {
+  padding: 0;
+  background: none;
 }
 
-.corner:active {
+.watch-live .load-answer .answer-badge {
+  --verdict-text: var(--ink);
+  padding: 0;
+  background: none;
+  color: var(--verdict-text);
+  font-size: var(--size-body);
+  font-weight: 640;
+}
+
+.watch-live [data-verdict='pass'] .answer-badge,
+.watch-live [data-verdict='notes'] .answer-badge {
+  --verdict-text: var(--safe-text);
+}
+
+.watch-live [data-verdict='fail'] .answer-badge {
+  --verdict-text: var(--fault-text);
+}
+
+.watch-live .answer-copy > .answer-note {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* The print */
+.watch-screen {
+  min-width: 0;
+  padding-top: 16px;
+}
+
+.watch-live .monitor-frame[data-plate] {
+  display: block;
+  height: min(640px, calc(100svh - var(--header) - 192px));
+  aspect-ratio: auto;
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+}
+
+.monitor-frame[data-plate] > canvas,
+.print-tag {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.monitor-frame[data-plate] > canvas {
+  cursor: grab;
+  /* A finger still scrolls the page. Sideways, it turns the plate. */
+  touch-action: pan-y;
+}
+
+.monitor-frame[data-plate] > canvas:active {
   cursor: grabbing;
 }
 
-.corner:focus-visible {
+.print-tag {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.print-tag path {
+  stroke-width: 3;
+}
+
+.print-tag text {
+  fill: var(--ink);
+  font-size: var(--size-title);
+  font-stretch: 112%;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  text-anchor: middle;
+}
+
+.print-tag .print-tag-note {
+  font-size: var(--size-body);
+  font-stretch: 100%;
+  font-weight: 560;
+  letter-spacing: 0;
+}
+
+.watch-bar {
+  width: min(100% - 128px, 640px);
+  margin: 0 auto;
+  padding-bottom: 32px;
+}
+
+/* One idea a section, with more room between ideas than inside them. */
+.watch-idea {
+  padding-block: 0 160px;
+  scroll-margin-top: calc(var(--header) + 40px);
+}
+
+.watch-hero + .watch-idea {
+  padding-top: 128px;
+}
+
+.rack-bays {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 48px;
+  margin-top: 56px;
+}
+
+.bay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+}
+
+.bay > h3 {
+  margin-top: 16px;
+}
+
+.bay > h3 > span {
+  margin-left: 8px;
+  color: var(--muted);
+  font-weight: 520;
+}
+
+.bay-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.bay-state > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.bay[data-tone='hold'] .bay-state,
+.bay-fault {
+  color: var(--ink);
+  font-weight: 640;
+}
+
+.bay-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding-block: 8px;
+  cursor: pointer;
+}
+
+.bay-confirm > input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+.rack-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 56px;
+}
+
+.watch-live .rack-bar .seg > button {
+  min-height: 40px;
+  padding-inline: 16px;
+}
+
+.rack-bar > p {
+  color: var(--muted);
+}
+
+.rack-bar strong {
+  color: var(--ink);
+}
+
+.took {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 80px;
+  margin-top: 56px;
+}
+
+.took > li {
+  display: grid;
+  gap: 16px;
+}
+
+.took-track {
+  fill: var(--surface-hover);
+}
+
+.took-guess {
+  fill: var(--bar);
+}
+
+.took-real {
+  fill: var(--ink);
+}
+
+.shift {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: 80px;
+  align-items: center;
+}
+
+.shift img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-frame);
+  background: var(--surface-subtle);
+  object-fit: cover;
+  /* The shifted parts are at the top. Under them the photo is mostly bare plate. */
+  object-position: 50% 24%;
+}
+
+.shift > div {
+  display: grid;
+  gap: 24px;
+}
+
+.shift p {
+  color: var(--muted);
+  font-size: var(--size-heading);
+  line-height: 1.5;
+}
+
+.shift-number {
+  color: var(--fault-text);
+}
+
+.connect > .lead {
+  max-width: 56ch;
+  margin-top: 16px;
+}
+
+.connect h2:focus-visible {
   outline: none;
 }
 
-.proof {
+.connect ol {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 56px 80px;
+  margin-top: 56px;
+}
+
+.connect li {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border);
+  align-content: start;
+  justify-items: start;
+  gap: 16px;
+}
+
+.connect li:first-child {
+  grid-row: span 2;
+}
+
+.connect .field,
+.connect .copy-line {
+  width: 100%;
+}
+
+.connect li > p {
+  color: var(--muted);
+}
+
+.watch-live .copy-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.watch-live .copy-line code {
+  padding-block: 8px;
+  overflow-wrap: break-word;
+}
+
+.watch-live .copy-line > .btn-raised {
+  background: var(--surface);
+}
+
+.watch-live .copy-line > .btn-raised:disabled {
+  background: transparent;
+}
+
+.watch-fold {
+  margin-top: 24px;
+}
+
+.finer > .watch-fold {
+  margin-top: 8px;
+}
+
+.finer > h2 {
+  margin-bottom: 24px;
+}
+
+.watch-fold > summary {
+  width: fit-content;
+  list-style: none;
+}
+
+.watch-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.watch-fold[open] > summary {
+  margin-bottom: 32px;
+}
+
+.watch-fold[open]:not(:last-child) {
+  margin-bottom: 48px;
+}
+
+.temp-stack {
+  gap: 32px;
+}
+
+.hw-facts {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+}
+
+.hw-facts > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+.hw-facts dt {
+  color: var(--muted);
+}
+
+.shift-alert {
+  font-size: var(--size-heading);
+}
+
+.watch-notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 48px;
+}
+
+.watch-notes dt {
+  font-weight: 640;
+}
+
+.watch-notes dd {
+  max-width: 58ch;
+  color: var(--muted);
+}
+
+.pin {
+  width: min(100%, 400px);
 }
 
 @media (max-width: 1023px) {
-  .watch-stage,
-  .connect-grid {
+  .watch-hero {
     grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding-left: 0;
+  }
+
+  .watch-words {
+    gap: 16px;
+    padding: 24px 24px 0;
+  }
+
+  .watch-hero[data-live] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .watch-hero[data-live] > .watch-words {
+    padding: 24px 0 0;
+  }
+
+  .watch-hero > .watch-screen,
+  .watch-hero[data-live] > .watch-screen {
+    padding-top: 0;
+  }
+
+  /* The heads to confirm stand between the answer and the camera here. */
+  .watch-hero[data-live] > .watch-idea {
+    width: 100%;
+    padding-block: 32px;
+  }
+
+  .watch-live .watch-hero .monitor-frame[data-plate] {
+    height: min(88vw, 560px);
+  }
+
+  .watch-live .monitor-head:empty {
+    display: none;
+  }
+
+  .watch-views {
+    position: static;
+    justify-self: center;
+    padding-bottom: 24px;
+  }
+
+  .watch-idea {
+    padding-bottom: 112px;
+  }
+
+  .watch-hero + .watch-idea {
+    padding-top: 64px;
+  }
+
+  .shift,
+  .connect ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .rack-bays,
+  .took,
+  .connect ol {
+    margin-top: 40px;
   }
 
   .temp-charts {
@@ -656,16 +886,6 @@
     padding-block: 24px 72px;
   }
 
-  .rack-bays,
-  .surfaces {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* The words get the whole width, under their badge. */
-  .hub .notice[data-verdict] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .monitor-job {
     flex-basis: 100%;
     margin-left: 0;
@@ -674,19 +894,70 @@
   .load-actions > .btn {
     flex: 1 1 100%;
   }
+
+  .watch-words {
+    padding-inline: 16px;
+  }
+
+  .watch-hero[data-live],
+  .watch-live > .sentinel-bar {
+    width: calc(100% - 32px);
+  }
+
+  /* Side by side, so the print starts on the first screen. */
+  .watch-actions {
+    width: 100%;
+  }
+
+  .watch-actions .btn {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+
+  .watch-bar {
+    width: calc(100% - 32px);
+  }
+
+  .rack-bays {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 16px;
+  }
+
+  .rack-bar {
+    margin-top: 40px;
+  }
+
+  .watch-live .rack-bar .seg > button {
+    min-height: 44px;
+  }
+
+  .took {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 56px;
+  }
+
+  .watch-notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .watch-live .copy-line {
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 16px;
+  }
 }
 
 @media (max-width: 479px) {
   .temp-charts {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .connect-grid .copy-line > .btn {
-    width: 100%;
-  }
 }
 
 @media (forced-colors: active) {
+  .monitor-frame {
+    border: 1px solid CanvasText;
+  }
+
 
   .timeline-line > input[type='range']::-webkit-slider-thumb {
     background: Highlight;
@@ -696,14 +967,5 @@
   .timeline-line > input::-moz-range-thumb {
     background: Highlight;
     forced-color-adjust: none;
-  }
-}
-
-/* On paper Peel Lab is only its result: the answer, both surfaces, the numbers and the hash. */
-@media print {
-
-  .watch-page .proof {
-    padding: 0;
-    border: 0;
   }
 }

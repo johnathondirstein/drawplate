@@ -297,6 +297,8 @@ export function useCheck(
     saved: !!current && saved,
     setSaved,
     nozzleMm: current?.used.nozzleMm,
+    /** The exact settings of this check, for reading a copy of the same print. */
+    used: current?.used,
     /** You set the nozzle and filaments by hand. */
     custom: !!own,
     /** What the settings chosen by hand changed, to be read next to the verdict. */

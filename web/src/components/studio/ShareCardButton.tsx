@@ -190,7 +190,7 @@ async function draw(card: Card, photo?: ImageBitmap): Promise<Blob> {
   underside(c, mesh, art(before), SCAR_BED);
   caption(
     scarMap.modelAreaCm2 > 0
-      ? 'From below. Red is over bed, amber over model.'
+      ? 'From below. Red is over bed, pale red over model.'
       : 'Seen from below. Red needs support.',
     before,
   );

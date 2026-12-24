@@ -8,7 +8,6 @@ import {
   type SlicedHeadRequirement,
 } from '../lib/headSolver';
 import { Segments, StateIcon, Swatch } from './Inspector';
-import { PhoneFold } from './PhoneFold';
 
 /** The captured printer's four heads, in the engine's words. */
 const LOADOUT: LiveHeadState[] = CAPTURED_BAYS.map((bay): LiveHeadState => {
@@ -71,44 +70,36 @@ export function HeadSolverCard() {
   const solved = engine?.job === job ? engine.answer : solveHeads(job, LOADOUT);
 
   return (
-    <section className="sheet solver" aria-labelledby="solver-title">
-      <div className="dev-title">
-        <h2 id="solver-title">4-Head Arrangement Solver (4! = 24)</h2>
-        <p className="muted">
-          Every way to put a file's tools on four heads, checked against the spools a real U1
-          reported.
-        </p>
+    <div className="solver">
+      <p className="muted">
+        Every way to put a file's tools on four heads, checked against the spools a real U1 reported.
+      </p>
+      <div>
+        <Segments label="Sample job" items={PRESETS} value={preset} set={pick} />
       </div>
-      <PhoneFold label="Show the four heads" section="solver">
-        <div>
-          <Segments label="Sample job" items={PRESETS} value={preset} set={pick} />
-        </div>
-        <ul className="solver-heads">
-          {CAPTURED_BAYS.map((bay, i) => {
-            const wanted = job.find((t) => t.toolIndex === i);
-            return (
-              <li key={bay.head}>
-                <span className="solver-want">
-                  <Swatch color={bay.colorHex ?? 'none'} />
-                  Head {bay.head}
-                </span>
-                <span>Loaded: {bay.material}</span>
-                <span className="muted">
-                  {wanted ? `T${i} wants ${wanted.material}` : `T${i} is not used`}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="solver-answer" role="status">
-          <StateIcon tone={solved.feasibleCount ? 'pass' : 'warn'} />
-          <span>
-            {solved.feasibleCount} of {solved.totalPermutations} arrangements work.{' '}
-            {/* With none, the summary opens with the same count. Only its reason is new. */}
-            {solved.summary.replace(/^None of the \d+ arrangements works\.\s*/, '')}
-          </span>
-        </p>
-      </PhoneFold>
-    </section>
+      <ul className="solver-heads">
+        {CAPTURED_BAYS.map((bay, i) => {
+          const wanted = job.find((t) => t.toolIndex === i);
+          return (
+            <li key={bay.head}>
+              <span className="solver-want">
+                <Swatch color={bay.colorHex ?? 'none'} />
+                Head {bay.head}
+              </span>
+              <span>Loaded: {bay.material}</span>
+              <span className="muted">{wanted ? `T${i} wants ${wanted.material}` : `T${i} is not used`}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="solver-answer" role="status">
+        <StateIcon tone={solved.feasibleCount ? 'pass' : 'warn'} />
+        <span>
+          {solved.feasibleCount} of {solved.totalPermutations} arrangements work.{' '}
+          {/* With none, the summary opens with the same count. Only its reason is new. */}
+          {solved.summary.replace(/^None of the \d+ arrangements works\.\s*/, '')}
+        </span>
+      </p>
+    </div>
   );
 }

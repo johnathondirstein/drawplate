@@ -2,7 +2,7 @@ import { useMemo, type PointerEvent } from 'react';
 import type { GcodePreviewPayload } from '../../lib/drawplate';
 import { hasFlowLimit, layerFlow } from '../../lib/severity';
 
-const SIZE = 56,
+const SIZE = 48,
   TOP = 2;
 
 /**
@@ -82,6 +82,7 @@ export function LayerStrip({
         return (
           <rect
             key={i}
+            className="layer-bar"
             x={width * (i + 0.14) + '%'}
             y={SIZE - height}
             width={width * 0.72 + '%'}

@@ -76,7 +76,7 @@ test('on Watch a file that cannot be printed yet leads to Studio, and a good one
 
 test('Watch calls its built-in print a demo, the word the server uses', () => {
   const words = [];
-  for (const file of ['src/pages/Tools.tsx', ...['Monitor', 'BayRack', 'ProofCard', 'PeelLab', 'Timeline', 'HardwareTelemetryStack'].map((n) => `src/components/watch/${n}.tsx`), 'src/components/link/LinkBadge.tsx']) {
+  for (const file of ['src/pages/Tools.tsx', ...['Monitor', 'BayRack', 'ProofCard', 'PeelLab', 'Timeline', 'HardwareTelemetryStack', 'PrintPlate', 'RealPrints', 'HowMeasured'].map((n) => `src/components/watch/${n}.tsx`), 'src/components/link/LinkBadge.tsx']) {
     const code = source(file).replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
     for (const [, quoted, plain] of code.matchAll(/['"`]([^'"`\n]*\bexample\b[^'"`\n]*)['"`]|>([^<>{}()=?]*\bexample\b[^<>{}()=?]*)</gi)) {
       const said = (quoted ?? plain).trim();
@@ -187,22 +187,34 @@ test('the front page has one headline, one main button and one idea to a section
 });
 
 test('the live run on Developers gives the fixed copy the same notes as Studio, counted from the report', async () => {
-  const { FixedCopy } = await server.ssrLoadModule('/src/components/FlightConsole.tsx');
+  const { FixedCopy, FixedNotes } = await server.ssrLoadModule('/src/components/FlightConsole.tsx');
   const patch = JSON.parse(engine.suggest_safe_gcode_patch_json(new TextEncoder().encode(sample('tpu-spike')), '{}'));
   const notes = lib.reviewNotes(patch.afterReport);
   assert.equal(notes.length, 1);
-  const say = (list) => render(createElement(FixedCopy, { after: 3.99, cap: 4.2, notes: list })).replaceAll('<!-- -->', '');
-  assert.match(say(notes), />PASS, 1 note</);
-  // Its own class, because a phone hides the small lines of this card and must still show the note.
-  assert.ok(say(notes).includes(`<p class="strip-note muted">${notes[0]}</p>`));
-  assert.doesNotMatch(source('src/pages/developers.css'), /strip-note[^{]*\{[^}]*display: none/);
+  // The count stands under the plate, and each note in full stands under the run.
+  const say = (list) =>
+    (render(createElement(FixedCopy, { lines: 3, notes: list })) + render(createElement(FixedNotes, { notes: list }))).replaceAll('<!-- -->', '');
+  assert.match(say(notes), />3 lines changed\. Passes, 1 note</);
+  // Its own class, because a phone hides some small lines and must still show the note.
+  assert.ok(say(notes).includes(`<p class="dev-note"><strong>Note on the fixed copy.</strong> ${notes[0]}</p>`));
+  assert.doesNotMatch(source('src/pages/developers.css'), /dev-(?:note|fine)(?![\w-])[^{}]*\{[^}]*display: none/);
   assert.match(say(notes), /Check its walls in Orca’s preview/);
-  assert.match(say(['One.', 'Two.']), />PASS, 2 notes</);
-  assert.match(say([]), />PASS<[^]*>Same rules, new receipt\.<\/p>$/);
+  assert.match(say(['One.', 'Two.']), />3 lines changed\. Passes, 2 notes</);
+  assert.equal(say(['One.', 'Two.']).match(/class="dev-note"/g).length, 2);
+  assert.match(say([]), />3 lines changed\. Passes<\/p>$/);
   // The run hands over the notes of its own fixed copy, and the page prints no pass of its own beside it.
   const page = source('src/components/FlightConsole.tsx');
   assert.match(page, /notes: reviewNotes\(patch\.afterReport\)/);
-  assert.match(page, /<FixedCopy after=\{r\.after\} cap=\{r\.cap\} notes=\{r\.notes\} \/>/);
+  assert.match(page, /<FixedCopy notes=\{r\.notes\} lines=\{r\.lines\} \/>/);
+  // The reading on the plate, the limit beside it and the moves under it all come from that same run.
+  assert.match(page, /value: fixed \? r\.after : r\.peak,/);
+  assert.match(page, /note: `\$\{fixed \? 'under' : 'over'\} the \$\{r\.cap\.toFixed\(2\)\} limit`,/);
+  assert.match(page, /data: fixed \? r\.moves\.fixed : r\.moves\.original,/);
+  // On its way down the number is called over until it is under, and not a moment longer.
+  assert.match(page, /limit: r\.cap,/);
+  assert.match(source('src/components/ToolpathViewport.tsx'), /there \|\|= value <= spot\.limit === spot\.value <= spot\.limit;/);
+  assert.match(page, /previewGcode\(new TextEncoder\(\)\.encode\(patch\.patchedGcode\)\)/);
+  assert.match(page, /<FixedNotes notes=\{r\.notes\} \/>/);
 });
 
 test('a small print is shown on the whole plate, not on a cropped one', () => {
@@ -213,31 +225,64 @@ test('a small print is shown on the whole plate, not on a cropped one', () => {
 });
 
 test('on a phone Developers folds its detail, keeps the limits in sight, and a link into a fold opens it', async () => {
-  const load = async (phone, hash = '') => {
-    globalThis.window = { matchMedia: () => ({ matches: phone }), location: { hash } };
+  const load = async (phone) => {
+    globalThis.window = { matchMedia: () => ({ matches: phone }) };
     try {
       const { PhoneFold } = await server.ssrLoadModule('/src/components/PhoneFold.tsx');
-      return render(createElement(PhoneFold, { label: 'Show the G-code editor', section: 'lab' }, createElement('p', null, 'inside')));
+      return render(createElement(PhoneFold, { label: 'Show the code', section: 'ways' }, createElement('p', null, 'inside')));
     } finally {
       delete globalThis.window;
     }
   };
   assert.equal(await load(false), '<p>inside</p>', 'a wide page shows it at once');
-  assert.doesNotMatch(await load(true), /inside/);
-  assert.match(await load(true, '#lab'), /aria-expanded="true"[\s\S]*inside/);
-  assert.doesNotMatch(await load(true, '#rules'), /inside/);
+  // Closed, and marked so that openSection opens it for its own address (checked below).
+  assert.match(await load(true), /^<details class="dev-fold" data-with="ways"><summary>Show the code<\/summary>[\s\S]*inside/);
 
-  const page = source('src/pages/DevelopersPage.tsx');
-  assert.doesNotMatch(page, /PhoneFold/, 'the known limits and the read-only contract are never folded');
-  const parts = source('src/components/FlightConsole.tsx');
-  assert.match(parts, /id="lab">/, 'the section a link names is there whether or not its detail is');
-  const folded = ['FlightConsole', 'EngineRules', 'HeadSolverCard'].flatMap((name) =>
-    [...source('src/components/' + name + '.tsx').matchAll(/<PhoneFold[^>]* section="([^"]+)"/g)].map((m) => m[1]),
-  );
-  for (const section of ['receipts', 'lab', 'tpu-limits', 'solver'])
-    assert.ok(folded.includes(section), section + ' folds on a phone');
-  // The front page's failures link to #rules, so what a rule looks for and its limits both open there.
-  assert.equal(folded.filter((section) => section === 'rules').length, 2, 'both halves of the rules open from #rules');
+  // The whole page as a phone first draws it.
+  const before = globalThis.location;
+  globalThis.location = { hostname: 'drawplate.test', hash: '', search: '', pathname: '/developers' };
+  globalThis.window = { matchMedia: () => ({ matches: true }), location: globalThis.location };
+  let html;
+  try {
+    const { default: Page } = await server.ssrLoadModule('/src/pages/DevelopersPage.tsx');
+    html = render(createElement(Page, { nav: { go: () => {}, theme: 'light', setTheme: () => {} }, route: { path: '/developers' } }));
+  } finally {
+    delete globalThis.window;
+    if (before) globalThis.location = before;
+    else delete globalThis.location;
+  }
+  // Every address that Home, the guides and old bookmarks use is there before anything is opened.
+  for (const id of ['try', 'lab', 'ways', 'cli', 'orca-hook', 'rules', 'tpu-limits', 'solver', 'roadmap', 'accuracy', 'limits', 'receipts', 'prints'])
+    assert.equal(html.split(`id="${id}"`).length, 2, '#' + id + ' is on the page once');
+  // The editor works on a phone without opening anything.
+  assert.match(html, /aria-label="G-code to check"/);
+  // The known limits and the read-only promise are never folded away.
+  for (const id of ['limits', 'printer']) {
+    const before = html.slice(0, html.indexOf(`id="${id}"`));
+    assert.equal(before.split('<details').length, before.split('</details>').length, '#' + id + ' stands in no fold');
+    const own = html.slice(html.indexOf(`id="${id}"`)).split(/<\/dl>|<\/ul>/)[0];
+    assert.doesNotMatch(own, /<details|aria-expanded/);
+  }
+  for (const id of ['solver', 'receipts', 'prints', 'measured'])
+    assert.match(html, new RegExp(`<details(?![^>]*\\sopen=)[^>]* id="${id}"`), id + ' starts closed');
+  // Home's "How it was measured" goes to #accuracy, so the method under the score opens for it.
+  assert.match(html, /<details class="dev-how" id="measured" data-with="accuracy">/);
+  // The front page's failures link to #rules: every rule, the limits and the saved Orca slice open from there.
+  assert.equal(html.match(/data-with="rules"/g).length, 3);
+
+  const { openSection } = await server.ssrLoadModule('/src/components/DevFold.tsx');
+  const node = (tagName, parentElement = null) => ({ tagName, parentElement, open: false });
+  const around = node('DETAILS'), target = node('DIV', around), beside = node('DETAILS');
+  const doc = {
+    getElementById: (id) => (id === 'rules' ? target : null),
+    querySelectorAll: (query) => (query === 'details[data-with="rules"]' ? [beside] : []),
+  };
+  assert.equal(openSection('rules', doc), target);
+  assert.ok(around.open && beside.open);
+  assert.equal(openSection('nothing', doc), null);
+  assert.equal(openSection('"]', doc), null);
+  assert.match(source('src/pages/DevelopersPage.tsx'), /openSection\(window\.location\.hash\.slice\(1\)\)/);
+
   const css = source('src/pages/developers.css');
   const phone = css.slice(css.indexOf('@media (max-width: 767px)'));
   assert.match(phone, /\.code-window pre code \{\s*white-space: pre-wrap;/, 'a command is never cut at the edge');
@@ -255,7 +300,8 @@ test('on a flow failure the Orca path and the margin are each said once', async 
   const check = checked(sample('tpu-spike'));
   const readout = render(createElement(FlowReadout, { check }));
   const page = readout + render(createElement(OrcaFixSheet, { check }));
-  assert.match(readout, /3\.99 mm³\/s/, 'the number to set stays beside the answer');
+  assert.match(readout, /class="hero-number">3\.99 <span>mm³\/s</, 'the number to set is the largest thing beside its steps');
+  assert.match(readout, /Max volumetric speed for TPU on Head\u00a04/, 'and it is named');
   assert.match(readout, /peak melt flow on Head\u00a04/, 'a head number stays on the line with its word');
   for (const words of [/Volumetric speed limitation/g, /5% under the 4\.20 cap/g])
     assert.equal(page.match(words)?.length, 1, String(words));

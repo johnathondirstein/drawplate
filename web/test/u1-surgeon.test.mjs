@@ -31,6 +31,8 @@ before(async () => {
   ui = {
     ...(await server.ssrLoadModule('/src/components/studio/SurgeonPreviewCard.tsx')),
     ...(await server.ssrLoadModule('/src/components/studio/TowerMove.tsx')),
+    ...(await server.ssrLoadModule('/src/components/studio/useTowerMove.ts')),
+    ...(await server.ssrLoadModule('/src/pages/WorkbenchPage.tsx')),
     ...(await server.ssrLoadModule('/src/lib/drawplate.ts')),
   };
 });
@@ -121,17 +123,37 @@ test('the move is offered for the two tower notes on a print that passed, and "T
   assert.match(source('src/lib/drawplate.ts'), /const REPAIRABLE = \['VOLUMETRIC_OVERFLOW', 'COLD_EXTRUSION'\];/);
 });
 
-test('the offer is one quiet button, and only on a print of your own with the settings in the file', () => {
-  const report = reportOf(behind());
+test('the offer is the one main button of the answer, and only on a print with the settings in the file', () => {
+  const read = engine.extract_gcode_preview_bytes(behind(), '{}');
+  const meta = JSON.parse(read.metadataJson());
+  const segments = new Float32Array(read.takeSegments());
+  const { report } = meta;
   const copy = { stem: 'part-fixed', ending: '.gcode' };
   const check = (extra = {}, of = report) => ({
-    original: { meta: { report: of, markers: [] }, receipt: { receiptId: 'r' } }, source: { origin: 'user', file: new Blob([]) }, custom: false, ...extra,
+    ticket: {}, original: { meta: { ...meta, report: of }, segments, receipt: { receiptId: 'r' } }, source: { origin: 'user', file: new Blob([]) }, custom: false, ...extra,
   });
-  const html = render(createElement(ui.TowerMove, { check: check(), copy }));
-  assert.match(html, /class="btn btn-raised">Move prime tower</);
-  assert.doesNotMatch(html, /btn-primary/, 'the main button above stays the only one');
-  for (const hidden of [check({ custom: true }), check({ source: { origin: 'example' } }), check({}, { ...report, advisoryCountsByCode: {} }), check({ original: undefined })])
-    assert.equal(render(createElement(ui.TowerMove, { check: hidden, copy })), '');
+  /** The answer and the proof under it, as the page draws them from the one hook they share. */
+  const Shown = ({ check }) => {
+    const tower = ui.useTowerMove(check);
+    return createElement('div', { 'data-offered': tower.offered },
+      tower.offered && createElement(ui.TowerBanner, { tower, copy, pastEdge: false, alone: true, subject: 'Plate 1', example: false, open() {}, spools: { label: 'Check loaded spools', act() {} } }),
+      createElement(ui.TowerMove, { check, copy, tower }));
+  };
+  const show = (of) => render(createElement(Shown, { check: of }));
+  const html = show(check());
+  assert.match(html, /class="btn btn-large btn-primary">Move prime tower</);
+  assert.equal(html.match(/Move prime tower/g).length, 1, 'it is offered once');
+  // A tower that can tear loose never stands under a green "Passed". That the file check passed is still said.
+  assert.match(html, /Read this first<[\s\S]*The prime tower can tear loose[\s\S]*The file check itself passed\./);
+  assert.doesNotMatch(html, /Passed, read the note|data-verdict="(?:notes|pass)"/);
+  assert.equal(html.match(/btn-primary/g).length, 1, 'and the main button stays the only one');
+  assert.doesNotMatch(html, /Save moved copy|What moving the tower changed/, 'nothing is claimed before the press');
+  for (const hidden of [check({ custom: true }), check({ source: { origin: 'example' } }), check({}, { ...report, advisoryCountsByCode: {} }), check({}, { ...report, verdict: 'FAIL' }), check({ original: undefined })])
+    assert.equal(show(hidden), '<div data-offered="false"></div>');
+  // The page asks the same question before it draws that answer, and has no other way to the button.
+  const page = source('src/pages/WorkbenchPage.tsx');
+  assert.match(page, /if \(passed && tower\?\.offered\)\s*return \(\s*<TowerBanner/);
+  assert.equal(page.match(/<TowerBanner\b/g).length, 1);
 });
 
 test('the surgeon and its card are fetched on the press, and no page asks for them sooner', () => {
@@ -142,7 +164,7 @@ test('the surgeon and its card are fetched on the press, and no page asks for th
   const early = files.filter((f) => !own.includes(f.split(/[\\/]/).at(-1)) && source('src/' + f).match(heavy));
   assert.deepEqual(early, []);
   assert.deepEqual(files.filter((f) => /from '[^']*\/TowerMove'/.test(source('src/' + f))).map((f) => f.split(/[\\/]/).at(-1)), ['PrintDetails.tsx']);
-  assert.match(source('src/components/studio/TowerMove.tsx'), /import\('\.\.\/\.\.\/lib\/towerSurgeon'\)/);
+  assert.match(source('src/components/studio/useTowerMove.ts'), /import\('\.\.\/\.\.\/lib\/towerSurgeon'\)/);
   for (const f of files) assert.doesNotMatch(source('src/' + f), /u1Kinematics/, f + ' has no print time estimate of its own');
 });
 
@@ -408,7 +430,7 @@ test('every card is in plain words, holds the honest note, and never sets its ow
   assert.match(words(card(failed)), /4 of 5 checks passed/);
   assert.match(words(card(partly)), /Partly repaired/);
   assert.equal(model.HONESTY_NOTE,
-    "Software-proven geometry move — not yet physically print-tested. Check the moved prime tower in Snapmaker Orca's preview before printing.");
+    "Software-proven geometry move, not yet physically print-tested. Check the moved prime tower in Snapmaker Orca's preview before printing.");
 });
 
 test('every reason the surgeon can give has words of its own, or the careful ones', () => {

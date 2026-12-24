@@ -463,7 +463,7 @@ test('a chosen head is marked by its fill, never by a bar on one side', () => {
 });
 
 test('a file name is never cut, and nothing is written over the layer bars', () => {
-  const rule = /\.switcher-name \{([^}]*)\}/.exec(source('src/workspace.css'))[1];
+  const rule = /\.switcher-name \{([^}]*)\}/.exec(source('src/pages/studio.css'))[1];
   assert.doesNotMatch(rule, /ellipsis|nowrap|hidden/);
   const { data } = checked(sample('clean-four-head'));
   const strip = render(createElement(ui.LayerStrip, {

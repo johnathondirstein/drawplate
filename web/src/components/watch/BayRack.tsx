@@ -14,66 +14,55 @@ const FEED_WORDS: Record<BayFeedState, string> = {
   unknown: 'Not reported',
 };
 
-/** How far along the feed path the filament is. */
-const REACH: Record<BayFeedState, string | undefined> = {
-  loaded: '100%',
-  moving: '72%',
-  preloaded: '44%',
-  empty: undefined,
-  error: undefined,
-  unknown: undefined,
+/** How far down to the nozzle the filament is, as a share of the way. */
+const REACH: Record<BayFeedState, number> = {
+  loaded: 1,
+  moving: 0.72,
+  preloaded: 0.44,
+  empty: 0,
+  error: 0,
+  unknown: 0,
 };
 
 /** Under this, pressure advance is ordinary. A soft filament sits well above it. */
 const HIGH_PA_S = 0.1;
 
-/** What the printer knows about this head: the spool tag, its pressure advance and its dock. */
-function BayFacts({ bay }: { bay: BayStatus }) {
-  const { rfid, pressureAdvance: pa, dock } = bay;
-  const tag =
-    rfid?.present && !(rfid.ghostRfid && !bay.material) && rfid.hotendMinC != null && rfid.hotendMaxC != null
-      ? `${rfid.hotendMinC} to ${rfid.hotendMaxC} °C`
-      : null;
-  const docked =
-    dock?.healthy === false
-      ? 'Dock sensors disagree'
-      : dock?.healthy && dock.state === 'ACTIVATE'
-        ? 'Active'
-        : dock?.healthy && dock.state === 'PARKED'
-          ? 'Docked'
-          : null;
-  if (!tag && pa == null && !docked) return null;
-  return (
-    <ul className="bay-facts number">
-      {tag && <li>Tag {tag}</li>}
-      {pa != null && (
-        <li className="bay-pa" data-high={pa >= HIGH_PA_S || undefined}>
-          PA {Number(pa.toFixed(3))} s
-        </li>
-      )}
-      {docked && <li data-fault={dock?.healthy === false || undefined}>{docked}</li>}
-    </ul>
-  );
+/** What the printer knows about this head: its nozzle, the spool tag, its pressure advance and its dock. */
+function factsOf({ rfid, material, nozzleMm, pressureAdvance: pa, dock }: BayStatus): string[] {
+  const facts: string[] = [];
+  if (nozzleMm != null) facts.push(`${nozzleMm} mm nozzle`);
+  if (rfid?.present && !(rfid.ghostRfid && !material) && rfid.hotendMinC != null && rfid.hotendMaxC != null)
+    facts.push(`Spool tag says ${rfid.hotendMinC} to ${rfid.hotendMaxC} °C`);
+  if (pa != null)
+    facts.push(`Pressure advance ${Number(pa.toFixed(3))} s${pa >= HIGH_PA_S ? ', high, as for soft filament' : ''}`);
+  if (dock?.healthy && dock.state === 'ACTIVATE') facts.push('Active');
+  if (dock?.healthy && dock.state === 'PARKED') facts.push('Docked');
+  return facts;
 }
 
-/** The way from the spool to the nozzle. A gap before the nozzle is the whole story. */
+const TOP = 48,
+  TIP = 152;
+
+/** A spool, and its filament on the way down to the nozzle. A gap before the nozzle is the whole story. */
 function FeedPath({ bay }: { bay?: BayStatus }) {
   const reach = REACH[displayedFeed(bay)];
   const color = safeHex(bay?.colorHex ?? undefined, 'var(--track)');
+  const end = TOP + (TIP - TOP) * reach;
   return (
-    <svg className="feed" width="100%" height="28" aria-hidden="true">
-      <line x1="12" x2="100%" y1="14" y2="14" stroke="var(--line-strong)" strokeDasharray="2 4" />
-      {reach && (
+    <svg className="feed" width="112" height="192" viewBox="0 0 112 192" aria-hidden="true">
+      <circle cx="44" cy={TOP} r="42" fill={color} stroke="var(--border-strong)" strokeWidth="1.5" />
+      <circle cx="44" cy={TOP} r="14" fill="var(--paper)" stroke="var(--border-strong)" strokeWidth="1.5" />
+      {reach < 1 && (
+        <line x1="84" x2="84" y1={end + 6} y2={TIP} stroke="var(--border-strong)" strokeWidth="2" strokeDasharray="2 6" />
+      )}
+      {reach > 0 && (
         <>
-          <line x1="12" x2={reach} y1="14" y2="14" stroke="var(--line-strong)" strokeWidth="6" />
-          <line x1="12" x2={reach} y1="14" y2="14" stroke={color} strokeWidth="4" />
+          <line x1="84" x2="84" y1={TOP} y2={end} stroke="var(--border-strong)" strokeWidth="9" />
+          <line x1="84" x2="84" y1={TOP} y2={end} stroke={color} strokeWidth="6" />
         </>
       )}
-      <circle cx="12" cy="14" r="10" fill={color} stroke="var(--line-strong)" />
-      <circle cx="12" cy="14" r="3" fill="var(--paper)" stroke="var(--line-strong)" />
-      <svg x="100%" y="4" overflow="visible">
-        <path d="M-16 0H0V10L-5 20H-11L-16 10Z" fill="var(--ink)" />
-      </svg>
+      <path d="M70 152H98V170L88 186H80L70 170Z" fill="var(--ink)" />
+      {reach === 1 && <circle cx="84" cy="188" r="4" fill={color} stroke="var(--border-strong)" />}
     </svg>
   );
 }
@@ -96,24 +85,21 @@ function Bay({
   return (
     <li className="bay" data-tone={verdict?.tone}>
       <FeedPath bay={bay} />
-      <p className="bay-name">
-        <strong>Head {head}</strong>
+      <h3>
+        Head {head}
         {!stale && <span>{named ?? 'Filament not named'}</span>}
-        {bay?.nozzleMm != null && <span className="muted number">{bay.nozzleMm} mm nozzle</span>}
-      </p>
-      <p className={'bay-state' + (verdict?.tone === 'skip' ? ' muted' : '')}>
+      </h3>
+      <p className="bay-state">
         {held ? (
-          <span className="bay-hold">
-            <VerdictIcon state="heads" size={18} />
-          </span>
+          <VerdictIcon state="heads" size={20} />
         ) : (
-          verdict && verdict.tone !== 'skip' && <StateIcon tone="pass" size={18} />
+          verdict && verdict.tone !== 'skip' && <StateIcon tone="pass" size={20} />
         )}
         <span>
           {verdict?.headline ?? (stale ? 'Not known right now' : FEED_WORDS[displayedFeed(bay)])}
         </span>
       </p>
-      {bay && <BayFacts bay={bay} />}
+      {bay?.dock?.healthy === false && <p className="bay-fault">Dock sensors disagree</p>}
       {verdict?.needsUserConfirm && (
         <label className="bay-confirm">
           <input
@@ -157,46 +143,66 @@ export function BayRack({
     setView: (view: RackView) => void;
   };
 }) {
-  const side = (label: string, heads: number[]) => (
-    <ul className="rack-side" aria-label={label}>
-      {heads.map((head) => (
-        <Bay
-          key={head}
-          head={head}
-          bay={stale ? undefined : bays?.find((b) => b.head === head)}
-          verdict={result?.heads[head - 1]}
-          stale={stale}
-          confirm={confirm}
-        />
-      ))}
-    </ul>
-  );
+  const real = preview?.view === 'Real U1';
+  /** The one trouble a look at the spool does not show. */
+  const short = result?.heads.some((h) => h.tone === 'hold' && /only preloaded/.test(h.headline));
   return (
-    <section className="rack" aria-labelledby="rack-title">
-      <div className="rack-head">
-        <h2 className="label" id="rack-title">
-          {preview?.view === 'Real U1'
-            ? 'On a real U1, as captured'
-            : stale
-              ? 'Your four heads: no current reading'
-              : 'On your four heads'}
-        </h2>
-        {preview && (
-          <div className="rack-views">
-            <Segments
-              label="Demo rack view"
-              visibleLabel="Rack:"
-              items={RACK_VIEWS}
-              value={preview.view}
-              set={preview.setView}
-            />
-          </div>
-        )}
-      </div>
-      <div className="rack-bays">
-        {side('Left bays', [1, 2])}
-        {side('Right bays', [3, 4])}
-      </div>
+    <section className="wrap watch-idea rack" aria-labelledby="rack-title">
+      <h2 id="rack-title">
+        {preview
+          ? 'Is every head loaded for this file?'
+          : stale
+            ? 'Your four heads: no current reading'
+            : 'On your four heads'}
+      </h2>
+      <ul className="rack-bays">
+        {[1, 2, 3, 4].map((head) => (
+          <Bay
+            key={head}
+            head={head}
+            bay={stale ? undefined : bays?.find((b) => b.head === head)}
+            verdict={result?.heads[head - 1]}
+            stale={stale}
+            confirm={confirm}
+          />
+        ))}
+      </ul>
+      {preview && (
+        <div className="rack-bar">
+          <Segments label="Demo spools" items={RACK_VIEWS} value={preview.view} set={preview.setView} />
+          <p role="status">
+            {real ? (
+              'One real U1, as it reported itself. Not compared with a file.'
+            ) : (
+              result && (
+                <>
+                  <strong>{result.headline}.</strong>
+                  {short && ' A print started now can pause for runout.'}
+                </>
+              )
+            )}
+          </p>
+        </div>
+      )}
     </section>
+  );
+}
+
+/** The parts of a head that match nearly always, so they are looked up and not shown. */
+export function HeadFacts({ bays }: { bays: BayStatus[] | undefined }) {
+  const facts = (bays ?? []).map((bay) => ({ head: bay.head, words: factsOf(bay) }));
+  if (!facts.some((f) => f.words.length)) return null;
+  return (
+    <details className="watch-fold">
+      <summary className="btn btn-raised">Nozzle sizes and spool tags</summary>
+      <dl className="hw-facts">
+        {facts.map(({ head, words }) => (
+          <div key={head}>
+            <dt>Head {head}</dt>
+            <dd>{words.join('. ') || 'Not reported'}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }

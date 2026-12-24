@@ -153,16 +153,6 @@ export function beads(
   };
 }
 
-/** Both batches of one print. Flagged moves are thicker and glow so they read at plate scale. */
-export function printedBeads(data: PathData, mode: Coloring, dark: boolean) {
-  const a = data.segments;
-  const color = (i: number) => paint(a, i, mode, dark);
-  return [
-    beads(data, color, (i) => !isProblem(a, i)),
-    beads(data, color, (i) => isProblem(a, i), 1.8, tones(dark).fault),
-  ];
-}
-
 /** A red pin with a light edge and a soft halo. It always draws on top. */
 export function faultPin(dark: boolean) {
   const { fault, edge } = tones(dark);

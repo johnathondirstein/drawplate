@@ -20,7 +20,7 @@ const savedName = (source: Source, nozzleMm: number, contentId: string) =>
   exportName(stem(source.name), nozzleMm, contentId);
 
 /** What the conversion did to a project, in up to three lines. It only says what really happened. */
-function conversionReceipt(project: Project, review: ProjectReview): string[] {
+export function conversionReceipt(project: Project, review: ProjectReview): string[] {
   if (project.stl || review.problems.length) return [];
   const { receipt, active, foreign } = review;
   const tokens = receipt.strippedGcodeTokens.length + (receipt.removedGcodeSettings?.length ?? 0);
@@ -277,7 +277,6 @@ export function ModelBanner({
       tone={held ? 'warn' : review.tone}
       title={held ? 'The last slice check did not pass' : apart ? apart.title : review.title}
       aside={orcaNotice ?? setupNote ?? (example ? undefined : 'Your original file is unchanged.')}
-      done={conversionReceipt(project, review)}
       notes={[...(held ? [{ text: held }] : []), ...review.problems, ...warnings]}
       // The drawn views are on the page only when there is no 3D model to turn around.
       show={project.mesh ? undefined : project.inspect}
@@ -287,8 +286,8 @@ export function ModelBanner({
         ? apart.sentence
         : bare
         ? offer && !offer.peels
-          ? 'The marked areas hang in the air. Turn on supports before you slice.'
-          : 'The marked areas need support. Easy-peel uses a different filament where supports touch the part to help them come off.'
+          ? 'The marked areas hang in the air.'
+          : 'Easy-peel puts another filament where supports touch the part, to help them come off.'
         : review.sentence}
     </VerdictBanner>
   );
@@ -300,7 +299,7 @@ export function ModelHandoff({ source, project }: { source: Source; project: Pro
   if (!project.exported || !review || !project.data) return null;
   const name = savedName(source, project.choices.nozzleMm, project.data.contentId);
   return (
-    <div className="bench-handoff">
+    <div className="studio-handoff">
       <Handoff dismiss={() => project.setExported(false)}>
         <h2 className="label">
           Download requested: <SavedName name={name} />.

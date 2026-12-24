@@ -14,7 +14,7 @@ export { BED_MM, HEAD_COLORS, onPublicSite, POLYMERS, REPO_PUBLIC, REPO_URL, saf
 
 /** Overhang whose support starts on the bed, and overhang whose support lands on the model. */
 export const SCAR_BED = '#DC2626';
-export const SCAR_MODEL = '#D97706';
+export const SCAR_MODEL = '#FCA5A5';
 /** Head 2's teal, distinct from the action accent, for a release layer. */
 export const SCAR_RELEASE = '#0D9488';
 

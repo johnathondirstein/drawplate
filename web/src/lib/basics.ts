@@ -5,10 +5,10 @@ export const REPO_URL = 'https://github.com/johnathondirstein/drawplate';
 /** True since the project opened. Set to false, no page links to the source, so nobody meets a 404. */
 export const REPO_PUBLIC = true;
 /**
- * Gets the Mac tool and pairs it. `curl` is on every Mac, and a file it fetches is not held back by
+ * Gets the tool for Macs with an Apple chip and pairs it. `-f` stops at a page that is missing. `curl` is on every Mac, and a file it fetches is not held back by
  * Gatekeeper the way a browser download is. It unpacks into a folder that has to stay where it is.
  */
-export const PAIR_ON_A_MAC = `mkdir -p ~/drawplate && cd ~/drawplate && curl -L ${REPO_URL}/releases/latest/download/drawplate-macos-arm64.tar.gz | tar xz && ./drawplate pair-orca`;
+export const PAIR_ON_A_MAC = `mkdir -p ~/drawplate && cd ~/drawplate && curl -fL ${REPO_URL}/releases/latest/download/drawplate-macos-arm64.tar.gz | tar xz && ./drawplate pair-orca`;
 /** Where the public copy lives. The build puts it on share cards, and the truth gate checks the guides against it. */
 export const SITE_URL = 'https://drawplate.dirstein.dev';
 /** The public copy has no home server behind it, so it never asks for a printer. */

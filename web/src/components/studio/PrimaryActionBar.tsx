@@ -61,7 +61,14 @@ export type Actions =
       steps: () => void;
     }
   /** The one next step after a check. It is quiet once it has led to a section with its own button. */
-  | { kind: 'next'; main?: Press; quiet?: boolean; second?: Press }
+  | {
+      kind: 'next';
+      main?: Press;
+      quiet?: boolean;
+      second?: Press;
+      /** Something is being made and checked, and this says what. */
+      busy?: string;
+    }
   | { kind: 'reload' }
   /** The browser has no room for this file. The command line has. */
   | { kind: 'large'; command: string }
@@ -81,11 +88,11 @@ export function choose(
       return {};
     case 'example': {
       const own = pick('Open my file');
+      // Opening a file of your own stays in the list of files, so this keeps to two.
       if (a.split)
         return {
           main: { ...a.split, disabled: a.busy },
           second: a.download && !a.busy ? { label: 'Save as one plate', act: a.download } : undefined,
-          extra: own,
           quiet: a.led,
         };
       const payoff: Press | CopyValue | undefined = a.support
@@ -196,13 +203,12 @@ export function PrimaryActionBar({ actions, open }: { actions: Actions; open: ()
   if ((actions.kind === 'fail' && actions.copy === 'working') ||
       (actions.kind === 'example' && actions.preparing))
     return <U1Activity compact label="Checking the fixed copy" />;
+  if (actions.kind === 'next' && actions.busy) return <U1Activity compact label={actions.busy} />;
   const { main, quiet, second, extra } = choose(actions, open);
   if (!main) return <div className="ghost action-ghost" />;
   const look = 'btn btn-large ' + (quiet ? 'btn-raised' : 'btn-primary');
-  // The toolbar has the same button. While the answer offers it, one is enough.
-  const opens = [main, second].some((b) => b?.label === 'Open another file');
   return (
-    <div className="action-bar" data-opens={opens || undefined}>
+    <div className="action-bar">
       {'copy' in main ? (
         <Copy key={main.copy} value={main.copy} label={main.label} className={look} />
       ) : (
@@ -211,12 +217,12 @@ export function PrimaryActionBar({ actions, open }: { actions: Actions; open: ()
         </button>
       )}
       {second && (
-        <button type="button" className="btn btn-quiet" onClick={second.act}>
+        <button type="button" className="btn btn-raised btn-large" onClick={second.act}>
           {second.label}
         </button>
       )}
       {extra && (
-        <button type="button" className="btn btn-quiet" onClick={extra.act}>
+        <button type="button" className="btn btn-large" onClick={extra.act}>
           {extra.label}
         </button>
       )}

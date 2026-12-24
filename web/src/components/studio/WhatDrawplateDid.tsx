@@ -119,24 +119,28 @@ function releaseProof(report: U1GcodeVerifyReport): [tone: Tone, text: string][]
 /** The shape of the three steps that are coming. */
 function Waiting() {
   return (
-    <div className="row" aria-hidden="true">
-      <div className="row-head">
-        <div className="ghost ghost-short" />
-      </div>
-      <div className="stack">
-        <div className="ghost ghost-line" />
-        <div className="ghost ghost-line" />
-        <div className="ghost ghost-short" />
-      </div>
+    <div className="idea stack" aria-hidden="true">
+      <div className="ghost ghost-title" />
+      <div className="ghost ghost-line" />
+      <div className="ghost ghost-short" />
     </div>
   );
 }
 
 /**
- * What to do next, right under the bench. It is only there when the file is ready for that step. A
+ * What to do next, after the answer and the heads. It is only there when the file is ready for that step. A
  * print with a problem gets its steps from OrcaFixSheet instead.
  */
-export function NextInOrca({ project, check }: { project?: Project; check: Check }) {
+export function NextInOrca({
+  project,
+  check,
+  checkLoaded,
+}: {
+  project?: Project;
+  check: Check;
+  /** Takes the file to Watch, to compare it with the spools on the printer. */
+  checkLoaded?: () => void;
+}) {
   let steps: ReactNode,
     notes: [tone: Tone, text: string][] = [],
     releaseNotes = true;
@@ -172,19 +176,22 @@ export function NextInOrca({ project, check }: { project?: Project; check: Check
   }
   if (!steps && !notes.length) return null;
   return (
-    <section className="row" aria-labelledby="next-title">
-      <div className="row-head">
-        <h2 id="next-title">{steps || !releaseNotes ? 'Next in Snapmaker Orca' : 'Release layer'}</h2>
-      </div>
-      <div className="stack">
-        {steps}
-        {notes.map(([tone, text]) => (
-          <p key={text} className="notice">
-            <StateIcon tone={tone} size={20} />
-            {text}
-          </p>
-        ))}
-      </div>
+    <section className="idea" aria-labelledby="next-title">
+      <h2 id="next-title">
+        {!steps && releaseNotes ? 'Release layer' : project || !steps ? 'Next in Snapmaker Orca' : 'Print this file'}
+      </h2>
+      {steps}
+      {notes.map(([tone, text]) => (
+        <p key={text} className="notice">
+          <StateIcon tone={tone} size={20} />
+          {text}
+        </p>
+      ))}
+      {steps && !project && checkLoaded && (
+        <button type="button" className="page-link" onClick={checkLoaded}>
+          Check loaded spools
+        </button>
+      )}
     </section>
   );
 }

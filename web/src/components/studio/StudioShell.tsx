@@ -3,12 +3,9 @@ import { openedLine } from '../../lib/openedFiles';
 import { MODEL_EXAMPLES, openedSources, PRINT_EXAMPLES, type Source } from '../../lib/sources';
 import { Chevron, FileIcon, Popover } from '../Inspector';
 import { SentinelBar } from '../link/SentinelBar';
-import { app, DropZone, SiteHeader, type Navigation } from '../Navigation';
+import { app, DropZone, SiteFooter, SiteHeader, type Navigation } from '../Navigation';
 
-/**
- * The frame around every Studio screen: reuses the exact shared SiteHeader so switching between
- * Overview, Studio, Watch, and Proof & CLI never shifts the header or breaks visual continuity.
- */
+/** The frame around every Studio screen: the shared header, one switcher for what is open, and the page. */
 export function StudioShell({
   nav,
   source,
@@ -27,24 +24,14 @@ export function StudioShell({
       <DropZone open={load} />
       <SiteHeader nav={nav} page="studio" />
       <SentinelBar compact />
-      <main className="wrap studio-column">
+      <main className="studio-column">
         {source && (
-          <div className="studio-toolbar">
+          <div className="wrap studio-toolbar">
             <FileSwitcher
               source={source}
+              open={open}
               choose={(s) => nav.go(s.file ? app : app + '?sample=' + s.sample, s.file)}
             />
-            {source.origin === 'user' && (
-              <button
-                type="button"
-                className="btn btn-raised toolbar-open"
-                aria-label="Open another file"
-                onClick={open}
-              >
-                <span className="roomy">Open another file</span>
-                <span className="tight">Open</span>
-              </button>
-            )}
           </div>
         )}
         <input
@@ -61,6 +48,7 @@ export function StudioShell({
         />
         {children(open)}
       </main>
+      <SiteFooter />
     </div>
   );
 }
@@ -76,7 +64,15 @@ function FileName({ name }: { name: string }) {
 }
 
 /** One button that says what is open, and one list to change it. */
-function FileSwitcher({ source, choose }: { source: Source; choose: (s: Source) => void }) {
+function FileSwitcher({
+  source,
+  open,
+  choose,
+}: {
+  source: Source;
+  open: () => void;
+  choose: (s: Source) => void;
+}) {
   const mine = openedSources();
   const row = (s: Source, close: () => void) => (
     <li key={s.sample ?? `${s.name}#${s.version}`}>
@@ -111,8 +107,10 @@ function FileSwitcher({ source, choose }: { source: Source; choose: (s: Source) 
       buttonClass="btn switcher-button"
       button={
         <>
-          <FileIcon size={20} />
-          <span className="switcher-name"><FileName name={source.name} /></span>
+          <span className="switcher-name">
+            {source.origin === 'example' && 'Demo: '}
+            <FileName name={source.name} />
+          </span>
           <Chevron />
         </>
       }
@@ -126,16 +124,28 @@ function FileSwitcher({ source, choose }: { source: Source; choose: (s: Source) 
             </section>
           )}
           <section>
-            <h2 className="small muted">Example models</h2>
+            <h2 className="small muted">Demo models</h2>
             <ul>{MODEL_EXAMPLES.map((s) => row(s, close))}</ul>
           </section>
           <section>
-            <h2 className="small muted">Example sliced prints</h2>
+            <h2 className="small muted">Demo sliced prints</h2>
             <ul>{PRINT_EXAMPLES.map((s) => row(s, close))}</ul>
           </section>
-          <a className="btn btn-raised" href={app} onClick={close}>
-            Back to start
-          </a>
+          <div className="switcher-end">
+            <button
+              type="button"
+              className="btn btn-raised"
+              onClick={() => {
+                close();
+                open();
+              }}
+            >
+              {source.origin === 'user' ? 'Open another file' : 'Open my file'}
+            </button>
+            <a className="btn" href={app} onClick={close}>
+              Back to start
+            </a>
+          </div>
         </div>
       )}
     </Popover>

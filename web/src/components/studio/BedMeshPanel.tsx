@@ -295,7 +295,7 @@ export function BedMeshPanel({
           )}
           <p className="bed-key small muted">
             <span className="bed-ramp" aria-hidden="true" />
-            Vermilion is low, teal is high. The dashed line is the safe zone.
+            Red is low, teal is high. The dashed line is the safe zone.
           </p>
           {worth && (
             <div className="bed-actions">

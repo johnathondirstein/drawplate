@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { U1Activity } from '../components/U1Activity';
 import {
-  capText,
   fixRecipe,
   reviewCheck,
   useCheck,
@@ -16,15 +15,14 @@ import { FormatGuide } from '../components/studio/FormatGuide';
 import { HeadRail } from '../components/studio/HeadRail';
 import { plateNumber, PlatePicker } from '../components/studio/PlatePicker';
 import { usePlateSplit } from '../components/studio/plateSplit';
-import { PlateStage, showsScars } from '../components/studio/PlateStage';
+import { EmptyPlate, PlateStage, showsScars } from '../components/studio/PlateStage';
 import { PrimaryActionBar, type Actions, type Press } from '../components/studio/PrimaryActionBar';
 import { goTo, reveal } from '../components/studio/reveal';
-import { FlowReadout, ScarReadout } from '../components/studio/ScarReadout';
 import { StudioShell } from '../components/studio/StudioShell';
 import type { FixedCopy, UtilityPanel } from '../components/studio/TechnicalDrawer';
-import { ExampleTourBar, VerdictBanner } from '../components/studio/VerdictBanner';
+import { DEMO_COPY, TROUBLE, useTowerMove, type TowerWork } from '../components/studio/useTowerMove';
+import { VerdictBanner } from '../components/studio/VerdictBanner';
 import { checkState, headList } from '../components/studio/verdictState';
-import { NextInOrca } from '../components/studio/WhatDrawplateDid';
 import {
   brokenArchive,
   canRepair,
@@ -61,6 +59,7 @@ import {
 } from '../lib/sources';
 import { readU1ProjectNozzle } from '../lib/projectNozzle';
 import { HEATED_CORE, placementOverflow } from '../lib/verdictScope';
+import './studio.css';
 
 // A sliced print never needs the model's answer, and the first answer needs none of these.
 const ModelBanner = later(() => import('../components/studio/ModelBanner').then((m) => m.ModelBanner));
@@ -322,14 +321,14 @@ export default function WorkbenchPage({ nav, route }: { nav: Navigation; route: 
             checkLoaded={(file, entry) => nav.go(entry ? watch + '?plate=' + encodeURIComponent(entry) : watch, file)}
           />
         ) : (
-          <StudioWelcome myU1={myU1} open={open} forgotten={route.forgotten} lost={!!sample} />
+          <StudioWelcome myU1={myU1} open={open} forgotten={route.forgotten} lost={!!sample} slate={nav.slate} />
         )
       }
     </StudioShell>
   );
 }
 
-/** One open file: the answer, the plate and its four heads, then what you can do about it. */
+/** One open file: the answer beside its plate, then one idea at a time about it. */
 function InspectionSheet({
   source,
   open,
@@ -411,6 +410,7 @@ function InspectionSheet({
     scars && (side?.source === source ? side.underside : source.sample !== 'nozzle-caddy');
 
   const split = usePlateSplit(project, myU1);
+  const tower = useTowerMove(check);
   // The main button above can lead to a section with a button of its own. Only one of the two is
   // orange at a time: this holds the check or the conversion the person has already gone on with.
   const [led, lead] = useState<object>();
@@ -426,18 +426,21 @@ function InspectionSheet({
   const plate = useRef<HTMLElement>(null);
   const showPlate = () => reveal(plate.current, 'start');
 
-  if (isProject && waitingForSetup && !readProblem)
+  const waiting = isProject && waitingForSetup
+    ? myU1.connecting ? 'Checking nozzles and filaments' : 'Reading your U1 setup'
+    : reading ? (kind === 'sliced_3mf' ? 'Reading the plates' : 'Opening your file') : undefined;
+  if (waiting && !readProblem)
     return (
-      <section className="opening-file">
-        <U1Activity label={myU1.connecting ? 'Checking nozzles and filaments' : 'Reading your U1 setup'} />
-      </section>
-    );
-
-  if (reading && !readProblem)
-    return (
-      <section className="opening-file">
-        <U1Activity label={kind === 'sliced_3mf' ? 'Reading the plates' : 'Opening your file'} />
-      </section>
+      <div className="studio-hero" key="waiting">
+        <VerdictBanner title="Opening your file" actions={null} />
+        <section className="studio-stage">
+          <div className="chamber">
+            <div className="chamber-view">
+              <U1Activity label={waiting} />
+            </div>
+          </div>
+        </section>
+      </div>
     );
 
   // A file that could not be read has nothing to put on the plate.
@@ -455,9 +458,7 @@ function InspectionSheet({
   const id = source.sample ?? `${source.name}#${source.version}`;
   return (
     <>
-      <div className="bench-sheet">
-        {source.origin === 'example' && <ExampleTourBar sample={source.sample} />}
-        <div className="bench" data-alone={!readable || undefined}>
+      <div className="studio-hero">
           {readProblem === 'large' ? (
             <VerdictBanner {...TOO_LARGE} actions={<PrimaryActionBar open={open} actions={commandFor(source)} />}>
               {LARGE_FILE}
@@ -500,6 +501,7 @@ function InspectionSheet({
               archive={archive}
               marks={marks}
               copy={copy}
+              tower={tower}
               open={open}
               ledOn={ledOn}
               leadTo={leadTo}
@@ -521,14 +523,15 @@ function InspectionSheet({
               convert={() => openAsProject(source)}
             />
           )}
-          {readable && (
-            <section
-              className="bench-stage"
-              ref={plate}
-              aria-label={isProject ? 'The model on the U1 plate' : 'The print on the U1 plate'}
-            >
+          <section
+            className="studio-stage"
+            ref={plate}
+            aria-label={!readable ? 'The empty U1 plate' : isProject ? 'The model on the U1 plate' : 'The print on the U1 plate'}
+          >
+            {readable ? (
               <PlateStage
                 check={check}
+                tower={tower}
                 project={isProject ? project : undefined}
                 lost={lost}
                 lose={lose}
@@ -538,52 +541,52 @@ function InspectionSheet({
                 look={(below) => turn({ source, underside: below })}
                 loaded={myU1.setup.polymers}
               />
-            </section>
-          )}
-          {readable && isProject && (
-            <ScarReadout
-              project={project}
-              fromAbove={scars && !underside}
-              turn={scars ? () => turn({ source, underside: !underside }) : undefined}
-            />
-          )}
-          {readable && isPrint && <FlowReadout check={check} />}
-          {isProject && project.exported && <ModelHandoff source={source} project={project} />}
-          {isPrint && <PrintHandoff check={check} archive={archive} copy={copy} />}
-          {readable && (
-            <div className="bench-rail">
-              {isProject ? (
-                <HeadRail mode={stl ? 'project-stl' : 'project-3mf'} project={project} />
-              ) : (
-                <HeadRail mode="check" check={check} myU1={myU1.setup} lead={ledOn} />
-              )}
-            </div>
-          )}
-        </div>
+            ) : (
+              // Nothing from a file that could not be read may look like a print.
+              <EmptyPlate slate={slate} />
+            )}
+          </section>
       </div>
-      {/* The steps are for one plate, so they are not shown for a project that needs several. */}
-      {readable && !split.found && <NextInOrca project={isProject ? project : undefined} check={check} />}
-      {isProject && !readProblem && !broken && (project.data || project.pending || project.error !== undefined) && (
-        <ModelSetupBento project={project} myU1={myU1} split={split} lead={ledOn} />
-      )}
-      {isPrint && (
-        <PrintDetails
-          key={id}
-          check={check}
-          copy={copy}
-          myU1={myU1.setup}
-          showPlate={showPlate}
-          lead={ledOn}
-          open={panel}
-          set={setPanel}
-          cardFor={source.origin === 'user' && cleared ? source.name : undefined}
-        />
-      )}
-      {!readable && (!isProject || broken) && (
-        <section className="draft" aria-label="Files that work">
-          <FormatGuide />
-        </section>
-      )}
+      <div className="wrap studio-more">
+        {isProject && project.exported && <ModelHandoff source={source} project={project} />}
+        {isPrint && <PrintHandoff check={check} archive={archive} copy={copy} />}
+        {isPrint && readable && (
+          <HeadRail mode="check" check={check} myU1={myU1.setup} lead={ledOn} />
+        )}
+        {isPrint && (
+          <PrintDetails
+            key={id}
+            check={check}
+            copy={copy}
+            tower={tower}
+            myU1={myU1.setup}
+            showPlate={showPlate}
+            lead={ledOn}
+            open={panel}
+            set={setPanel}
+            cardFor={source.origin === 'user' && cleared ? source.name : undefined}
+            checkLoaded={() => checkLoaded(source.file, archive.plate?.entryName)}
+          />
+        )}
+        {isProject && !readProblem && !broken && (project.data || project.pending || project.error !== undefined) && (
+          <ModelSetupBento
+            project={project}
+            myU1={myU1}
+            split={split}
+            lead={ledOn}
+            readable={readable}
+            check={check}
+            fromAbove={scars && !underside}
+            turn={scars ? () => turn({ source, underside: !underside }) : undefined}
+          />
+        )}
+        {!readable && (!isProject || broken) && (
+          <section className="idea" aria-labelledby="formats-title">
+            <h2 id="formats-title">Files that work</h2>
+            <FormatGuide />
+          </section>
+        )}
+      </div>
     </>
   );
 }
@@ -602,6 +605,7 @@ export function PrintBanner({
   archive,
   marks,
   copy,
+  tower,
   open,
   ledOn,
   leadTo,
@@ -613,6 +617,8 @@ export function PrintBanner({
   archive: Archive;
   marks: ReadonlyMap<string, PlateOutcome>;
   copy: FixedCopy;
+  /** The move of a prime tower that stands off the probed bed. */
+  tower?: TowerWork;
   open: () => void;
   /** The main button already led to a section with a button of its own. */
   ledOn: boolean;
@@ -667,7 +673,7 @@ export function PrintBanner({
             ? check.custom
               ? 'Drawplate could not check this combination. Try the settings in the file.'
               : 'Drawplate could not check this combination. Review the settings in Snapmaker Orca and slice again.'
-            : several ? 'Choose another plate below, or export this one again in Snapmaker Orca.'
+            : several ? 'Choose another plate, or export this one again in Snapmaker Orca.'
               : unreadableReason(report)}
       </VerdictBanner>
     );
@@ -704,6 +710,20 @@ export function PrintBanner({
       siblingsPassed: !several || info.plates.every((p) => marks.get(p.entryName) === 'passed'),
     });
     const next = several && passed && !check.custom ? nextPlate(info.plates, plate, marks) : undefined;
+    if (passed && tower?.offered)
+      return (
+        <TowerBanner
+          tower={tower}
+          pastEdge={!report.advisories.some((a) => a.code === 'PRIME_TOWER_OUTSIDE_MESH')}
+          alone={!several}
+          subject={subject}
+          example={example}
+          plates={plates}
+          copy={copy}
+          open={open}
+          spools={{ label: 'Check loaded spools', act: checkLoaded }}
+        />
+      );
     // It passed here, but the file still holds the settings that did not.
     const byHandOnly = passed && check.custom && state !== 'notes';
     const resliced: Press = { label: 'Open re-sliced file', act: open };
@@ -732,8 +752,6 @@ export function PrintBanner({
         };
       return { kind: 'next' };
     })();
-    if (passed && advice.length > 1)
-      notes.push({ text: advice.length === 2 ? advice[1] : `${count(advice.length - 1, 'more note')} in the findings below.` });
     // What this pass does not cover. It is the note itself when the file gave no other.
     const reminder = check.custom
       ? 'Match the nozzle and filaments you chose to your U1. The original file is unchanged.'
@@ -751,13 +769,7 @@ export function PrintBanner({
               : advice.length ? `${selected} passed with notes` : `${selected} passed`
             : clean ? 'Move it before you print' : `${subject} is not fully checked`
         }
-        aside={
-          passed
-            ? `${count(report.layerCount, 'layer')}, about ${Math.round(report.totalEstimatedGrams)} g of filament.`
-            : clean
-              ? 'The file check passed, but the first layer extends beyond the heated area.'
-              : undefined
-        }
+        aside={clean && !passed ? 'The file check passed, but the first layer extends beyond the heated area.' : undefined}
         note={state === 'notes' ? (advice[0] ?? reminder) : undefined}
         notes={notes}
         plates={plates}
@@ -781,7 +793,7 @@ export function PrintBanner({
           : unconfirmed.length
             ? `This file doesn't say which filament is on ${headList(unconfirmed)}. Confirm ${unconfirmed.length === 1 ? 'it' : 'them'} to finish the check.`
             : unknown
-              ? `It uses ${count(unknown, 'command')} Drawplate doesn't know. ${unknown === 1 ? 'It is' : 'They are'} listed below the plate.`
+              ? `It uses ${count(unknown, 'command')} Drawplate doesn't know. ${unknown === 1 ? 'It is' : 'They are'} listed below.`
               : stop ? advisoryText(stop) : 'Review the sliced file in Snapmaker Orca before printing.'}
       </VerdictBanner>
     );
@@ -828,11 +840,9 @@ export function PrintBanner({
   if (check.fix === 'failed')
     notes.push({ text: 'The copy could not be verified. Try again or fix the original in Snapmaker Orca.' });
   if (review.patch && !repaired && !stillOutside)
-    notes.push({ text: 'Drawplate could not make a safe copy of this file. The steps for Snapmaker Orca are below the plate.' });
+    notes.push({ text: 'Drawplate could not make a safe copy of this file. The steps for Snapmaker Orca are below.' });
   if (stillOutside)
     notes.push({ text: `Layer 1 still reaches ${stillOutside} of the heated area. Move the model in Snapmaker Orca and slice it again.` });
-  const { flow } = review;
-  const layer = check.selected?.layer;
   return (
     <VerdictBanner
       state={showingFix ? 'fixed' : 'fail'}
@@ -846,10 +856,10 @@ export function PrintBanner({
           ? 'The .gcode.3mf could not be packed again, so the fixed copy is plain .gcode with the same moves.'
           : showingFix
             ? example
-              ? 'The original still has the problem. Change the setting in Orca, then slice again.'
-              : 'Your original file still has the problem. Download this copy, or change the setting in Orca and slice again.'
+              ? undefined
+              : 'Save this copy, or change the setting in Orca and slice again.'
             : [
-                !whole && review.kinds > 1 && `There are ${review.kinds} kinds of problem in this file, listed below the plate.`,
+                !whole && review.kinds > 1 && `There are ${review.kinds} kinds of problem in this file, listed below.`,
                 !fixable && 'Drawplate has no automatic fix for this.',
               ].filter(Boolean).join(' ')
       }
@@ -859,15 +869,90 @@ export function PrintBanner({
       actions={<PrimaryActionBar open={open} actions={actions} />}
     >
       {showingFix
-        ? flow?.after != null
-          ? `${layer ? 'Layer\u00a0' + layer : 'The peak'} drops from ${flow.before.toFixed(2)} to ${flow.after.toFixed(2)}\u00a0mm³/s, under the ${capText(flow.cap)} cap. Only ${count(repaired.changes.length, 'line')} changed.`
-          : `Drawplate changed ${count(repaired.changes.length, 'line')} in a separate copy and checked it again.`
+        ? `Only ${count(repaired.changes.length, 'line')} changed. Your original still has the problem.`
         : problem
           ? (several ? headline + '. ' : '') + problem.cause
           : 'Fix it in Snapmaker Orca before you print.'}
     </VerdictBanner>
   );
 }
+
+/**
+ * A print that passed, with its prime tower off the probed bed. That is what tears on layer 1, so it is
+ * the headline, and moving the tower is the main button. Afterwards the answer is about the moved copy.
+ */
+export function TowerBanner({
+  tower,
+  pastEdge,
+  alone,
+  subject,
+  example,
+  plates,
+  copy,
+  open,
+  spools,
+}: {
+  tower: TowerWork;
+  /** It hangs over the back of the plate, and that is the only thing said about its place. */
+  pastEdge: boolean;
+  /** The file holds one plate, so the file and the plate are the same thing. */
+  alone: boolean;
+  subject: string;
+  example: boolean;
+  plates?: ReactNode;
+  copy: FixedCopy;
+  open: () => void;
+  spools: Press;
+}) {
+  const { state, done, showing } = tower;
+  const file: Press = { label: 'Open my file', act: open };
+  const trouble = state.at === 'changed' || state.at === 'update' || state.at === 'failed' ? state.at : undefined;
+  const move: Press = { label: trouble === 'failed' ? 'Try again' : 'Move prime tower', act: () => void tower.run() };
+  const resliced: Press = { label: 'Open re-sliced file', act: open };
+  const actions: Actions =
+    state.at === 'working'
+      ? { kind: 'next', busy: 'Moving and checking' }
+      : trouble === 'update'
+        ? { kind: 'reload' }
+        : trouble === 'changed'
+          ? { kind: 'next', main: { label: 'Open the file again', act: open } }
+          : showing
+            ? example
+              ? { kind: 'next', main: file }
+              : { kind: 'next', main: { label: done?.saved ? 'Save again' : 'Save moved copy', act: () => tower.save(copy) }, second: spools }
+            : done?.data
+              ? { kind: 'next', main: { label: 'Show the moved copy', act: () => tower.show(true) }, second: example ? file : spools }
+              : done
+                ? { kind: 'next', main: example ? file : resliced, second: spools }
+                : { kind: 'next', main: move, second: example ? file : spools };
+  if (showing && done)
+    return (
+      <VerdictBanner
+        state="fixed"
+        title={done.word === 'Repaired' ? 'The tower is on probed bed now' : done.word}
+        note={example ? DEMO_COPY : 'Nobody has printed a moved tower yet. Check it in Orca’s preview first.'}
+        plates={plates}
+        actions={<PrimaryActionBar open={open} actions={actions} />}
+      >
+        {/* The move as it went is short. One that left something undone is told in full. */}
+        {done.word === 'Repaired' ? `It moved ${done.way}.` : done.lead.join(' ')}
+      </VerdictBanner>
+    );
+  return (
+    <VerdictBanner
+      tone="warn"
+      title={done && !done.data ? 'The tower could not be moved' : pastEdge ? 'The prime tower hangs over the edge' : 'The prime tower can tear loose'}
+      note={trouble ? TROUBLE[trouble] : done && !done.data ? done.lead.join(' ')
+        : pastEdge ? 'It reaches just past the back of the plate.' : 'It stands partly outside the area the U1 probes.'}
+      aside={'The file check itself passed. ' + (example && !done ? GAUGE_TORE : alone ? '' : `This check covers only ${subject}.`)}
+      plates={plates}
+      actions={<PrimaryActionBar open={open} actions={actions} />}
+    />
+  );
+}
+
+/** What happened to the slice this demo is, as spec/facts.json reports it. It does not say the tower was the cause. */
+const GAUGE_TORE = 'When we printed this, layer 1 tore.';
 
 /** The way from a downloaded fixed copy to a print. Only a failing print has one. */
 function PrintHandoff({
@@ -883,7 +968,7 @@ function PrintHandoff({
   if (!check.saved || !copy.name || !failed || unreadable) return null;
   if (check.source?.origin === 'example')
     return (
-      <div className="bench-handoff">
+      <div className="studio-handoff">
         <Handoff dismiss={() => check.setSaved(false)}>
           <h2 className="label">
             Download requested: <SavedName name={copy.name} />.
@@ -897,7 +982,7 @@ function PrintHandoff({
     );
   const others = info && plate && copy.name.endsWith('.3mf') && info.plates.length > 1;
   return (
-    <div className="bench-handoff">
+    <div className="studio-handoff">
       <Handoff dismiss={() => check.setSaved(false)}>
         <h2 className="label">
           Download requested: <SavedName name={copy.name} />.

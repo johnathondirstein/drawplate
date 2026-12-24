@@ -20,7 +20,7 @@
     "workspaceIgnoredTests": 1,
     "offlineProofCount": 18,
     "cockpitTestCount": 366,
-    "webTestCount": 336
+    "webTestCount": 341
   },
   "accuracy": {
     "evidenceClass": "measured-on-author-machine",

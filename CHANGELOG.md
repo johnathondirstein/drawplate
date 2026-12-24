@@ -11,13 +11,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The front page opens on a real plate: our own fit gauge, with its prime tower 14.8 mm outside the probed area, and the same plate
   with the tower moved in. The moved copy has not been printed.
 - That slice is a built-in example in Studio, "Prime tower outside" (`/app?sample=fit-gauge`).
-- One command that downloads the local tool on a Mac and pairs it with Orca.
+- One command that downloads the local tool on a Mac with an Apple chip and pairs it with Orca.
 - A preview picture for shared links.
 
 ### Changed
 
 - New colors and type. Graphite and cool grey, with color kept for the four heads, a problem and a pass.
 - The front page keeps one idea to a section. Every limit it named is under "How we measured this".
+- Studio, Watch and Developers open on the same lit plate, with the one reading that matters pinned to its spot.
+- Studio shows the answer, the fix and one main button first. The per-head readings and the Orca steps follow below.
+- Watch plays a demo print on the plate until a printer is connected.
+- Undersides shows the measured photo large. Its table and limits are under "How we measured this".
+- Developers is less than half as long. The live check runs on the plate, before and after the fix.
+- Overhangs that need support from the part itself are marked in pale red instead of amber.
 - The one-file offline copy is about 10.1 MB instead of about 7.7 MB, because the fit gauge is in it.
 
 ## [0.1.0] - 2026-12-24

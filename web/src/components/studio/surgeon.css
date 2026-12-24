@@ -166,12 +166,33 @@
   font-size: var(--size-label);
 }
 
+.surgeon-side dl {
+  display: grid;
+  gap: 16px;
+}
+
 .surgeon-side dl > div {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: 16px;
-  padding-block: 8px;
-  border-bottom: 1px solid var(--border);
+}
+
+.surgeon-side summary {
+  width: fit-content;
+  list-style: none;
+  cursor: pointer;
+}
+
+.surgeon-side summary::-webkit-details-marker {
+  display: none;
+}
+
+.surgeon-side details[open] .page-link {
+  display: none;
+}
+
+.surgeon-side details[open] > summary {
+  margin-bottom: 16px;
 }
 
 .surgeon-side dt {
@@ -193,12 +214,7 @@
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr);
   gap: 16px;
-  padding-block: 8px;
-  border-bottom: 1px solid var(--border);
-}
-
-.surgeon-checks > li:last-child {
-  border-bottom: 0;
+  padding-bottom: 16px;
 }
 
 .surgeon-checks p {

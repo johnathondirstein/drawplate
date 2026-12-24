@@ -84,7 +84,9 @@ test('nobody is told that the moved tower has been printed', () => {
   assert.match(source('src/components/landing/HeroPlate.tsx'), /moved \? 'Not print-tested yet\.'/);
   assert.match(source('src/components/landing/Measured.tsx'), /Nobody has printed a copy that Drawplate moved\./);
   const move = source('src/components/studio/TowerMove.tsx');
-  assert.match(move, /This is a demo, so the copy is not saved\. Nobody has printed it yet\./);
+  assert.match(source('src/components/studio/useTowerMove.ts'), /DEMO_COPY = 'This is a demo, so the copy is not saved\. Nobody has printed it yet\.'/);
+  // It stands with the answer itself, and a copy of your own says the same thing there.
+  assert.match(source('src/pages/WorkbenchPage.tsx'), /note=\{example \? DEMO_COPY : 'Nobody has printed a moved tower yet\./);
   assert.match(move, /\{source\?\.file && \(\s*<button[^>]*onClick=\{save\}/, 'and the demo offers no file to print');
 });
 

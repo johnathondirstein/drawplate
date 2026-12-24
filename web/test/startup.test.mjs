@@ -300,35 +300,50 @@ const rule = (css, selector) => {
 };
 
 test('on a phone the line about an example wraps, and cannot widen the page', () => {
-  const css = source('src/workspace.css');
-  const phone = css.slice(css.indexOf('The four names sit two by two on a phone'));
-  assert.match(rule(phone, '.tour'), /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
-  assert.doesNotMatch(rule(phone, '.tour a'), /nowrap/);
-  assert.doesNotMatch(rule(phone, '.tour-source'), /nowrap|hidden|ellipsis/, 'and it is never cut');
+  const css = source('src/pages/studio.css');
+  // Every rule about the name of a demo or a file, on every width.
+  const names = [...css.matchAll(/([^{}]*\.switcher-name[^{}]*)\{([^}]*)\}/g)];
+  assert.ok(names.length > 0);
+  for (const [, , body] of names) assert.doesNotMatch(body, /nowrap|hidden|ellipsis/, 'it is never cut');
+  assert.match(rule(css, '.studio-sheet .switcher-name'), /min-width: 0;\s*overflow-wrap: anywhere;/);
+  const phone = css.slice(css.indexOf('@media (max-width: 767px)'));
+  assert.match(rule(phone, '.studio-sheet .studio-toolbar > *'), /max-width: 100%;/);
+  assert.match(rule(phone, '.studio-sheet .switcher .popover-card'), /width: calc\(100vw - 32px\);/);
+  // Where a demo came from is a plain sentence of its own, with no class that could cut it.
+  assert.match(source('src/components/studio/TechnicalDrawer.tsx'), /\{provenance && <p>\{provenance\}<\/p>\}/);
 });
 
 test('an answer is never a tinted box inside a bordered one', () => {
   // On the front page nothing is boxed at all: no tint, no border and no shadow around an idea.
   const landing = source('src/pages/landing.css');
   assert.doesNotMatch(landing, /wash|box-shadow|\bborder(?:-(?:top|right|bottom|left))?:/);
-  const css = source('src/workspace.css');
-  assert.match(rule(css, '.bench-answer > .answer-head:where([data-verdict])'), /margin: -24px -24px 0;[\s\S]*border-radius: 0;/);
-  assert.doesNotMatch(rule(css, '.answer-copy > .answer-note'), /background|border-radius/);
+  // The answer in the Studio is not boxed either. Its color is in the word and the drawing.
+  const css = source('src/pages/studio.css');
+  assert.match(rule(css, '.studio-sheet .answer-head[data-verdict]'), /padding: 0;\s*border-radius: 0;\s*background: none;/);
+  assert.match(rule(css, '.studio-sheet .answer-copy > .answer-badge'), /padding: 0;\s*background: none;/);
+  assert.match(rule(css, '.studio-sheet .answer-copy > p:not(.answer-badge)'), /padding: 0;\s*border: 0;/);
+  for (const [, selector, body] of css.matchAll(/([^{}]*)\{([^{}]*)\}/g))
+    if (/\.(?:studio-answer|answer-)/.test(selector))
+      assert.doesNotMatch(body, /wash|box-shadow|\bborder(?:-(?:top|right|bottom|left))?: (?!0;)/, selector.trim());
 });
 
 test('the answer to a print comes in where the waiting words were, and moves nothing below them', () => {
-  const css = source('src/workspace.css');
-  const waiting = '.answer-head:has(> .answer-checking + .answer-copy > p)';
-  // The same edges as an answer, on both widths.
-  assert.equal(css.split(`.bench-answer > ${waiting},\n`).length, 3);
-  // The badge is its 24px icon and 6px on either side. 4px of margin and the 8px gap follow it.
-  assert.match(rule(css, '[data-verdict] .answer-badge'), /padding: 6px 12px 6px 8px;/);
-  assert.match(rule(css, '.answer-copy > .answer-badge'), /margin-bottom: 4px;/);
-  assert.match(rule(css, '.answer-copy'), /gap: 8px;/);
-  assert.match(rule(css, '\n' + waiting), /grid-template-columns: minmax\(0, 1fr\);\s*gap: 12px;/);
-  assert.match(rule(css, '.answer-checking:has(+ .answer-copy > p)'), /height: 36px;\s*margin-top: 0;/);
-  assert.match(rule(css, '.stage-bar'), /min-height: calc\(var\(--tap-seg\) \+ 33px\);/);
-  assert.match(css, /\.chamber:has\(> \.dock-wait\) > \.stage-bar \{\s*align-content: flex-end;/);
+  const css = source('src/pages/studio.css');
+  const waiting = '.studio-sheet .answer-head:has(> .answer-checking + .answer-copy > p)';
+  // The badge and the clock each stand in a row of 24px, with nothing around them.
+  assert.match(rule(css, '.studio-sheet .answer-copy > .answer-badge'), /min-height: 24px;\s*margin: 0;\s*padding: 0;/);
+  assert.match(rule(css, '.studio-sheet .answer-checking:has(+ .answer-copy > p)'), /height: 24px;\s*margin: 0;/);
+  // The space under the clock is the space under the badge, on both widths.
+  const gap = (from, selector) => /\n\s*gap: (\d+px);/.exec(rule(from, selector))[1];
+  const [wide, phone] = [css, css.slice(css.indexOf('@media (max-width: 767px)'))];
+  assert.equal(css.split(`${waiting},\n`).length, 3, 'the clock follows the badge on both widths');
+  for (const at of [wide, phone]) {
+    const list = at.slice(at.indexOf(`${waiting},\n`));
+    assert.equal(gap(list, '.studio-sheet .answer-head[data-verdict]'), at === wide ? gap(wide, '.studio-sheet .answer-copy') : '8px');
+  }
+  assert.match(phone, /\.studio-sheet \.answer-copy,\n\s*\.studio-sheet \.answer-head,\n\s*[^{]*\{\s*gap: 8px;/);
+  // The row under the plate has its height before there is a layer to choose.
+  assert.match(rule(css, '.studio-sheet .under-plate'), /min-height: 48px;/);
 });
 
 test('no corner is fully round, on a button or anywhere else', () => {

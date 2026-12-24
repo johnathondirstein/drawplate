@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import demoTrace from '../../../cockpit/demo/recorded-four-head.json';
 import {
   Copy,
-  Disclosure,
   HeadSwatch,
   Play,
   Segments,
@@ -17,16 +16,19 @@ import {
   type Navigation,
   type Route,
 } from '../components/Navigation';
-import { BayRack } from '../components/watch/BayRack';
+import { BayRack, HeadFacts } from '../components/watch/BayRack';
 import { answerNotes, answerState, type FileTrouble } from '../components/watch/answerState';
 import { fileProblem } from '../components/watch/fileProblem';
-import { AnswerHead, VerdictBadge } from '../components/studio/VerdictBadge';
+import { AnswerHead } from '../components/studio/VerdictBadge';
 import { U1Activity } from '../components/U1Activity';
 import { plateNumber } from '../components/studio/PlatePicker';
-import { HardwareTelemetryStack } from '../components/watch/HardwareTelemetryStack';
+import { HardwareTelemetryStack, ShiftAlert, useHealth } from '../components/watch/HardwareTelemetryStack';
 import { SentinelBar } from '../components/link/SentinelBar';
+import { HowMeasured } from '../components/watch/HowMeasured';
+import { joins, momentsOf, type Moment } from '../components/watch/moments';
 import { Monitor, PICTURES, useSamplePrint } from '../components/watch/Monitor';
 import { PeelLab, type PeelJob } from '../components/watch/PeelLab';
+import { ResumeShift, SwapTimes } from '../components/watch/RealPrints';
 import { PrintReceiptCard } from '../components/studio/PrintReceiptCard';
 import {
   swapWords,
@@ -62,6 +64,7 @@ import {
   troubleOf,
   type Trouble,
 } from '../lib/printerLink';
+import { reviewNotes } from '../lib/plateChecks';
 import { bindFile, telemetryFrom } from '../lib/printReceipt';
 import { cardFromLive } from '../lib/receiptCard';
 import type {
@@ -103,8 +106,8 @@ const DEMO_FRAMES: WatchStatusV2[] = demoTrace.frames.map((frame) => ({
   bays: DEMO_BAYS,
   swaps: DEMO_SWAPS,
 }));
-/** The example opens at layer 28: mid-print, with head 4 at work. */
-const MID_PRINT = 2;
+/** The example rests at layer 28, with head 4 at work. */
+const REST = { layer: 28, head: 4 };
 /** Start on the example's line: the moment before Layer 1, so nothing has printed yet. */
 const HELD_FRAME: WatchStatusV2 = {
   ...DEMO_FRAMES[0],
@@ -114,9 +117,34 @@ const HELD_FRAME: WatchStatusV2 = {
   activeHead: undefined,
   event: 'Nothing has printed yet.',
 };
-/** How long Play holds each step. */
-const STEP_MS = 2000;
+/** How long Play holds each step, and how fast the print grows by itself when the page opens. */
+const STEP_MS = 110;
+const OPENING_MS = 55;
 const NO_COLORS = [null, null, null, null];
+
+/** What the example's printer would say at this moment. The layer and the head are the file's own. */
+function demoStatus(moment: Moment | undefined, last: boolean): WatchStatusV2 {
+  if (!moment?.layer) return HELD_FRAME;
+  if (last) return DEMO_FRAMES[DEMO_FRAMES.length - 1];
+  const frame = DEMO_FRAMES.filter((f) => f.state === 'printing' && (f.layer ?? 0) <= moment.layer).at(-1) ?? DEMO_FRAMES[0];
+  return {
+    ...frame,
+    layer: moment.layer,
+    progressPct: moment.at,
+    activeHead: moment.head,
+    event: undefined,
+  };
+}
+
+/** The example's readings up to a moment. One that names a head the file does not print with there says nothing about heads. */
+function demoReadings(moments: Moment[], { layer = 0, state }: WatchStatusV2): WatchStatusV2[] {
+  const prints = (at?: number | null, head?: number | null) =>
+    !head || moments.some((m) => m.layer === at && m.head === head);
+  const seen = DEMO_FRAMES.filter((f) => (f.layer ?? 0) <= (layer ?? 0) && (f.state !== 'complete' || state === 'complete'));
+  return (seen.length ? seen : [HELD_FRAME]).map((f) =>
+    prints(f.layer, f.activeHead) ? f : { ...f, activeHead: undefined, event: undefined },
+  );
+}
 
 /* The printer */
 
@@ -429,19 +457,6 @@ function useConfirmed(answer: FileAnswer | undefined, bays: BayStatus[] | undefi
 
 /* Words */
 
-const JOB_WORDS: Record<string, string> = {
-  printing: 'Printing',
-  paused: 'Paused',
-  complete: 'Finished',
-  standby: 'Not printing',
-  // The printer reports this one with the British spelling.
-  cancelled: 'Canceled',
-  canceled: 'Canceled',
-  error: 'Stopped with an error',
-};
-const jobState = (state: string) =>
-  JOB_WORDS[state] ?? state.charAt(0).toUpperCase() + state.slice(1);
-
 /** How far along a reading says it is, from 0 to 100, or null when it does not say. */
 function knownProgress({ progressPct, layer, totalLayers }: WatchStatusV2): number | null {
   return progressPct ?? (totalLayers && layer != null ? (100 * layer) / totalLayers : null);
@@ -492,50 +507,102 @@ function pauseSpans(status: WatchStatusV2 | undefined): PauseSpan[] {
 
 /* Under the monitor */
 
+/** The headline says it, so nobody has to look for it. */
+function headline(trouble: Trouble | null, status: WatchStatusV2 | undefined): string {
+  if (trouble)
+    return {
+      host_unreachable: 'Your computer is not answering',
+      printer_unreachable: 'Your U1 is not answering',
+      access_denied: 'No access to your U1',
+      stale_reading: 'Waiting for your U1',
+      user_disconnected: 'Disconnected from your U1',
+    }[trouble];
+  switch (status?.state) {
+    case 'printing':
+      return 'Your U1 is printing';
+    case 'paused':
+      return 'Your U1 is paused';
+    case 'complete':
+      return 'Your print is finished';
+    case 'cancelled':
+    case 'canceled':
+      return 'Your print was canceled';
+    case 'error':
+      return 'Your U1 stopped with an error';
+    default:
+      return 'Your U1 is not printing';
+  }
+}
+
 /** One plain line about the print. It never covers the picture. */
-function StatusLine({ status, waiting }: { status: WatchStatusV2; waiting?: boolean }) {
+function StatusLine({ status, example }: { status: WatchStatusV2; example: boolean }) {
   const { state, layer, totalLayers, activeHead } = status;
   const head = status.heads?.find((h) => h.head === activeHead);
-  // The example's Start is the moment before the print, so it has no layer and no progress yet.
-  if (waiting)
+  if (example)
     return (
-      <div className="monitor-status">
-        <strong>Ready to start</strong>
-        {!!totalLayers && <span className="number">{totalLayers} layers</span>}
-        {status.jobName && <span className="monitor-job mono muted">{status.jobName}</span>}
-      </div>
+      <p className="monitor-status number">
+        <strong>Demo</strong>
+        <span>
+          {!layer
+            ? `Nothing printed yet, ${totalLayers} layers to go`
+            : state === 'complete'
+              ? `Finished, ${totalLayers} layers`
+              : `Layer ${layer} of ${totalLayers}, Head ${activeHead}`}
+        </span>
+      </p>
     );
   return (
-    <div className="monitor-status">
-      {state && <strong>{jobState(state)}</strong>}
+    <p className="monitor-status number">
       {!!totalLayers && layer != null && (
-        <span className="number">
+        <strong>
           Layer {layer} of {totalLayers}
-        </span>
+        </strong>
       )}
-      {knownProgress(status) !== null && (
-        <span className="number">{Math.round(progressOf(status))}%</span>
-      )}
-      {state === 'printing' && layer == null && <span className="muted">Layer unknown</span>}
+      {knownProgress(status) !== null && <span>{Math.round(progressOf(status))}%</span>}
+      {state === 'printing' && layer == null && <span>Layer unknown</span>}
       {head && (
-        <span className="number">
+        <span>
           Head {head.head}
           {head.tempC != null && ` at ${Math.round(head.tempC)} °C`}
         </span>
       )}
-      {status.jobName && <span className="monitor-job mono muted">{status.jobName}</span>}
-    </div>
+      {status.jobName && <span className="monitor-job mono">{status.jobName}</span>}
+    </p>
   );
 }
+
+/** A button for a sliced file, with the picker behind it. */
+function ChooseFile({ look, label, choose }: { look: string; label: string; choose: (file: File) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" className={look} onClick={() => input.current?.click()}>
+        {label}
+      </button>
+      <input
+        type="file"
+        hidden
+        ref={input}
+        accept=".3mf,.gcode,.gco,.g"
+        aria-label="Choose a sliced file"
+        onChange={(e) => {
+          const next = e.target.files?.[0];
+          if (next) choose(next);
+          e.target.value = '';
+        }}
+      />
+    </>
+  );
+}
+
+const FORGOTTEN = 'The page was reloaded, so choose your file again.';
 
 /* The answer */
 
 export function Answer({
   answer,
   result,
-  report = answer?.checked?.report,
   example,
-  held: atStart,
   forgotten,
   choose,
   openInStudio,
@@ -543,16 +610,12 @@ export function Answer({
   /** The visitor's own file, once there is one. */
   answer?: FileAnswer;
   result?: PreflightResult;
-  /** The check behind `result`. The demo has one of its own before there is a file. */
-  report?: U1GcodeVerifyReport;
   example: boolean;
-  /** The example is stepped back to the moment before Layer 1. */
-  held: boolean;
   forgotten: boolean;
   choose: (file: File) => void;
   openInStudio: (file: File) => void;
 }) {
-  const input = useRef<HTMLInputElement>(null);
+  const report = answer?.checked?.report;
   const held = result?.heads.filter((h) => h.tone === 'hold') ?? [];
   const short = held.some((h) => /only preloaded/.test(h.headline));
   const { file, checked, problem, model } = answer ?? {};
@@ -570,7 +633,13 @@ export function Answer({
         : file
           ? 'checking'
           : undefined;
-  const notes = state === 'notes' && report && result ? answerNotes(report, result, checked) : [];
+  // Only a file that passed gets as far as waiting for the printer.
+  const busy = state === 'printer' && !!result && /busy/.test(result.jobHoldReason ?? '');
+  const silent = state === 'printer' && !!result && /^No reading/.test(result.jobHoldReason ?? '');
+  const notes = !report || !result ? []
+    : state === 'notes' ? answerNotes(report, result, checked)
+    // The file passed, so what is worth reading about it is not held back until the printer is free.
+    : busy || silent ? reviewNotes(report) : [];
   const title = problem
     ? problem.title
     : model
@@ -578,10 +647,12 @@ export function Answer({
       : result
         ? made
           ? `Demo: ${result.headline}`
-          : result.headline
+          : busy || silent
+            ? `${several ? `Plate ${checked.plate}` : 'Your file'} passed its check`
+            : result.headline
         : file
           ? 'Checking your file'
-          : 'Loaded for this file?';
+          : 'Compare your sliced file';
   const text = problem
     ? problem.text
     : model
@@ -590,7 +661,7 @@ export function Answer({
         ? file
           ? 'Drawplate is reading every line of it.'
           : forgotten
-            ? 'The page was reloaded, so choose your file again.'
+            ? FORGOTTEN
             : 'Choose the file you are about to print. Drawplate compares it with what is really at each nozzle.'
         : fault
           ? fault
@@ -600,6 +671,10 @@ export function Answer({
           ? several
             ? `Each head used on Plate ${checked.plate} reports filament at the nozzle.`
             : 'Every head this file uses has filament at the nozzle.'
+          : busy
+            ? 'Drawplate compares the spools again when this print ends.'
+          : silent
+            ? 'Drawplate compares the spools once your U1 answers.'
           : result.jobHoldReason
             ? 'Drawplate will check again when that changes.'
             : short
@@ -614,7 +689,7 @@ export function Answer({
     <section className="load-answer" aria-labelledby="load-title" aria-busy={state === 'checking'} data-state={state}>
       <AnswerHead
         state={state}
-        word={model ? 'Not sliced yet' : state === 'printer' && /busy/.test(title) ? 'Printer busy' : undefined}
+        word={model ? 'Not sliced yet' : busy ? 'Printer busy' : undefined}
       >
         <h2 id="load-title" aria-live="polite">
           {title.replace(/(Head|Plate) (?=\d)/g, '$1\u00a0')}
@@ -637,38 +712,15 @@ export function Answer({
       <div className="load-actions">
         {/* A file that cannot be printed yet is dealt with in Studio, so that leads. */}
         {(fault || model) && file && studio('btn btn-primary')}
-        <button
-          type="button"
-          className={(fault || model) && file ? 'btn btn-raised' : 'btn btn-primary'}
-          onClick={() => input.current?.click()}
-        >
-          {file ? 'Choose another file' : 'Choose sliced file'}
-        </button>
-        {!fault && !model && (several || (file && notes.length > 1)) && studio('btn btn-raised')}
-        <input
-          type="file"
-          hidden
-          ref={input}
-          accept=".3mf,.gcode,.gco,.g"
-          aria-label="Choose a sliced file"
-          onChange={(e) => {
-            const next = e.target.files?.[0];
-            if (next) choose(next);
-            e.target.value = '';
-          }}
+        <ChooseFile
+          look={(fault || model) && file ? 'btn btn-raised' : 'btn btn-primary'}
+          label={file ? 'Choose another file' : 'Choose sliced file'}
+          choose={choose}
         />
+        {!fault && !model && (several || (file && notes.length > 1)) && studio('btn btn-raised')}
       </div>
-      {example && (
-        <p className="small muted">
-          {file && (fault || !result)
-            ? 'This is about your file. The printer view on this page is still the demo.'
-            : file
-            ? 'Compared with the demo printer below, not with yours.'
-            : result?.go && !atStart
-              ? 'Demo 4-head run in progress (0.6 mm nozzle profile). Drag to Start to see the check before printing.'
-              : 'Pre-print check right before Layer 1 of the demo print.'}
-        </p>
-      )}
+      {/* A good file already says that it was compared with a made-up printer. */}
+      {example && file && !made && <p>This is about your file. The print on this page is still the demo.</p>}
     </section>
   );
 }
@@ -762,7 +814,16 @@ function TempChart({
   );
 }
 
-function Temperatures({ history, trace }: { history: Reading[]; trace?: WatchStatusV2[] }) {
+function Temperatures({
+  history,
+  trace,
+  swaps,
+}: {
+  history: Reading[];
+  trace?: WatchStatusV2[];
+  /** What the stopwatch says about the head changes of a real print. */
+  swaps?: string;
+}) {
   const status = history.at(-1)?.status;
   const events = history
     .filter(({ status: s }, i) => {
@@ -774,7 +835,7 @@ function Temperatures({ history, trace }: { history: Reading[]; trace?: WatchSta
     .slice(-5)
     .reverse();
   return (
-    <>
+    <div className="stack temp-stack">
       {status?.bedTempC != null && (
         <p className="number">
           <strong>Bed {Math.round(status.bedTempC)} °C</strong>
@@ -803,7 +864,8 @@ function Temperatures({ history, trace }: { history: Reading[]; trace?: WatchSta
       ) : (
         <p>Nothing yet. Head changes will show up here.</p>
       )}
-    </>
+      {swaps && <p className="number">{swaps}</p>}
+    </div>
   );
 }
 
@@ -837,73 +899,68 @@ function Connect() {
     ? `printf 'PIN, 8 or more characters: '; read -rs DRAWPLATE_PIN; echo; export DRAWPLATE_PIN; ${run} --host 0.0.0.0`
     : run;
   return (
-    <div className="connect-grid">
-      <div className="stack">
-        <label className="field">
-          Printer IP address
-          <input
-            type="text"
-            placeholder={EXAMPLE_IP}
-            spellCheck={false}
-            autoComplete="off"
-            value={ip}
-            onChange={(e) => setIp(e.target.value)}
-          />
-        </label>
-        <p className="small muted">
-          {address && !ipReady
-            ? 'Type the whole address, like ' + EXAMPLE_IP + '.'
-            : "On your printer's screen, under network settings."}
-        </p>
-        <div className="reach">
-          <Segments label="Who can watch" items={REACH} value={reach} set={setReach} />
-        </div>
-        {shared && (
-          <p className="small muted">
-            The command asks for a PIN when it runs. Use at least 8 characters and keep it private. It
-            is written for macOS and Linux. On Windows, set DRAWPLATE_PIN first.
+    <section className="wrap watch-idea connect" id="connect" aria-labelledby="connect-title">
+      <h2 id="connect-title" tabIndex={-1}>
+        Connect your own U1
+      </h2>
+      <p className="lead">
+        A website cannot reach a printer, but a small app on your computer can. It reads your U1 and never
+        controls it.
+      </p>
+      <ol>
+        <li>
+          <h3>Find your printer’s address</h3>
+          <label className="field">
+            Printer IP address
+            <input
+              type="text"
+              placeholder={EXAMPLE_IP}
+              spellCheck={false}
+              autoComplete="off"
+              value={ip}
+              onChange={(e) => setIp(e.target.value)}
+            />
+          </label>
+          <p id="copy-blocker">
+            {address && !ipReady ? blocker : "It is on your printer's screen, under network settings."}
           </p>
-        )}
-      </div>
-      <div className="stack">
-        <p>
-          On a computer at home that stays on, with Node.js 20, build Drawplate once and run this in
-          its folder. It can read your printer and never control it.
-        </p>
-        <div className="copy-line">
-          <code>{command}</code>
-          {!blocker ? (
-            <Copy key={command} className="btn btn-raised" value={command} label="Copy command" />
-          ) : (
-            <button
-              type="button"
-              className="btn btn-raised"
-              disabled
-              aria-describedby="copy-blocker"
-            >
-              Copy command
-            </button>
+          <Segments label="Who can watch" visibleLabel="Who can watch" items={REACH} value={reach} set={setReach} />
+        </li>
+        <li>
+          <h3>Run this on a computer that stays on</h3>
+          <div className="copy-line">
+            <code>{command}</code>
+            {!blocker ? (
+              <Copy key={command} className="btn btn-raised" value={command} label="Copy command" />
+            ) : (
+              <button type="button" className="btn btn-raised" disabled aria-describedby="copy-blocker">
+                {address ? 'Copy command' : 'Type the address first'}
+              </button>
+            )}
+          </div>
+          <p>It needs Node.js 20. Build Drawplate once, then run this in its folder.</p>
+          {shared && (
+            <p>
+              The command asks for a PIN when it runs. Use at least 8 characters and keep it private. It is
+              written for macOS and Linux. On Windows, set DRAWPLATE_PIN first.
+            </p>
           )}
-        </div>
-        {blocker && (
-          <p className="small" id="copy-blocker">
-            <strong>{blocker}</strong>
-          </p>
-        )}
-        <p className="small muted">
-          {shared
-            ? "On your phone, open port 7894 at that computer's own address and add /watch. It uses plain HTTP, so only do this on a network you trust."
-            : 'Then open the address it prints. This page will show your own printer.'}
-        </p>
-        {REPO_PUBLIC && (
-          <div className="actions">
-            <RepoLink className="btn btn-raised" path="#readme">
+          {REPO_PUBLIC && (
+            <RepoLink className="page-link" path="#readme">
               Steps on GitHub
             </RepoLink>
-          </div>
-        )}
-      </div>
-    </div>
+          )}
+        </li>
+        <li>
+          <h3>Open the address it prints</h3>
+          <p>
+            {shared
+              ? "On your phone, open port 7894 at that computer's own address and add /watch. It uses plain HTTP, so only do this on a network you trust."
+              : 'This page then shows your own printer.'}
+          </p>
+        </li>
+      </ol>
+    </section>
   );
 }
 
@@ -940,17 +997,14 @@ function PinForm({ done }: { done: () => void }) {
         }
       }}
     >
-      <h2 className="card-title">Enter your PIN to watch</h2>
-      <p className="muted">
-        Use the PIN you chose when you started Drawplate on your home computer.
-      </p>
+      <p className="lead">Use the PIN you chose when you started Drawplate on your home computer.</p>
       <label className="field">
         PIN
         <input type="password" name="pin" required disabled={checking} autoComplete="current-password" />
       </label>
       <div className="actions">
         {checking ? <U1Activity compact label="Checking your PIN" /> : (
-          <button className="btn btn-primary" type="submit">
+          <button className="btn btn-primary btn-large" type="submit">
             Watch my printer
           </button>
         )}
@@ -989,17 +1043,6 @@ export default function WatchPage({ nav, route }: { nav: Navigation; route: Rout
   const answer = useSliced(route.file, entry);
   const [dropped, drop] = useState<File[]>();
   const [peelExample, setPeelExample] = useState(false);
-
-  const pill =
-    trouble === 'access_denied'
-      ? 'Access denied'
-      : trouble === 'stale_reading'
-        ? 'Waiting for U1'
-        : trouble === 'user_disconnected'
-          ? 'Disconnected'
-          : offline
-            ? 'Offline'
-            : example && 'Demo';
 
   const live = example || offline || connecting ? undefined : latest?.status;
   const job = useMemo<PeelJob>(
@@ -1049,52 +1092,10 @@ export default function WatchPage({ nav, route }: { nav: Navigation; route: Rout
         />
       )}
       <SiteHeader nav={nav} page="watch" example={example && !peel} />
-      <main className="wrap hub watch">
-        {!peel && (
-          <div className="page-head">
-            <div className="watch-title">
-              <h1>Watch your U1</h1>
-              {pill && (
-                <span className={'pill' + (offline ? ' pill-warn' : '')} role="status">
-                  {pill}
-                </span>
-              )}
-            </div>
-            {views}
-          </div>
-        )}
+      {/* Undersides has the page shell to itself. Everything new here is under .watch-live. */}
+      <main className={peel ? 'wrap hub watch' : 'hub watch watch-live'}>
         {/* Nothing about a real print appears on the example. */}
         {!peel && !example && <SentinelBar />}
-        {!peel && (link === 'unreachable' || (watching && offline)) && (
-          <div className="notice" role="alert" data-verdict="printer">
-            <VerdictBadge state="printer" word="No live reading" />
-            <div className="stack tight">
-              {trouble === 'stale_reading' ? (
-                <U1Activity compact label={`Waiting for your U1. ${lastReadWords(readAt)}`} />
-              ) : (
-                <p>{TROUBLE_WORDS[trouble ?? 'host_unreachable']} {lastReadWords(readAt)}</p>
-              )}
-              {link === 'unreachable' && (
-                <div className="actions">
-                  <button type="button" className="btn btn-raised" onClick={printer.again}>
-                    Try again
-                  </button>
-                  <button type="button" className="btn btn-quiet" onClick={printer.showExample}>
-                    Show the demo
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-        {!peel && link === 'example' && (
-          <div className="notice" role="status">
-            <p>This is the built-in demo. It is not your U1 and nothing here comes from it.</p>
-            <button type="button" className="btn btn-raised" onClick={printer.again}>
-              Back to my U1
-            </button>
-          </div>
-        )}
         {peel ? (
           <PeelLab
             views={views}
@@ -1103,21 +1104,35 @@ export default function WatchPage({ nav, route }: { nav: Navigation; route: Rout
             dropped={dropped}
             setExample={setPeelExample}
           />
-        ) : link === 'loading' ? (
-          <U1Activity compact label="Looking for your printer" />
-        ) : connecting ? (
-          <U1Activity compact label="Waiting for the first reading" />
+        ) : link === 'loading' || connecting ? (
+          <section className="watch-hero" data-alone="">
+            <div className="watch-words">
+              <h1>Watch your U1 print</h1>
+              <U1Activity compact label={connecting ? 'Waiting for the first reading' : 'Looking for your printer'} />
+            </div>
+          </section>
         ) : link === 'auth' ? (
-          <PinForm done={printer.again} />
+          <section className="watch-hero" data-alone="">
+            <div className="watch-words">
+              <h1>Enter your PIN to watch</h1>
+              <PinForm done={printer.again} />
+            </div>
+          </section>
         ) : (
           <WatchView
             nav={nav}
+            views={views}
+            toConnect={route.hash === 'connect'}
             connected={link === 'connected'}
+            chosen={link === 'example'}
             forgotten={route.forgotten}
             example={example}
             trouble={trouble}
             gone={gone}
             history={history}
+            readAt={readAt}
+            again={printer.again}
+            showExample={link === 'unreachable' ? printer.showExample : undefined}
             answer={answer}
           />
         )}
@@ -1127,19 +1142,83 @@ export default function WatchPage({ nav, route }: { nav: Navigation; route: Rout
   );
 }
 
-function WatchView({
+/** Brings the steps into view, and tells a screen reader that they are there. */
+function showConnect() {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById('connect')?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+  document.getElementById('connect-title')?.focus({ preventScroll: true });
+}
+
+/** The demo print, moment by moment. It grows by itself once, and then the visitor decides. */
+function useDemo(moments: Moment[] | undefined, wanted: boolean) {
+  const end = moments ? moments.length - 1 : 0;
+  const rest = moments ? Math.max(0, moments.findIndex((m) => m.layer === REST.layer && m.head === REST.head)) : 0;
+  const [index, setIndex] = useState(0),
+    [playing, play] = useState<'opening' | 'all' | null>(null);
+  const begun = useRef(false);
+  useLayoutEffect(() => {
+    if (moments) setIndex(matchMedia('(prefers-reduced-motion: reduce)').matches ? rest : 1);
+  }, [moments]);
+  const target = playing === 'opening' ? rest : end;
+  useEffect(() => {
+    if (!playing || !wanted) return;
+    if (index >= target) {
+      play(null);
+      return;
+    }
+    const timer = setTimeout(() => setIndex(index + 1), playing === 'opening' ? OPENING_MS : STEP_MS);
+    return () => clearTimeout(timer);
+  }, [playing, index, target, wanted]);
+  /** The plate is on the page. Only now is there something to watch growing. */
+  const ready = useCallback(() => {
+    if (begun.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    begun.current = true;
+    setIndex(1);
+    play('opening');
+  }, []);
+  return {
+    index,
+    end,
+    ready,
+    playing: playing !== null,
+    seek(i: number) {
+      begun.current = true;
+      play(null);
+      setIndex(i);
+    },
+    toggle() {
+      begun.current = true;
+      if (!playing && index >= end) setIndex(0);
+      play(playing ? null : 'all');
+    },
+  };
+}
+
+export function WatchView({
   nav,
+  views,
+  toConnect,
   connected,
+  chosen,
   forgotten,
   example,
   trouble,
   gone,
   history,
+  readAt,
+  again,
+  showExample,
   answer,
 }: {
   nav: Navigation;
+  /** The switch to Undersides. */
+  views: ReactNode;
+  /** The address asks for the steps to connect a printer. */
+  toConnect: boolean;
   /** The home server is answering this page. */
   connected: boolean;
+  /** An owner asked for the demo while their own printer could not be reached. */
+  chosen: boolean;
   forgotten: boolean;
   example: boolean;
   /** Which part of the way to the printer is down, when one is. */
@@ -1147,39 +1226,34 @@ function WatchView({
   /** The last reply that had no printer behind it. */
   gone?: WatchStatusV2;
   history: Reading[];
+  readAt: number | null;
+  again: () => void;
+  /** Only there while nothing on the home computer answers. */
+  showExample?: () => void;
   answer?: FileAnswer;
 }) {
   const offline = trouble !== null;
+  // Read for as long as there is a printer behind the page, open fold or not, so "since this page opened" is true.
+  const health = useHealth(connected && !offline);
   const sample = useSamplePrint(example);
-  const [position, seek] = useState(MID_PRINT),
-    [playing, play] = useState(false),
-    [loaded, setLoaded] = useState<boolean | undefined>(undefined),
+  const moments = useMemo(() => sample.data && momentsOf(sample.data), [sample.data]);
+  const demo = useDemo(moments, example);
+  const moment = moments?.[demo.index];
+  const [loaded, setLoaded] = useState<boolean | undefined>(undefined),
     [captured, showCaptured] = useState(false),
     [picked, pickStill] = useState<string>();
-  const end = DEMO_FRAMES.length - 1;
   useEffect(() => {
-    if (!playing || !example) return;
-    if (position >= end) {
-      play(false);
-      return;
-    }
-    const timer = setTimeout(() => seek(position + 1), STEP_MS);
-    return () => clearTimeout(timer);
-  }, [playing, position, end, example]);
+    if (toConnect) showConnect();
+  }, [toConnect]);
 
   const latest = history.at(-1);
-  const waiting = example && position === 0;
-  const status = !example ? latest?.status : waiting ? HELD_FRAME : DEMO_FRAMES[position];
+  const status = example ? demoStatus(moment, demo.index === demo.end) : latest?.status;
   const readings: Reading[] = example
-    ? (waiting ? [HELD_FRAME] : DEMO_FRAMES.slice(0, position + 1)).map((s, i) => ({
-        at: i * STEP_MS,
-        serverMs: i * STEP_MS,
-        status: s,
-      }))
+    ? demoReadings(moments ?? [], demoStatus(moment, demo.index === demo.end)).map((s, i) => ({ at: i, serverMs: i, status: s }))
     : history;
 
-  /* What is loaded, compared with the file. Mid-print frames default to loaded unless toggled. */
-  const exampleLoaded = loaded ?? position > 0;
+  /* What is loaded, compared with the file. The demo shows the catch first. Beside your own file its heads are full. */
+  const exampleLoaded = loaded ?? !!answer;
   const bays = example
     ? exampleLoaded
       ? LOADED_BAYS
@@ -1218,11 +1292,9 @@ function WatchView({
   const now = status ? progressOf(status) : 0;
   const stills = total ? (recording?.stills ?? []) : [];
   const stops: Stop[] = example
-    ? DEMO_FRAMES.map((frame, i) => ({
-        at: i ? progressOf(frame) : 0,
-        words:
-          (i ? `Layer ${frame.layer} of ${frame.totalLayers}` : 'Ready to start') +
-          `, step ${i + 1} of ${DEMO_FRAMES.length}`,
+    ? (moments ?? []).map(({ at, layer, head }, i) => ({
+        at,
+        words: !i ? 'Nothing printed yet' : head ? `Layer ${layer} of ${total}, Head ${head}` : 'Finished',
       }))
     : stills.length
       ? [
@@ -1233,13 +1305,15 @@ function WatchView({
   const shown = stills.findIndex((s) => s.file === picked);
   const still = recording && shown >= 0 ? stills[shown] : undefined;
   const marks = useMemo(
-    () => swapMarks(example ? DEMO_FRAMES : history.map((r) => r.status)),
-    [example, history],
+    () =>
+      example
+        ? joins(moments ?? []).map(({ at, head, layer }) => ({ at, head, text: `Layer ${layer}: Head ${head} joins` }))
+        : swapMarks(history.map((r) => r.status)),
+    [example, history, moments],
   );
 
-  // When the two columns stack, keep a file's answer and confirmations together, ahead
-  // of the camera. The DOM and tab order agree, and the monitor itself never moves.
-  // The demo has no print to watch, so there the answer and its button come first as well.
+  // When the two columns stack, a file's answer and its confirmations stay together, ahead of the
+  // camera. The DOM and tab order agree, and the monitor itself never moves.
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 1023px)').matches);
   useEffect(() => {
     const screen = window.matchMedia('(max-width: 1023px)');
@@ -1247,23 +1321,18 @@ function WatchView({
     screen.addEventListener('change', update);
     return () => screen.removeEventListener('change', update);
   }, []);
-  const fileFirst = narrow && !!answer;
-  const answerFirst = fileFirst || (narrow && example);
-  const comparison = (
-    <Answer
-      answer={answer}
-      result={result}
-      report={report}
-      example={example}
-      held={waiting}
-      forgotten={forgotten}
-      choose={(file) => nav.go(watch, file)}
-      openInStudio={(file) => nav.go(app, file)}
-    />
+  const card = ['complete', 'cancelled', 'error'].includes(status?.state ?? '') ? cardFromLive(status) : null;
+  const fileFirst = narrow && !!answer && !example;
+  const choose = (file: File) => nav.go(watch, file);
+  const connect = (look: string) => (
+    <button type="button" className={look} onClick={showConnect}>
+      Connect my U1
+    </button>
   );
+  const rackBays = example && captured ? CAPTURED_BAYS : bays;
   const rack = (
     <BayRack
-      bays={example && captured ? CAPTURED_BAYS : bays}
+      bays={rackBays}
       // The file was checked against the rack above, not against the captured one.
       result={example && captured ? undefined : result}
       stale={offline && !example}
@@ -1273,12 +1342,8 @@ function WatchView({
           ? {
               view: captured ? 'Real U1' : exampleLoaded ? 'Loaded' : 'Before loading',
               setView: (view) => {
-                if (view === 'Real U1') {
-                  showCaptured(true);
-                } else {
-                  showCaptured(false);
-                  setLoaded(view === 'Loaded');
-                }
+                showCaptured(view === 'Real U1');
+                if (view !== 'Real U1') setLoaded(view === 'Loaded');
               },
             }
           : undefined
@@ -1288,14 +1353,77 @@ function WatchView({
 
   return (
     <>
-      {answerFirst && comparison}
-      {fileFirst && rack}
-      <div className="watch-stage">
+      <section className="watch-hero" data-live={!example || undefined}>
+        <div className="watch-words">
+          <h1>{example ? 'Watch your U1 print' : headline(trouble, status)}</h1>
+          {!example && <ShiftAlert health={health} />}
+          {trouble && !example && (
+            <div className="watch-trouble" role="alert">
+              {trouble === 'stale_reading' ? (
+                <U1Activity compact label={`Waiting for your U1. ${lastReadWords(readAt)}`} />
+              ) : (
+                <p className="lead">
+                  {TROUBLE_WORDS[trouble]} {lastReadWords(readAt)}
+                </p>
+              )}
+              {showExample && (
+                <div className="watch-actions">
+                  <button type="button" className={(answer ? 'btn btn-raised' : 'btn btn-primary') + ' btn-large'} onClick={again}>
+                    Try again
+                  </button>
+                  <button type="button" className="btn btn-raised btn-large" onClick={showExample}>
+                    Show the demo
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          {example && !answer ? (
+            <>
+              <p className="lead">
+                {chosen
+                  ? 'This is the built-in demo. It is not your U1 and nothing here comes from it.'
+                  : 'See each layer, the camera and all four spools in one place. This one is a demo.'}
+              </p>
+              {forgotten && <p role="status">{FORGOTTEN}</p>}
+              <div className="watch-actions">
+                {chosen ? (
+                  <button type="button" className="btn btn-primary btn-large" onClick={again}>
+                    Back to my U1
+                  </button>
+                ) : (
+                  connect('btn btn-primary btn-large')
+                )}
+                <ChooseFile look="btn btn-raised btn-large" label="Choose sliced file" choose={choose} />
+              </div>
+            </>
+          ) : trouble && !answer ? (
+            // With no printer to compare it with, a file is the lesser thing to do here.
+            <div>
+              {forgotten && <p role="status">{FORGOTTEN}</p>}
+              <ChooseFile look="page-link" label="Check a sliced file without the printer" choose={choose} />
+            </div>
+          ) : (
+            <Answer
+              answer={answer}
+              result={result}
+              example={example}
+              forgotten={forgotten}
+              choose={choose}
+              openInStudio={(file) => nav.go(app, file)}
+            />
+          )}
+          {example && answer && connect('page-link')}
+        </div>
+        {fileFirst && rack}
         <div className="watch-screen">
           <Monitor
             example={example}
+            slate={nav.slate}
             status={status}
             sample={sample}
+            moment={moment}
+            ready={demo.ready}
             print={
               !example && own && answer
                 ? {
@@ -1315,35 +1443,18 @@ function WatchView({
                 : undefined
             }
           />
-          {status && !offline && (
-            <>
-              <StatusLine status={status} waiting={waiting} />
+          {status && !offline && (example || total > 0 || stops.length > 0 || status.state === 'printing') && (
+            <div className="watch-bar">
               <Timeline
                 position={now}
                 marks={marks}
                 pauses={pauseSpans(status)}
                 stops={stops}
-                index={example ? position : shown >= 0 ? shown : stops.length - 1}
-                pick={(i) => {
-                  if (example) {
-                    play(false);
-                    seek(i);
-                  } else pickStill(stills[i]?.file);
-                }}
-                ends={['Start', total ? `Layer ${total}` : 'End']}
-                summary={swapWords(status.swaps, example)}
-                play={
-                  example && (
-                    <Play
-                      playing={playing}
-                      toggle={() => {
-                        if (!playing && position >= end) seek(0);
-                        play(!playing);
-                      }}
-                    />
-                  )
-                }
+                index={example ? demo.index : shown >= 0 ? shown : stops.length - 1}
+                pick={(i) => (example ? demo.seek(i) : pickStill(stills[i]?.file))}
+                play={example && <Play playing={demo.playing} toggle={demo.toggle} />}
               >
+                <StatusLine status={status} example={example} />
                 {still ? (
                   <p>
                     Saved picture from layer {still.layer}.{' '}
@@ -1352,46 +1463,51 @@ function WatchView({
                     </button>
                   </p>
                 ) : (
-                  !hush && status.event && <p>{status.event}</p>
+                  !example && status.event && <p>{status.event}</p>
                 )}
               </Timeline>
-            </>
+            </div>
           )}
         </div>
-        <div className="watch-aside">
-          {!answerFirst && comparison}
-          {!offline && (
-            <HardwareTelemetryStack
-              connected={connected}
-              example={example}
-              swaps={example ? undefined : status?.swaps}
-            />
-          )}
+        <div className="watch-views">{views}</div>
+      </section>
+      {card && (
+        <div className="wrap watch-idea">
+          <PrintReceiptCard key={status?.job?.file ?? status?.jobName} data={card} />
         </div>
-      </div>
-      {!fileFirst && rack}
-      {['complete', 'cancelled', 'error'].includes(status?.state ?? '') && (
-        <PrintReceiptCard key={status?.job?.file ?? status?.jobName} data={cardFromLive(status)} />
       )}
-      <div className="watch-more">
-        {!offline && readings.length > 0 && (
-          <Disclosure label="Temperatures and events">
-            <Temperatures
-              history={
-                hush
-                  ? readings.map((r) => ({ ...r, status: { ...r.status, event: undefined } }))
-                  : readings
-              }
-              trace={example ? DEMO_FRAMES : undefined}
-            />
-          </Disclosure>
-        )}
-        {example && (
-          <Disclosure label="Connect my U1">
-            <Connect />
-          </Disclosure>
-        )}
-      </div>
+      {!fileFirst && rack}
+      {example && (
+        <>
+          <SwapTimes />
+          <ResumeShift />
+          <Connect />
+        </>
+      )}
+      {!offline && (
+        <section className="wrap watch-idea finer" aria-labelledby="finer-title">
+          <h2 id="finer-title">The finer readings</h2>
+          {readings.length > 0 && (
+            <details className="watch-fold">
+              <summary className="btn btn-raised">Temperatures and events</summary>
+              <Temperatures
+                swaps={example ? undefined : swapWords(status?.swaps)}
+                history={
+                  hush
+                    ? readings.map((r) => ({ ...r, status: { ...r.status, event: undefined } }))
+                    : readings
+                }
+                trace={example ? DEMO_FRAMES : undefined}
+              />
+            </details>
+          )}
+          <HeadFacts bays={rackBays} />
+          <HardwareTelemetryStack health={health} example={example} />
+        </section>
+      )}
+      {example && (
+        <HowMeasured fileNotes={!answer && report && result ? answerNotes(report, result) : []} />
+      )}
     </>
   );
 }

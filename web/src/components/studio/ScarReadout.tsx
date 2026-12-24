@@ -56,7 +56,7 @@ function spareHead({ stl, choices, polymers }: Project, review: ProjectReview) {
 }
 
 /** Easy-peel has something to say about this model. */
-const concernsSupport = ({ scarMap, status, releaseSupport }: ProjectReview) =>
+export const concernsSupport = ({ scarMap, status, releaseSupport }: ProjectReview) =>
   (scarMap?.totalAreaCm2 ?? 0) > 0 || !!status || !!releaseSupport;
 
 /** The easy-peel switch can do something for this model, or is already on. */
@@ -94,45 +94,17 @@ export function supportOffer(project: Project, review: ProjectReview) {
 /** The release layer in 3D, the same teal as --release in each theme, whatever the spool is. */
 export const releaseTint = (slate: boolean) => (slate ? '#2DD4BF' : SCAR_RELEASE);
 
-/** One measured value. The unit stays beside it in the text font, where it is easy to read. */
-function Reading({ value, unit, tone }: { value: string; unit: string; tone?: string }) {
-  return (
-    <strong className={tone ? 'reading ' + tone : 'reading'}>
-      {value}
-      <span className="reading-unit">{'\u00a0' + unit}</span>
-    </strong>
-  );
-}
-
 function Area({ cm2, color, children }: { cm2: number; color: string; children: ReactNode }) {
   return (
     <li>
-      <Reading value={cm2.toFixed(1)} unit="cm²" />{' '}
+      <strong className="hero-number">
+        {cm2.toFixed(1)} <span>cm²</span>
+      </strong>{' '}
       <span className="reading-name">
         <Swatch color={color} />
         <span>{children}</span>
       </span>
     </li>
-  );
-}
-
-/** What the colors on the model mean, in one line under it. */
-export function ScarKey({ review: { scarMap, release } }: { review: ProjectReview }) {
-  return (
-    <ul className="scar-key">
-      {(scarMap?.bedAreaCm2 ?? 0) > 0 && (
-        <li>
-          <Swatch color={release ? 'var(--release)' : SCAR_BED} />
-          {release ? `Teal: ${release.material} layer` : 'Red: over the bed'}
-        </li>
-      )}
-      {(scarMap?.modelAreaCm2 ?? 0) > 0 && (
-        <li>
-          <Swatch color={SCAR_MODEL} />
-          Amber: on the part
-        </li>
-      )}
-    </ul>
   );
 }
 
@@ -158,8 +130,7 @@ export function ScarReadout({
   // nothing: it is only on when an answer in hand has a release layer.
   if (!review)
     return project.pending ? (
-      <section className="bench-readout" aria-label="Overhang areas" aria-busy="true">
-        {null}
+      <section className="scar-readout" aria-label="Overhang areas" aria-busy="true">
         <Toggle
           label="Easy-peel supports"
           hint="Updating the saved copy"
@@ -175,7 +146,7 @@ export function ScarReadout({
   const bed = scarMap?.bedAreaCm2 ?? 0,
     model = scarMap?.modelAreaCm2 ?? 0;
   return (
-    <section className="bench-readout" aria-label="Overhang areas">
+    <section className="scar-readout" aria-label="Overhang areas">
       {!bed && model > 0 && turn ? (
         // The one thing to look at on this model, so the words themselves take you there.
         <button type="button" className="btn btn-raised scar-jump" onClick={turn}>
@@ -183,7 +154,7 @@ export function ScarReadout({
           <span>
             {areaText(model)} lands on printed plastic
             <span className="muted">
-              {fromAbove ? 'Show it from below' : 'Shown in amber. Back to the top view'}
+              {fromAbove ? 'Show it from below' : 'Shown in pale red. Back to the top view'}
             </span>
           </span>
         </button>
@@ -254,10 +225,7 @@ export function ScarReadout({
   );
 }
 
-/**
- * For a melt jam: how hard the head is pushed, over the most its filament can melt, then the one
- * number that ends it.
- */
+/** For a head past its flow limit: the one number that ends it, then how hard the head is pushed now. */
 export function FlowReadout({ check }: { check: Check }) {
   const { flow, report, markers } = reviewCheck(check);
   const { selected, previewing, source } = check;
@@ -273,39 +241,28 @@ export function FlowReadout({ check }: { check: Check }) {
   const nozzleMm = report.headNozzleMm[head - 1] ?? check.nozzleMm;
   const demo = source?.sample === 'tpu-spike' && !check.custom;
   return (
-    <section className="bench-readout" aria-label="Melt flow">
-      <ul className="readings" role="status">
-        <li>
-          <Reading
-            value={(fixed ? flow.after! : flow.before).toFixed(2)}
-            unit="mm³/s"
-            tone={fixed ? 'safe' : 'fault'}
-          />{' '}
-          <span className="reading-name">
-            {fixed ? `peak on Head\u00a0${head} in the fixed copy` : `peak melt flow on Head\u00a0${head}`}
-          </span>
-        </li>
-        <li>
-          <Reading value={cap} unit="mm³/s" />{' '}
-          <span className="reading-name">
-            {demo
-              ? `safe cap for ${DEMO_TPU}`
-              : `safe cap for ${filament}` + (nozzleMm ? ` on a ${nozzleMm}\u00a0mm nozzle` : '')}
-          </span>
-        </li>
-      </ul>
+    <div className="flow-set" role="group" aria-label="Melt flow">
       {setting && (
-        <div className="orca-set">
-          <h2 className="label">
-            Set Head&nbsp;{head} {filament} max volumetric speed to{' '}
-            <span className="nowrap">{setting} mm³/s</span> in Orca
-          </h2>
-          {/* On an example this is the main button once the fix is on the plate. */}
-          {source?.origin === 'user' && (
-            <Copy key={setting} value={setting} label="Copy Orca setting" />
-          )}
-        </div>
+        <>
+          <strong className="hero-number">
+            {setting} <span>mm³/s</span>
+          </strong>
+          <h3>
+            Max volumetric speed for {filament} on Head&nbsp;{head}
+          </h3>
+        </>
       )}
-    </section>
+      <p className="muted" role="status">
+        {fixed
+          ? `${flow.after!.toFixed(2)}\u00a0mm³/s peak on Head\u00a0${head} in the fixed copy, under the `
+          : `${flow.before.toFixed(2)}\u00a0mm³/s peak melt flow on Head\u00a0${head}, over the `}
+        {cap}{' '}
+        {demo
+          ? `safe cap for ${DEMO_TPU}`
+          : `safe cap for ${filament}` + (nozzleMm ? ` on a ${nozzleMm}\u00a0mm nozzle` : '')}
+        .
+      </p>
+      {setting && <Copy key={setting} value={setting} label="Copy Orca setting" className="btn btn-raised" />}
+    </div>
   );
 }

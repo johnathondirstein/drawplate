@@ -196,7 +196,9 @@ test('Watch says what is wrong with your own file, in the words Studio uses', as
   assert.match(page, /const made = example && !!result && !problem && !model && !fault;/);
   assert.match(page, /: fault\s*\? fault/);
   assert.match(page, /const hush = example && !!own && !!fileProblem\(own\.report\);/);
-  assert.match(page, /!hush && status\.event && <p>\{status\.event\}<\/p>/);
+  // The demo's own remarks never stand beside the print, with or without a file of yours.
+  assert.match(page, /!example && status\.event && <p>\{status\.event\}<\/p>/);
+  assert.equal(page.match(/<p>\{status\.event\}<\/p>/g).length, 1);
   assert.match(page, /hush\s*\? readings\.map\([^\n]*event: undefined/);
 });
 
@@ -325,8 +327,17 @@ test('the sealed exam line and its section say what spec/facts.json records, lim
   for (const words of [exam.pct, `${exam.files} files with ${exam.slicerVersion}`, `all ${exam.mustFail} planted faults, of ${exam.defectKinds} kinds`,
     `The ${exam.missed} it got wrong were good files`, 'Nobody else has repeated it', 'The second stays incomplete', 'a log cannot see if layers line up',
     'we cannot say which one helped', 'Whether the printer probes every corner of it is not measured', 'on our Mac', 'Nothing is sent to control your U1',
-    'What Drawplate cannot check, it never calls a pass'])
+    'What Drawplate cannot check, it never calls a pass', 'no log of it was kept',
+    'wrote this file to trip the flow check. It is not a slicer export', 'look at the prime tower in Orca’s preview',
+    `The plate in the photo had ${SWAPS.strayOrangePlateSwaps} of the extra swaps`, 'Drawplate adds a note about such a head, and the file can still pass',
+    'not roughness or the force to pull supports off', 'lines 90 degrees apart'])
     assert.ok(strip.includes(words), words);
+  // The swap count belongs to a whole project and the photo to one of its plates. The page keeps them apart.
+  assert.match(landing, /204 head swaps where 16 would do<\/h2><p>That was one whole project\. On one plate, the orange head had almost nothing to print/);
+  // A missing download has to stop the command, and there is no build for Intel Macs.
+  const { PAIR_ON_A_MAC } = await import('../src/lib/basics.ts');
+  assert.match(PAIR_ON_A_MAC, /curl -fL \S+drawplate-macos-arm64\.tar\.gz \| tar xz && /);
+  assert.match(landing, /Apple chips only\./);
   assert.match(strip, /Nobody has printed a copy that Drawplate moved/);
   const runs = plain(await markup('/src/pages/DevelopersPage.tsx', 'PrintRuns'));
   for (const words of ['INCOMPLETE', 'no measurement of how layers line up', 'have not been inspected', 'on our own Mac'])

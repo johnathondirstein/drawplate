@@ -71,42 +71,42 @@ export function animateLayers(canvas: HTMLCanvasElement, compact: boolean) {
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     const shade = ctx.createRadialGradient(150, 0, 5, 150, 0, 126);
-    shade.addColorStop(0, 'rgba(18,14,11,.25)');
-    shade.addColorStop(1, 'rgba(18,14,11,0)');
+    shade.addColorStop(0, 'rgba(14,16,18,.25)');
+    shade.addColorStop(1, 'rgba(14,16,18,0)');
     ctx.save();
     ctx.translate(0, 166);
     ctx.scale(1, 0.4);
     ctx.fillStyle = shade;
     ctx.fillRect(18, -130, 264, 260);
     ctx.restore();
-    layer(-lift, 9, 77, ['#585d61','#303438','#191b1d','#0c0d10','#878782']);
+    layer(-lift, 9, 77, ['#585d61','#303438','#191b1d','#0c0d10','#838a93']);
     line(square(-lift + 0.8,68),'#999c9e',0.8);
     const mid = 3 - spread * 2;
-    layer(mid, 7, 68, ['#ffae53','#ff621f','#e5470f','#b73309','#ffcc85']);
+    layer(mid, 7, 68, ['#6fe3cf','#17b8a0','#0e8f7c','#0a6d5f','#a9f2e5']);
     if (!compact) for (let x = -64; x < 67; x += 4) {
-      line(path([point(x,mid,-67),point(x,mid,67)]),'rgba(167,45,3,.45)',1);
+      line(path([point(x,mid,-67),point(x,mid,67)]),'rgba(10,109,95,.45)',1);
     }
     const top = lift + 11;
-    layer(top, 11, 73, ['#fffef9','#e1e1da','#a5a7a1','#83847f','#fffffa']);
+    layer(top, 11, 73, ['#ffffff','#dfe3e8','#a2a8b0','#80868e','#ffffff']);
     const sweep = 56 * Math.sin(phase + 0.4);
     if (!compact) {
-      line(square(top,62),'#bdc0ba',1.15);
+      line(square(top,62),'#b9bec6',1.15);
       for (let i = -48; i <= 48; i += 12) {
-        line(path([point(i,top,-61),point(i,top,61)]),'#ced0ca',0.75);
-        line(path([point(-61,top,i),point(61,top,i)]),'#ced0ca',0.75);
+        line(path([point(i,top,-61),point(i,top,61)]),'#cbd0d7',0.75);
+        line(path([point(-61,top,i),point(61,top,i)]),'#cbd0d7',0.75);
       }
       for (let i = 0; i < 4; i++) {
         const x = i * 14 - 21;
-        line(path([point(x, -lift-4.4, 77),point(x+5,-lift-4.4,77)]), i===1?'#ff7a31':'#a6a9a6',2.2);
+        line(path([point(x, -lift-4.4, 77),point(x+5,-lift-4.4,77)]), i===1?'#2ccdb5':'#a2a8b0',2.2);
       }
     }
     const beam = path([point(sweep,top,-60),point(sweep,top,60)]);
-    line(beam,'rgba(255,106,25,.14)',10);
-    line(beam,'#f65c18',compact ? 9 : 2.2);
+    line(beam,'rgba(44,205,181,.16)',10);
+    line(beam,'#17b8a0',compact ? 9 : 2.2);
     const current = point(sweep,top,54*Math.sin(phase*3));
     ctx.beginPath();
     ctx.arc(...current,compact?8:4.2,0,tau);
-    ctx.fillStyle='#a73106';
+    ctx.fillStyle='#0a6d5f';
     ctx.fill();
     ctx.beginPath();
     ctx.arc(...current,compact?5:2.5,0,tau);

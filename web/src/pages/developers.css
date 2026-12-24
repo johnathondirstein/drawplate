@@ -1,763 +1,712 @@
-.dev-pitch h1 > span {
+/* Developers. Built from the same pieces as Home: one idea a section, type and space, no cards.
+   Every rule here stays under .dev-page, because all stylesheets stay loaded between pages. */
+
+.dev-page .hub {
   display: block;
+  padding-block: 0;
 }
 
-.hub [id],
-.dev-answer {
+.dev-page main {
+  overflow-x: clip;
+}
+
+.dev-page h1,
+.dev-page h2 {
+  font-stretch: 112%;
+}
+
+.dev-page .hub h2:not(.card-title) {
+  font-size: var(--size-title);
+}
+
+.dev-page h3 {
+  font-size: var(--size-heading);
+  font-weight: 640;
+  line-height: 1.4;
+}
+
+/* A step under Home's 160px, because this page has six ideas. */
+.dev-page .idea {
+  padding-bottom: 136px;
+}
+
+.dev-page [id] {
   scroll-margin-top: calc(var(--header) + 16px);
 }
 
-/* One section on the open page */
-.sheet {
-  gap: 32px;
-  padding-top: 44px;
-  border-top: 1px solid var(--border);
-}
-
-.dev .sheet {
-  gap: 32px;
-  padding-top: 44px;
-}
-
-.dev-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
-}
-
-/* A title with its one sentence beside it, on the same baseline. */
-.dev-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 24px;
-}
-
-/* Hero: words and actions on the left, the live proof in the one raised window on the right. */
-.dev-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  align-items: start;
-  gap: 40px 56px;
-}
-
-.dev-pitch {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
-}
-
-.dev-context {
-  font-size: 1rem;
-}
-
-.dev-answer {
-  grid-column: 1 / -1;
-  max-width: 800px;
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.command {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 8px 8px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
-  background: var(--surface);
-}
-
-.command pre {
-  min-width: 0;
-  margin: 0;
-  padding-block: 8px;
-  font-size: var(--size-control, 0.875rem);
-}
-
-/* Every character stays in view. Its own line breaks keep the words whole. */
-.command pre,
-.command code {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-/* Fail, patch, pass, stacked. It keeps its height while the engine runs. */
-.strip {
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
-  background: var(--surface);
-  box-shadow: var(--card-shadow);
-}
-
-.strip-title {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 16px;
-  max-width: none;
-  padding: 16px 24px;
-  border-bottom: 1px solid var(--border);
-  font-size: var(--size-micro, 0.8125rem);
-  font-weight: 520;
-}
-
-.strip > [role='alert'] {
-  padding: 24px;
-}
-
-.strip li {
+.dev-page .dev-words {
   display: grid;
   align-content: start;
-  gap: 8px;
-  min-height: 128px;
-  padding: 20px 24px;
+  justify-items: start;
+  gap: 16px;
 }
 
-.strip li + li {
-  border-top: 1px solid var(--border);
-}
-
-.strip-name {
-  display: flex;
-  align-items: center;
-  min-height: 28px;
-}
-
-.strip-reading {
+.dev-page .dev-words > p.muted {
+  max-width: 38ch;
   font-size: var(--size-heading);
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-}
-
-/* What the engine still asks of the owner. It stays on a phone, where the small lines go. */
-.strip-note {
-  font-size: var(--size-control, 0.875rem);
   line-height: 1.5;
 }
 
-/* Room for that note, so the card does not grow when the answer arrives. */
-.strip li:last-child {
-  min-height: 162px;
+.dev-page .hub a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
-.strip-foot {
-  display: flex;
-  flex-wrap: wrap;
+/* The first screen: what it is, the command and the button, beside the engine at work. */
+.dev-page .dev-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 17fr);
+  grid-template-rows: minmax(min(820px, calc(100svh - var(--header))), auto);
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  min-height: 128px;
-  padding: 16px 24px;
-  border-top: 1px solid var(--border);
+  width: min(100%, 1680px);
+  margin-inline: auto;
+  padding-bottom: 96px;
+  padding-left: max(24px, calc((100% - 1280px) / 2));
 }
 
-.strip-receipts {
+.dev-page .dev-pitch {
   display: grid;
-  gap: 4px;
-  font-size: var(--size-micro, 0.8125rem);
-  font-weight: 520;
+  grid-template-columns: minmax(0, 1fr);
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  gap: 32px;
+  padding-block: 32px;
 }
 
-.strip-receipts > div {
+/* Both run a little way over the empty corner of the stage. */
+.dev-page .dev-pitch h1 {
+  margin-right: -64px;
+  font-weight: 680;
+  line-height: 1.02;
+}
+
+.dev-page .dev-pitch .dev-command {
+  margin-right: -24px;
+}
+
+.dev-page .dev-pitch .dev-command span {
+  display: inline-block;
+}
+
+.dev-page .dev-pitch .btn-primary {
+  min-height: 56px;
+  padding-inline: 32px;
+  font-weight: 640;
+}
+
+.dev-page .dev-command {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 8px;
-}
-
-.strip-receipts dt {
-  color: var(--muted);
-}
-
-.hub .strip-receipts code {
-  font-size: var(--size-micro, 0.8125rem);
-}
-
-.ghost-name {
-  width: 80px;
-  height: 28px;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 8px 8px 16px;
   border-radius: var(--r-control);
+  background: var(--surface-subtle);
 }
 
-.ghost-receipt {
-  width: min(320px, 100%);
-  height: 24px;
-}
-
-.ghost-action {
-  width: 128px;
-  height: 44px;
-}
-
-/* Your own file */
-.xray {
-  display: grid;
-  gap: 8px;
-}
-
-.xray img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: var(--card-radius);
-}
-
-.json {
-  max-height: 360px;
-  margin: 0;
-  overflow: auto;
-  padding: 16px;
-  border-radius: var(--card-radius);
-}
-
-.json code {
-  white-space: pre;
-  overflow-wrap: normal;
-}
-
-/* A long segmented control scrolls inside its own row on narrow screens. */
-.seg-scroll {
+.dev-page .dev-command code {
+  flex: 1;
   min-width: 0;
-  overflow-x: auto;
-  padding: 2px;
-  scrollbar-width: none;
+  padding-block: 8px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
-.seg-scroll > .seg {
-  max-width: none;
-}
-
-/* The G-code lab: one framed instrument with its controls along the top. */
-.instrument {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
+.dev-page .hub .dev-command .btn {
+  flex: none;
   background: var(--surface);
-  box-shadow: var(--card-shadow);
 }
 
-.instrument-bar {
+.dev-page .dev-caption {
+  margin-top: 8px;
+}
+
+/* The run, told as Home tells it: the word, the number, the line it is measured against. */
+/* The plate stands on the page itself, as on Home. */
+.dev-page .dev-live {
+  grid-area: 1 / 2;
+  min-width: 0;
+}
+
+.dev-page .dev-plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: min(680px, calc(100svh - var(--header) - 136px));
+}
+
+.dev-page .dev-plate > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  /* A finger still scrolls the page. Sideways, it turns the plate. */
+  touch-action: pan-y;
+}
+
+.dev-page .dev-plate > canvas:active {
+  cursor: grabbing;
+}
+
+.dev-page .dev-plate-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 24px;
+  min-height: 104px;
+  padding: 0 24px 32px;
+}
+
+.dev-page .dev-plate-bar .seg > button {
+  min-height: 40px;
+  padding-inline: 16px;
+}
+
+/* As wide as the longer of its two answers, so the buttons never move. */
+.dev-page .dev-plate-bar > [data-answer] {
+  min-width: 17em;
+}
+
+.dev-page .dev-meter {
+  display: block;
+}
+
+.dev-page .dev-meter-track {
+  fill: var(--surface-hover);
+}
+
+.dev-page .dev-meter-bar {
+  fill: var(--verdict);
+}
+
+.dev-page .dev-meter-limit {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.dev-page .dev-receipt {
+  color: var(--muted);
+}
+
+.dev-page .hub code {
+  font-size: var(--size-body);
+}
+
+.dev-page .hub .dev-receipt code {
+  font-size: var(--size-micro);
+}
+
+/* Under the fold: what else the fixed copy says, and the run's two buttons. */
+.dev-page .dev-fine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-column: 2;
+  justify-items: start;
+  max-width: 640px;
+  margin-left: 48px;
+  align-content: start;
+  gap: 8px;
+  min-height: 72px;
+  padding-top: 24px;
+}
+
+.dev-page .dev-fine > .actions {
+  margin-top: 8px;
+}
+
+/* Break it yourself */
+.dev-page .dev-lab-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 16px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
+  gap: 16px;
+  margin-block: 32px 16px;
 }
 
-/* The mistakes to try are loose chips, not one boxed control. */
-.hub .instrument-bar .seg {
-  gap: 8px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.hub .instrument-bar .seg > button {
-  padding: 8px 12px;
-  border-radius: var(--r-control);
-  background: var(--track);
-}
-
-.hub .instrument-bar .seg > button[aria-pressed='true'] {
-  background: var(--pill-info-wash);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  color: var(--pill-info-ink);
-}
-
-/* Equalize adjacent action button heights inside the G-code lab toolbar. */
-.hub .instrument-bar .btn {
-  min-height: 44px;
-}
-
-/* With nothing to patch, the button rests as a quiet one instead of a faded accent. */
-.hub .instrument-bar .btn-primary:disabled {
-  background: var(--track);
-  box-shadow: none;
-  color: var(--muted);
-  opacity: 1;
-}
-
-.lab {
+.dev-page .dev-lab-grid {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: start;
+  gap: 64px;
 }
 
 /* All fourteen lines show at once. A much longer paste scrolls, numbers and text together. */
-.lab-editor {
+.dev-page .lab-editor {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-content: start;
   max-height: 560px;
   overflow-y: auto;
+  border-radius: var(--r-frame);
+  background: var(--surface-subtle);
 }
 
-.lab-gutter,
-.lab-editor textarea {
-  padding-block: 20px 24px;
+.dev-page .lab-gutter,
+.dev-page .lab-editor textarea {
+  padding-block: 24px;
   font-family: var(--mono);
   line-height: 24px;
 }
 
-.lab-gutter {
+.dev-page .lab-gutter {
   min-width: 48px;
-  margin: 0;
   padding-inline: 16px 8px;
   color: var(--muted);
-  font-size: var(--size-micro, 0.8125rem);
+  font-size: var(--size-micro);
   font-variant-numeric: tabular-nums;
   text-align: right;
   user-select: none;
 }
 
-.lab-gutter > .fault {
-  color: var(--fault);
+.dev-page .lab-gutter > .fault {
+  color: var(--fault-text);
   font-weight: 700;
 }
 
-.lab-editor textarea {
+.dev-page .lab-editor textarea {
   width: 100%;
-  min-height: 380px;
-  padding-inline: 12px 16px;
+  min-height: 384px;
+  padding-inline: 8px 16px;
   overflow-y: hidden;
   border: 0;
   border-radius: 0;
   background: transparent;
-  font-size: var(--size-control, 0.875rem);
+  font-size: var(--size-body);
   resize: none;
 }
 
-.lab-editor textarea:focus-visible {
+.dev-page .lab-editor textarea:focus-visible {
   outline-offset: -4px;
 }
 
-.lab-readout {
+.dev-page .lab-readout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 16px;
-  padding: 24px;
 }
 
-.lab-line {
-  display: block;
-  padding: 8px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-control);
-  background: var(--fault-wash);
+.dev-page .lab-readout > div:not(.ghost) {
+  --verdict: var(--fault);
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
 }
 
-/* Code windows */
-.code-window {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
+.dev-page .lab-readout > .safe ~ div {
+  --verdict: var(--safe);
 }
 
-.code-head {
+.dev-page .dev-answer-word {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 8px 8px 8px 24px;
-  border-bottom: 1px solid var(--border);
+  gap: 8px;
 }
 
-.hub .code-head > .mono {
-  font-size: var(--size-micro, 0.8125rem);
-  font-weight: 520;
+.dev-page .dev-phone-only {
+  display: none;
 }
 
-.code-window pre {
-  margin: 0;
-  overflow-x: auto;
-  padding: 20px 24px;
-  font-size: var(--size-control, 0.875rem);
-  line-height: 1.7;
+.dev-page .lab-line {
+  display: block;
+  padding: 8px 16px;
+  border-radius: var(--r-control);
+  background: var(--fault-wash);
+  overflow-wrap: anywhere;
 }
 
-.code-window pre + .code-head {
-  border-top: 1px solid var(--border);
-}
-
-.code-window pre:focus-visible {
-  outline-offset: -3px;
-}
-
-.code-window pre code {
-  white-space: pre;
-  overflow-wrap: normal;
-}
-
-/* All five names stay in view as tabs under the title. They wrap instead of scrolling away. */
-.ways-head {
+/* Five ways to run it: the names down one side, one snippet at a time */
+.dev-page .dev-ways-grid,
+.dev-page .dev-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  align-items: start;
+  column-gap: 80px;
+  row-gap: 32px;
 }
 
-.ways-choice {
-  min-width: 0;
+.dev-page .dev-tabs {
+  justify-self: stretch;
 }
 
-.hub .ways-choice > .seg {
+.dev-page .hub .dev-tabs > .seg {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-start;
   gap: 4px;
-  padding: 0 0 8px;
+  max-width: none;
+  padding: 0;
   border: 0;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
   background: transparent;
 }
 
-.hub .ways-choice > .seg > button {
-  padding: 8px 12px;
+.dev-page .hub .dev-tabs > .seg > button {
+  min-height: 44px;
+  padding-inline: 16px;
   border-radius: var(--r-control);
 }
 
-.hub .ways-choice > .seg > button:hover {
-  background: var(--track);
-}
-
-.hub .ways-choice > .seg > button[aria-pressed='true'] {
+.dev-page .hub .dev-tabs > .seg > button[aria-pressed='true'],
+.dev-page .hub .dev-choice > .seg > button[aria-pressed='true'] {
   background: var(--surface-hover);
   box-shadow: none;
   color: var(--ink);
   font-weight: 640;
 }
 
-/* The Orca scripts sit under the window, one row to a system. */
-.hook {
-  padding-top: 24px;
-  border-top: 1px solid var(--border);
-}
-
-.hook-scripts {
-  display: grid;
-  gap: 8px;
-}
-
-.hook-scripts > li {
-  display: grid;
-  grid-template-columns: 136px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px 16px;
-  padding: 8px 8px 8px 16px;
-  border: 1px solid transparent;
-  border-radius: var(--card-radius);
-  background: var(--surface);
-}
-
-.hook a {
-  color: var(--accent);
-  font-weight: 560;
-  text-decoration: none;
-}
-
-/* What this way in can do, along the top of its window */
-.code-can {
+.dev-page .dev-choice > .seg {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
-  padding: 16px 24px;
-  border-bottom: 1px solid var(--border);
-  font-size: var(--size-control, 0.875rem);
-  font-weight: 520;
-  line-height: 1.4;
+  justify-self: start;
 }
 
-.code-can > li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Rules: what it looks for beside the numbers it uses */
-.dev .rules-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  align-items: start;
-  gap: 32px 48px;
-}
-
-/* The fold and the source link share a row until the fold opens. */
-.rules-more {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.rules-more > .disclosure {
-  flex: 1 1 256px;
-  min-width: 0;
-}
-
-.rules-more > .disclosure:has(> [aria-expanded='true']) {
-  flex-basis: 100%;
-}
-
-.codes {
-  display: grid;
-}
-
-/* Always two lines: the plain words first, the engine's own code under them. */
-.codes > li {
-  display: grid;
-  gap: 4px;
-  padding-block: 12px;
-  border-bottom: 1px solid var(--border);
-}
-
-.codes > li:last-child {
-  border-bottom: 0;
-}
-
-.hub .codes code {
-  font-size: var(--size-micro, 0.8125rem);
-  font-weight: 520;
-}
-
-.hub .limits-table {
-  min-width: 560px;
-  table-layout: fixed;
-  font-size: var(--size-control, 0.875rem);
-}
-
-.hub .limits-table th,
-.hub .limits-table td {
-  padding: 12px 16px 12px 0;
-}
-
-.hub .limits-table thead th {
-  padding-block: 8px;
-  font-size: var(--size-micro, 0.8125rem);
-  font-weight: 600;
-}
-
-.col-name {
-  width: 24%;
-}
-
-.col-flow {
-  width: 17%;
-}
-
-.col-nozzle {
-  width: 20%;
-}
-
-.col-bed {
-  width: 22%;
-}
-
-/* The TPU numbers and the slicer check read as the end of the rules section. */
-.rules-block {
+.dev-page .dev-code-side {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 32px;
+  align-content: start;
+  gap: 16px;
 }
 
-/* The check of real Orca slices is one of the raised cards. */
-.rules-extra {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 32px 48px;
-  padding-top: 32px;
-  border-top: 1px solid var(--border);
+.dev-page .dev-code {
+  overflow: hidden;
+  border-radius: var(--r-frame);
+  background: var(--surface-subtle);
 }
 
-.rules-extra > :last-child {
-  padding: 24px;
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
-  background: var(--surface);
-  box-shadow: var(--card-shadow);
-}
-
-/* Why trust it: the self-test on the title row, receipts beside the known limits. */
-.trust-head {
+.dev-page .code-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px 24px;
+  gap: 8px 16px;
+  padding: 8px 8px 0 24px;
+  color: var(--muted);
 }
 
-.tests {
-  display: flex;
-  flex: 1 1 560px;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px 12px;
+.dev-page .hub .code-head > .mono {
+  font-size: var(--size-micro);
 }
 
-.tests > .disclosure:has(> [aria-expanded='true']) {
-  flex-basis: 100%;
+.dev-page .hub .code-head .btn {
+  background: var(--surface);
 }
 
-/* A row of squares, one for each offline proof, over the buttons. */
-.proof-strip {
-  display: flex;
-  flex: 0 0 100%;
-  justify-content: inherit;
-  gap: 3px;
-  order: -1;
+.dev-page .code-window pre {
+  margin: 0;
+  overflow-x: auto;
+  padding: 8px 24px 24px;
+  line-height: 1.7;
 }
 
-.proof-strip > li {
-  flex: 0 1 14px;
-  aspect-ratio: 1;
-  border-radius: 2px;
-  background: var(--release);
+.dev-page .code-window pre code {
+  white-space: pre;
+  overflow-wrap: normal;
 }
 
-.proof-strip > li[data-passed='false'] {
-  background: var(--action);
+.dev-page .hub .code-window pre code {
+  font-size: var(--size-micro);
 }
 
-/* The read-only promise, as two columns. */
-.contract {
+.dev-page .dev-orca {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  align-items: start;
+  column-gap: 80px;
+  row-gap: 24px;
+  margin-top: 56px;
+}
+
+.dev-page .dev-orca-words,
+.dev-page .dev-orca-steps {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-
-.contract table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-size: var(--size-label);
-}
-
-.contract th,
-.contract td {
-  padding: 10px 16px 10px 0;
-  border-top: 1px solid var(--border);
-  text-align: left;
-  vertical-align: top;
-  overflow-wrap: break-word;
-}
-
-.contract thead th {
-  border-top: 0;
-  font-weight: 640;
-}
-
-.runs tbody th {
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.runs td {
-  font-variant-numeric: tabular-nums;
-}
-
-.runs thead td {
-  border-top: 0;
-}
-
-.runs > p {
-  max-width: 82ch;
-}
-
-.runs > p + h3 {
-  margin-top: 16px;
-}
-
-.contract td > span {
-  display: flex;
-  align-items: flex-start;
+  justify-items: start;
   gap: 8px;
 }
 
-.contract td .state-icon {
+.dev-page .dev-orca-steps > .dev-command,
+.dev-page .dev-orca-steps > .dev-fold {
+  justify-self: stretch;
+}
+
+.dev-page .dev-orca-phone {
+  display: none;
+}
+
+.dev-page .dev-scripts {
+  display: grid;
+  gap: 16px;
+}
+
+.dev-page .dev-scripts > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.dev-page .dev-scripts > li > strong {
+  grid-column: 1 / -1;
+}
+
+.dev-page .dev-scripts code {
+  overflow-wrap: anywhere;
+}
+
+/* Read only */
+.dev-page .dev-reads {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 48px;
+}
+
+/* Rules */
+.dev-page .dev-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 48px;
+  margin-bottom: 24px;
+}
+
+.dev-page h4 {
+  font-weight: 640;
+}
+
+/* A closed row. Its name and an arrow, nothing else. */
+.dev-page .dev-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 48px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.dev-page .dev-fold > summary::-webkit-details-marker,
+.dev-page .dev-how > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dev-page .dev-fold > summary::after {
   flex: none;
-  margin-top: 3px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  content: '';
+  rotate: 45deg;
+}
+
+.dev-page .dev-fold[open] > summary::after {
+  rotate: 225deg;
+}
+
+.dev-page .dev-fold-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 16px;
+  padding-block: 8px 32px;
+}
+
+.dev-page .dev-fold-body > .page-link {
+  justify-self: start;
+}
+
+.dev-page .hub .btn-raised.page-link,
+.dev-page .actions > .page-link {
+  padding-inline: 8px;
+}
+
+.dev-page .codes > li {
+  display: grid;
+  gap: 4px;
+  padding-block: 8px;
+}
+
+.dev-page .hub .codes code {
+  font-size: var(--size-micro);
+}
+
+.dev-page .hub .limits-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.dev-page .hub .limits-table th,
+.dev-page .hub .limits-table td {
+  padding: 8px 16px 8px 0;
+  font-size: var(--size-body);
+}
+
+.dev-page .hub .limits-table thead th {
+  color: var(--muted);
+  font-size: var(--size-micro);
+}
+
+.dev-page .col-name {
+  width: 24%;
+}
+
+.dev-page .col-flow {
+  width: 17%;
+}
+
+.dev-page .col-nozzle {
+  width: 22%;
+}
+
+.dev-page .col-bed {
+  width: 20%;
 }
 
 /* The head solver */
-.solver {
+.dev-page .solver {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
-.solver-heads {
+.dev-page .solver-heads {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 
-.solver-heads > li {
+.dev-page .solver-heads > li {
   display: grid;
   align-content: start;
-  gap: 2px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-  font-size: var(--size-label);
+  gap: 4px;
 }
 
-.solver-heads .solver-want {
+.dev-page .solver-want {
   display: flex;
   align-items: center;
   gap: 8px;
   font-weight: 600;
 }
 
-.solver-answer {
+.dev-page .solver-answer {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  font-size: var(--size-heading);
+  gap: 16px;
   font-weight: 600;
-  line-height: 1.35;
 }
 
-.solver-answer > .state-icon {
+.dev-page .solver-answer > .state-icon {
   flex: none;
-  margin-top: 1px;
 }
 
-@media (max-width: 767px) {
-  .solver-heads {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.measured {
-  margin-block: 8px 24px;
-}
-
-.trust-grid {
+/* What the Fund would pay for */
+.dev-page .dev-next {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 56px;
+  gap: 16px;
+  padding-left: 24px;
+  font-size: var(--size-heading);
+  line-height: 1.5;
+  list-style: decimal;
 }
 
-.receipt-row {
+/* The score, what it cannot see, and every record closed under both */
+.dev-page .dev-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  padding-bottom: 40px;
+}
+
+.dev-page .hub .dev-score h2:not(.card-title) {
+  font-size: var(--size-display);
+  font-weight: 680;
+  line-height: 1.05;
+}
+
+.dev-page .dev-score > .dev-words > p.muted {
+  max-width: 64ch;
+}
+
+.dev-page .dev-limits {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.dev-page .dev-limits dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 32px;
+}
+
+.dev-page .dev-limits dt {
+  font-weight: 640;
+}
+
+.dev-page .dev-how {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.dev-page .dev-how > summary {
+  width: fit-content;
+  list-style: none;
+}
+
+.dev-page .dev-how-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 880px;
+  margin-top: 40px;
+}
+
+.dev-page .dev-how-body > .stack {
+  justify-items: start;
+  margin-bottom: 24px;
+}
+
+.dev-page .contract {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.dev-page .contract table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.dev-page .contract th,
+.dev-page .contract td {
+  padding: 8px 16px 8px 0;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.dev-page .runs tbody th {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.dev-page .runs td {
+  font-variant-numeric: tabular-nums;
+}
+
+.dev-page .receipt-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px 16px;
 }
 
-.receipt-name {
+.dev-page .receipt-name {
   display: flex;
   flex-wrap: wrap;
   grid-column: 1 / -1;
@@ -765,296 +714,394 @@
   column-gap: 16px;
 }
 
-/* The hash and its copy button share a row. */
-.receipt-row > .btn {
+.dev-page .receipt-row > .btn {
   grid-area: 2 / 2;
 }
 
-.receipt {
+.dev-page .receipt {
   grid-area: 2 / 1;
-  padding: 12px 16px;
-  border-radius: var(--r-control);
-  background: var(--surface-subtle);
+  overflow-wrap: anywhere;
 }
 
-.hub .receipt {
-  font-size: var(--size-micro, 0.8125rem);
-  font-weight: 520;
+.dev-page .hub .receipt {
+  font-size: var(--size-micro);
 }
 
-.state-line {
+.dev-page .state-line {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.limits {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 24px;
+.dev-page .tests {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
 }
 
-.limits > div {
+.dev-page .tests > p,
+.dev-page .tests > .disclosure:has(> [aria-expanded='true']) {
+  flex-basis: 100%;
+  max-width: none;
+}
+
+/* The answer about a file of your own */
+.dev-page .dev-answer {
+  padding-block: 0 96px;
+  scroll-margin-top: calc(var(--header) + 32px);
+}
+
+.dev-page .dev-answer > * {
+  max-width: 880px;
+}
+
+.dev-page .dev-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dev-page .xray {
   display: grid;
-  align-content: start;
   gap: 8px;
-  padding-block: 20px;
-  border-top: 1px solid var(--border);
+  margin: 0;
 }
 
-.limits dt {
-  font-weight: 600;
+.dev-page .xray img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-frame);
 }
 
-.limits dd {
-  font-size: 1rem;
+.dev-page .json {
+  max-height: 360px;
+  margin: 0;
+  overflow: auto;
+  padding: 16px;
+  border-radius: var(--r-control);
 }
 
-.next {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px;
+.dev-page .json code {
+  white-space: pre;
+  overflow-wrap: normal;
 }
 
-.next > li {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
+.dev-page .seg-scroll {
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: none;
 }
 
-/* Below this the filament table no longer fits beside the codes. */
-@media (max-width: 1099px) {
-  .dev .rules-grid,
-  .rules-extra {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.dev-page .seg-scroll > .seg {
+  max-width: none;
 }
 
-@media (max-width: 959px) {
-  .dev-hero,
-  .trust-grid,
-  .next {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 1023px) {
+  .dev-page .idea {
+    padding-bottom: 112px;
   }
 
-  .tests {
-    flex-basis: 100%;
-    justify-content: flex-start;
+  .dev-page .dev-fine {
+    grid-column: 1;
+    margin-left: 0;
+  }
+
+  .dev-page .dev-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    padding-inline: 24px;
+    padding-bottom: 112px;
+  }
+
+  .dev-page .dev-pitch {
+    grid-area: auto;
+    gap: 24px;
+    padding-block: 24px 16px;
+  }
+
+  .dev-page .dev-pitch h1,
+  .dev-page .dev-pitch .dev-command {
+    margin-right: 0;
+  }
+
+  .dev-page .dev-live {
+    grid-area: auto;
+    margin-inline: -24px;
+  }
+
+  .dev-page .dev-plate {
+    height: min(88vw, 620px);
+  }
+
+  .dev-page .dev-lab-grid,
+  .dev-page .dev-ways-grid,
+  .dev-page .dev-split,
+  .dev-page .dev-score {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dev-page .dev-lab-grid {
+    gap: 24px;
+  }
+
+  /* On one column the answer goes first, so a tap on a mistake shows what it did. */
+  .dev-page .lab-readout {
+    order: -1;
+    min-height: 296px;
+  }
+
+  .dev-page .dev-lab-bar {
+    margin-top: 32px;
+  }
+
+  .dev-page .dev-orca {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 56px;
+  }
+
+  .dev-page .dev-limits dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dev-page .dev-score {
+    padding-bottom: 64px;
   }
 }
 
 @media (max-width: 767px) {
-
-  .hero-actions > .btn {
-    flex: 1 1 100%;
-  }
-
-  /* The three steps stack, so each one is only as tall as its words. */
-  .strip-title,
-  .strip-foot {
+  .dev-page .dev-hero {
     padding-inline: 16px;
   }
 
-  .strip li {
-    min-height: 0;
-    padding: 16px;
+  .dev-page .dev-live {
+    margin-inline: -16px;
   }
 
-  .strip li:last-child {
-    min-height: 146px;
+  .dev-page .dev-plate-bar {
+    flex-direction: column;
+    padding: 0 16px 24px;
+    text-align: center;
   }
 
-  .strip li > .small {
+  .dev-page .dev-pitch .btn-primary {
+    width: 100%;
+  }
+
+  /* The note on the fixed copy starts below the first screen, which holds 60 words. */
+  .dev-page .dev-fine {
+    padding-top: 64px;
+  }
+
+  /* These need a computer, or say again what is already on the screen. */
+  .dev-page .dev-fine-more,
+  .dev-page .dev-checks,
+  .dev-page .dev-lab .page-link,
+  .dev-page .dev-orca-steps,
+  .dev-page .lab-readout .hero-number,
+  .dev-page .lab-readout .dev-meter {
     display: none;
   }
 
-  .hub.dev {
-    gap: 32px;
-    padding-block: 24px 48px;
+  .dev-page .dev-orca-phone {
+    display: block;
   }
 
-  .sheet,
-  .dev .sheet {
-    gap: 16px;
-    padding-top: 24px;
+  .dev-page .dev-words > p.muted {
+    font-size: var(--size-body);
   }
 
-  .rules-block,
-  .rules-extra {
+  .dev-page .dev-score {
     gap: 24px;
+    padding-bottom: 48px;
   }
 
-  .rules-extra {
-    padding-top: 24px;
+  .dev-page .dev-orca {
+    margin-top: 32px;
   }
 
-  .codes > li {
-    padding-block: 8px;
+  .dev-page .idea {
+    padding-bottom: 104px;
   }
 
-  .dev-hero {
-    gap: 24px;
+  /* The line under them says where to go, which is all a phone needs. */
+  .dev-page .dev-orca-words > p.muted:not(.dev-orca-phone),
+  .dev-page .dev-lab .dev-words-more,
+  .dev-page #rules .dev-words > p {
+    display: none;
   }
 
-  .dev-pitch {
-    gap: 12px;
+  .dev-page .dev-lab-bar {
+    gap: 8px;
+    margin-top: 16px;
   }
 
-  .hub .contract th,
-  .hub .contract td {
-    padding-block: 8px;
+  .dev-page .lab-readout {
+    gap: 8px;
+    min-height: 144px;
   }
 
-  .limits > div,
-  .next > li {
-    gap: 4px;
-    padding-block: 12px;
+  .dev-page .dev-phone-only {
+    display: inline;
   }
 
-  .instrument-bar {
-    padding: 8px;
+  .dev-page .lab-readout > div:not(.ghost) {
+    margin-top: 0;
+  }
+
+  .dev-page .lab-editor {
+    max-height: 264px;
+  }
+
+  /* All three mistakes fit, so nothing is cut off at the edge. */
+  .dev-page .seg-scroll > .seg > button {
+    padding-inline: 10px;
+  }
+
+  .dev-page .dev-next {
+    gap: 8px;
+    font-size: var(--size-body);
+  }
+
+  .dev-page .dev-limits dl {
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 
-  .hub .instrument-bar .seg > button {
-    padding-inline: 8px;
+  .dev-page .dev-limits dt {
+    display: inline;
+    margin-right: 8px;
   }
 
-  .lab,
-  .limits {
+  .dev-page .dev-limits dd {
+    display: inline;
+  }
+
+  .dev-page .hub .dev-score h2:not(.card-title) {
+    font-size: var(--size-title);
+    line-height: 1.2;
+  }
+
+  .dev-page .dev-reads {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 
   /* The copy button moves under the command, so the longest word has the whole width. */
-  .command {
+  .dev-page .dev-command {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    justify-items: start;
+    gap: 0;
     padding: 8px;
   }
 
-  .hook-scripts > li {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 16px;
+  .dev-page .lab-editor textarea {
+    min-height: 0;
   }
 
-  .lab-gutter {
+  .dev-page .lab-gutter {
     min-width: 40px;
     padding-inline: 8px;
   }
 
-  .lab-readout,
-  .rules-extra > :last-child {
-    padding: 16px;
-  }
-
-  .code-can {
-    padding: 16px;
-  }
-
-  .code-head {
+  .dev-page .code-head {
     padding-left: 16px;
   }
 
-  .code-window pre {
-    padding: 16px;
+  .dev-page .code-window pre {
+    padding: 8px 16px 16px;
   }
 
   /* A long line wraps here, because the end of a command cannot be seen past the edge. */
-  .code-window pre code {
+  .dev-page .code-window pre code {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
 
-  .code-head .btn {
-    flex: none;
-    white-space: nowrap;
-  }
-
-  .next {
-    gap: 8px;
+  .dev-page .solver-heads {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 /* On a phone each filament is its own block, so no number is cut off at the edge. */
 @media (max-width: 599px) {
-  .hub .limits-table {
+  .dev-page .hub .limits-table {
     display: block;
     min-width: 0;
   }
 
-  .limits-table colgroup,
-  .limits-table thead {
+  .dev-page .limits-table colgroup,
+  .dev-page .limits-table thead {
     display: none;
   }
 
-  .limits-table tbody {
+  .dev-page .limits-table tbody {
     display: block;
   }
 
-  .limits-table tr {
+  .dev-page .limits-table tr {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 4fr);
     gap: 4px 8px;
     padding-block: 8px;
-    border-bottom: 1px solid var(--border);
   }
 
-  .limits-table tr:last-child {
-    border-bottom: 0;
-  }
-
-  .hub .limits-table th,
-  .hub .limits-table td {
+  .dev-page .hub .limits-table th,
+  .dev-page .hub .limits-table td {
     display: block;
     padding: 0;
     border: 0;
     text-align: left;
   }
 
-  .limits-table th {
+  .dev-page .limits-table th {
     grid-row: span 2;
   }
 
-  .limits-table td::before {
+  .dev-page .limits-table td::before {
     display: block;
     color: var(--muted);
-    font-size: var(--size-micro, 0.8125rem);
+    font-size: var(--size-micro);
   }
 
-  .limits-table td:nth-child(2)::before {
+  .dev-page .limits-table td:nth-child(2)::before {
     content: 'Flow, 0.4 mm';
   }
 
-  .limits-table td:nth-child(3)::before {
+  .dev-page .limits-table td:nth-child(3)::before {
     content: 'Flow, 0.6 mm';
   }
 
-  .limits-table td:nth-child(4)::before {
+  .dev-page .limits-table td:nth-child(4)::before {
     content: 'Nozzle range';
   }
 
-  .limits-table td:nth-child(5)::before {
+  .dev-page .limits-table td:nth-child(5)::before {
     content: 'Hottest bed';
   }
 }
 
 @media (forced-colors: active) {
-  .strip li,
-  .json {
+  .dev-page .dev-plate {
+    forced-color-adjust: none;
+  }
+
+  .dev-page .dev-command,
+  .dev-page .dev-code,
+  .dev-page .lab-editor,
+  .dev-page .json,
+  .dev-page .hub .btn-raised,
+  .dev-page .hub .disclosure-button {
     border: 1px solid ButtonBorder;
   }
 
-  .hub .btn-raised,
-  .hub .disclosure-button,
-  .hub .pill,
-  .hook-scripts > li {
-    border: 1px solid ButtonBorder;
-  }
-
-  .hub .ways-choice > .seg > button[aria-pressed='true'],
-  .hub .instrument-bar .seg > button[aria-pressed='true'] {
+  .dev-page .hub .dev-tabs > .seg > button[aria-pressed='true'],
+  .dev-page .hub .dev-choice > .seg > button[aria-pressed='true'] {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;

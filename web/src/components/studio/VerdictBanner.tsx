@@ -1,37 +1,15 @@
 import type { ReactNode } from 'react';
 import type { Tone } from '../../lib/drawplate';
-import { EXAMPLE_NAMES, type Source } from '../../lib/sources';
 import { StateIcon } from '../Inspector';
-import { app } from '../Navigation';
 import type { Note } from '../ProjectMode';
-import { PROVENANCE } from './demo';
 import { AnswerHead } from './VerdictBadge';
 import type { VerdictState } from './verdictState';
 
-/** The print that fails comes first, then one that passes, then the two models. */
-const TOUR = ['fit-gauge', 'tpu-spike', 'clean-four-head', 'peel-test', 'nozzle-caddy'] as const;
-
-/** Says once that this is not your file, and moves between the showcases. */
-export function ExampleTourBar({ sample }: { sample: Source['sample'] }) {
-  return (
-    <nav className="tour" aria-label="Examples">
-      <span className="tour-name">Examples</span>
-      {TOUR.map((id) => (
-        <a
-          key={id}
-          href={app + '?sample=' + id}
-          aria-current={id === sample ? 'page' : undefined}
-        >
-          {EXAMPLE_NAMES[id]}
-        </a>
-      ))}
-      {sample && PROVENANCE[sample] && <span className="tour-source">{PROVENANCE[sample]}</span>}
-    </nav>
-  );
-}
+/** Advice about a model is no verdict, so it has words of its own. */
+const ADVICE: Record<Tone, string> = { pass: 'Ready for Orca', warn: 'Read this first', fail: 'Not ready yet' };
 
 /**
- * The answer, before anything else on the page. Its button comes last, next to the plate. A print
+ * The answer, before anything else on the page. Its button comes last. A print
  * gets a `state`. Advice about a model is not a verdict, so it only has a `tone`.
  */
 export function VerdictBanner({
@@ -42,7 +20,6 @@ export function VerdictBanner({
   note,
   aside,
   notes = [],
-  done = [],
   show,
   plates,
   actions,
@@ -59,8 +36,6 @@ export function VerdictBanner({
   aside?: ReactNode;
   /** Things to read before going on, each with the drawn view that shows it. */
   notes?: Note[];
-  /** What was done and checked, one short line each. */
-  done?: string[];
   show?: (view: number) => void;
   plates?: ReactNode;
   actions: ReactNode;
@@ -68,14 +43,21 @@ export function VerdictBanner({
   const calm = state ? ['checking', 'pass', 'notes', 'fixed'].includes(state) : tone === 'pass';
   return (
     <section
-      className="bench-answer"
+      className="studio-answer"
       aria-label="Result"
       aria-busy={state === 'checking'}
       data-state={state}
     >
       <AnswerHead
         state={state}
-        icon={tone && <StateIcon tone={tone} size={28} />}
+        icon={
+          tone && (
+            <p className="answer-badge">
+              <StateIcon tone={tone} size={24} />
+              {ADVICE[tone]}
+            </p>
+          )
+        }
         role={calm ? 'status' : 'alert'}
       >
         <h1>{title}</h1>
@@ -102,14 +84,8 @@ export function VerdictBanner({
           ))}
         </ul>
       )}
-      {plates && <div className="answer-plates">{plates}</div>}
       {actions}
-      {!!done.length && (
-        <div className="answer-done">
-          <strong>Project settings</strong>
-          {done.map((text) => <p key={text}>{text}</p>)}
-        </div>
-      )}
+      {plates && <div className="answer-plates">{plates}</div>}
     </section>
   );
 }

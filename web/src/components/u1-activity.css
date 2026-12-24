@@ -61,9 +61,3 @@
   max-width: 95%;
   min-height: 0;
 }
-.opening-file {
-  display: grid;
-  place-items: center;
-  padding: 24px 0;
-  min-height: min(540px, 64svh);
-}

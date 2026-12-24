@@ -1,52 +1,245 @@
-/* Undersides: two photos side by side, and what was measured in them. */
-/* Peel Lab */
+/* Undersides: two photos side by side, and what was measured in them. Home's language: the photos
+   stand large on the page, type and space carry the rest. Every rule is for this page only. */
 .peel-lab {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 40px;
 }
 
-.peel-answer {
+/* The sizes have to win over the page shell it shares with Watch. */
+.hub.watch .peel-lab h1,
+.hub.watch .peel-lab h2 {
+  font-size: var(--size-title);
+  letter-spacing: -0.025em;
+}
+
+/* The finding, the switch, the two photos and what can be done with them. */
+.peel-lab .peel-hero {
+  display: grid;
+  /* The buttons may be wide. The headline only has to make room for the switch. */
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'title title views'
+    'lead actions actions';
+  align-items: center;
+  column-gap: 32px;
+  row-gap: 8px;
+}
+
+.peel-lab .peel-title {
+  grid-area: title;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px 32px;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 48px;
 }
 
-.hub.watch .peel-answer h2 {
-  font-size: var(--size-answer);
-  line-height: 1.2;
+.peel-lab .peel-views {
+  grid-area: views;
+  justify-self: end;
 }
 
-.peel-answer > .surface-refusal {
-  flex-basis: 100%;
+.peel-lab .peel-hero > .lead {
+  grid-area: lead;
+  max-width: 62ch;
 }
 
-.peel-stage {
+.peel-lab .peel-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 24px;
+}
+
+.peel-lab .peel-hero > .surface-refusal,
+.peel-lab .peel-hero > .peel-pair,
+.peel-lab .peel-hero > .peel-tools {
+  grid-column: 1 / -1;
+}
+
+.peel-lab .peel-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.peel-lab button.page-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.peel-lab .peel-name > strong {
+  margin-right: 8px;
+}
+
+.peel-lab .peel-shot {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: 16px;
 }
 
-.peel-tools {
+.peel-lab .peel-frame {
+  position: relative;
+}
+
+.peel-lab .peel-view,
+.peel-lab .peel-whole {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-frame);
+}
+
+/* One shape for every view, so changing the view never moves the page. */
+.peel-lab .peel-view {
+  aspect-ratio: 3 / 2;
+  background: var(--surface-subtle);
+}
+
+.peel-lab .peel-view > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.peel-lab .peel-frame.placing {
+  display: grid;
+  justify-items: center;
+}
+
+/* A tall photo still fits on the screen while its corners are placed. */
+.peel-lab .peel-whole > canvas {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 72vh;
+}
+
+/* A finger can still scroll the page up and down from here. */
+.peel-lab .peel-close {
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.peel-lab .peel-close:active {
+  cursor: grabbing;
+}
+
+.peel-lab .peel-close:focus-visible {
+  outline-offset: -3px;
+}
+
+.peel-lab .peel-name,
+.peel-lab .peel-made-up {
+  position: absolute;
+  padding: 8px 16px;
+  border-radius: var(--r-control);
+  background: rgb(14 16 18 / 84%);
+  color: #f1f4f7;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Its name stands on each photo, as on the front page. */
+.peel-lab .peel-name {
+  bottom: 16px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+/* The close up has its millimeter marks along the lower edge. */
+.peel-lab .peel-frame:has(.peel-close) > .peel-name {
+  bottom: 32px;
+}
+
+.peel-lab .peel-made-up {
+  top: 8px;
+  left: 8px;
+  padding: 4px 8px;
+  font-size: var(--size-micro);
+}
+
+/* While the corners are being placed, nothing may lie on the photo. */
+.peel-lab .peel-frame.placing > .peel-name {
+  position: static;
+  width: auto;
+  margin-top: 8px;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  transform: none;
+}
+
+.peel-lab .peel-number {
+  display: grid;
+  gap: 8px;
+}
+
+.peel-lab .peel-number > svg {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.peel-lab .peel-track {
+  fill: var(--surface-subtle);
+}
+
+.peel-lab .peel-fill {
+  fill: var(--ink);
+}
+
+.peel-lab .peel-empty {
+  display: block;
+  width: 100%;
+  border: 0;
+  color: var(--ink);
+  font-size: var(--size-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.peel-lab .peel-empty:hover {
+  background: var(--surface-hover);
+}
+
+.peel-lab .peel-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 24px;
-  min-height: 44px;
+  min-height: 48px;
+  margin-top: 24px;
 }
 
-.heat-key,
-.release-pick {
+.peel-lab .seg {
+  flex-wrap: wrap;
+}
+
+.peel-lab .heat-key,
+.peel-lab .release-found,
+.peel-lab .release-pick {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
-.release-pick > input {
-  width: 44px;
-  height: 44px;
+.peel-lab .release-found {
+  column-gap: 24px;
+}
+
+.peel-lab .release-pick > input {
+  width: 48px;
+  height: 48px;
   padding: 4px;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-control);
@@ -54,174 +247,265 @@
   cursor: pointer;
 }
 
-.surface-view,
-.surface-loupe {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-frame);
-}
-
-.surface-view > canvas,
-.surface-loupe > canvas {
-  width: 100%;
-  height: auto;
-}
-
-.surface-wait,
-.surface-empty {
-  aspect-ratio: 4 / 3;
-}
-
-.surface-empty {
-  width: 100%;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--r-frame);
-  background: transparent;
-  color: var(--ink);
-  font-size: var(--size-label);
-  font-weight: 560;
-  cursor: pointer;
-}
-
-.surface-empty:hover {
-  background: var(--surface-subtle);
-}
-
-.surface-refusal {
+.peel-lab .surface-refusal {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   max-width: 62ch;
-  font-size: var(--size-label);
+  margin-top: 16px;
 }
 
-.surface-refusal > .state-icon {
-  margin-top: 3px;
+.peel-lab .surface-refusal > .state-icon {
+  flex: none;
+  margin-top: 4px;
 }
 
-.peel-over {
+.peel-lab .peel-over {
   position: absolute;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.corner-frame {
+.peel-lab .corner {
+  cursor: grab;
+  touch-action: none;
+}
+
+.peel-lab .corner:active {
+  cursor: grabbing;
+}
+
+.peel-lab .corner:focus,
+.peel-lab .corner:focus-visible {
+  outline: none;
+}
+
+.peel-lab .corner-frame {
   fill: none;
   stroke: var(--brand);
   stroke-width: 2;
   pointer-events: none;
 }
 
-.corner-ring {
+.peel-lab .corner-ring {
   fill: rgb(255 255 255 / 72%);
   stroke: var(--brand);
   stroke-width: 2;
 }
 
-.corner-cross {
+.peel-lab .corner-cross {
   fill: none;
   stroke: #161716;
   stroke-width: 1.5;
 }
 
-.corner:focus-visible > .corner-ring {
+.peel-lab .corner:focus-visible > .corner-ring {
   fill: #ffffff;
   stroke-width: 6;
 }
 
-/* A finger can still scroll the page up and down from here. */
-.loupe-frame {
-  cursor: crosshair;
-  touch-action: pan-y;
+/* Keeping and checking the result. No lines and no panels, only space. */
+.watch-page .peel-lab .proof {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  align-items: start;
+  gap: 32px 80px;
+  padding-top: 0;
+  border: 0;
+  scroll-margin-top: 96px;
 }
 
-.loupe-frame:focus-visible {
-  outline-offset: -3px;
+.peel-lab .proof > h2 {
+  grid-column: 1 / -1;
 }
 
-.loupe-frame > rect {
-  fill: rgb(255 255 255 / 8%);
-  stroke: #ffffff;
-  stroke-width: 2;
+/* Rows are told apart by space. */
+.peel-lab table.data th,
+.peel-lab table.data td {
+  border-color: transparent;
 }
 
-.formula {
-  padding: 8px 16px 24px;
-}
-
-.formula pre {
-  margin: 0;
-  padding: 16px;
-  border-radius: var(--r-control);
-  background: var(--track);
-  white-space: pre-wrap;
-}
-
-.proof-print {
+.peel-lab .proof-print {
   display: none;
 }
 
-.verifier-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
+.peel-lab .verifier-head {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
 }
 
-.verifier-answer {
+.peel-lab .verifier-answer {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.verifier-rows {
-  margin-top: 12px;
-}
-
-.verifier-rows > div {
+.peel-lab .verifier-rows {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 4px 16px;
-  padding-block: 12px;
-  border-top: 1px solid var(--border);
+  gap: 16px;
+  margin-top: 16px;
 }
 
-.verifier-rows dd {
+.peel-lab .verifier-rows > div {
   display: grid;
   gap: 4px;
 }
 
-@media (max-width: 767px) {
-
-  .watch-more .disclosure-body,
-  .formula {
-    padding-inline: 0;
-  }
-
-  .verifier-rows > div {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.peel-lab .verifier-rows dd {
+  display: grid;
+  gap: 4px;
 }
 
-@media (max-width: 479px) {
+.peel-lab .peel-method {
+  display: grid;
+  justify-items: start;
+  gap: 24px;
+}
 
-  .peel-tools > .seg {
+.peel-lab .peel-method summary {
+  list-style: none;
+}
+
+.peel-lab .peel-method summary::-webkit-details-marker {
+  display: none;
+}
+
+.peel-lab .peel-method details[open] > summary {
+  margin-bottom: 32px;
+}
+
+.peel-lab .formula {
+  display: grid;
+  gap: 16px;
+  padding-top: 24px;
+  color: var(--muted);
+}
+
+.peel-lab .formula pre {
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--r-control);
+  background: var(--track);
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+@media (max-width: 767px) {
+  .watch-page .peel-lab .proof {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .peel-lab .peel-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'title'
+      'lead';
+    row-gap: 8px;
+  }
+
+  /* Under everything else, as on the Printer view. */
+  .peel-lab .peel-views {
+    grid-area: auto;
+    order: 3;
+    justify-self: center;
+    margin-top: 24px;
+  }
+
+  /* On a phone the photos come before the buttons. */
+  .peel-lab .peel-hero > .peel-pair {
+    order: 1;
+  }
+
+  .peel-lab .peel-hero > .peel-actions,
+  .peel-lab .peel-hero > .surface-refusal,
+  .peel-lab .peel-hero > .peel-tools {
+    order: 2;
+  }
+
+  /* Why a photo was refused stays right under the photos. */
+  .peel-lab .peel-hero > .peel-pair ~ .surface-refusal {
+    order: 1;
+  }
+
+  .peel-lab .peel-actions {
+    grid-area: auto;
+    justify-content: flex-start;
+    margin-top: 24px;
+  }
+
+  .peel-lab .peel-actions > .btn {
+    flex: 1 1 100%;
+  }
+
+  /* The main button comes first under the photos. */
+  .peel-lab .peel-actions > .btn-primary {
+    order: -1;
+  }
+
+  .peel-lab .peel-pair {
+    gap: 8px;
+  }
+
+  /* Still side by side, and taller, so the texture can be compared at a glance. */
+  .peel-lab .peel-view {
+    aspect-ratio: 4 / 5;
+  }
+
+  /* Four markers cannot be dragged on half a phone. */
+  .peel-lab .peel-pair[data-look='Corners'],
+  .peel-lab .peel-pair:has(.peel-frame.placing) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .peel-lab .peel-name {
+    bottom: 8px;
+    padding: 4px 8px;
+    font-size: var(--size-micro);
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .peel-lab .peel-number .hero-number > span {
+    display: block;
+    margin-top: 4px;
+    font-size: var(--size-body);
+  }
+
+  .peel-lab .seg > button,
+  .peel-lab .btn,
+  .peel-lab .disclosure-button {
+    min-height: 44px;
+  }
+
+  .peel-lab .peel-tools > .seg {
+    display: flex;
     width: 100%;
   }
 
-  .peel-tools > .seg > button {
+  .peel-lab .peel-tools > .seg > button {
     flex: 1 1 auto;
-    padding-inline: 8px;
   }
+
 }
 
 @media (forced-colors: active) {
-  .monitor-frame,
-  .surface-view,
-  .surface-loupe {
+  .peel-lab .peel-view,
+  .peel-lab .peel-whole {
     border: 1px solid CanvasText;
+  }
+
+  .peel-lab .peel-track {
+    fill: Canvas;
+  }
+
+  .peel-lab .peel-fill {
+    fill: CanvasText;
   }
 }
 
@@ -229,9 +513,13 @@
   .watch-page:has(.proof-print) > :not(main),
   .watch-page:has(.proof-print) .page-head,
   .watch-page .peel-lab:has(.proof-print) > :not(.proof),
-  .watch-page .proof:has(.proof-print) > :not(.proof-card),
+  .watch-page .peel-lab .proof:has(.proof-print) > :not(.proof-card),
   .watch-page .proof-card > :not(.proof-print) {
     display: none;
+  }
+
+  .watch-page .peel-lab .proof {
+    padding: 0;
   }
 
   .watch-page .proof-print {
@@ -255,11 +543,4 @@
     width: 100%;
     height: auto;
   }
-}
-
-.peel-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
 }

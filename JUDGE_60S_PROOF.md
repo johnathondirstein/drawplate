@@ -134,7 +134,7 @@ The web app has its own tests, which need no browser. Run them in a second termi
 npm --prefix web test
 ```
 
-Expected result: `336/336` passing.
+Expected result: `341/341` passing.
 
 To carry the whole app on a USB stick, after the build:
 

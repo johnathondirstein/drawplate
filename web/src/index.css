@@ -264,6 +264,12 @@ h3,
   line-height: 1.5;
 }
 
+@media (max-width: 1023px) {
+  .lead {
+    font-size: var(--size-body);
+  }
+}
+
 /* A number that is the point of its section, with a quiet unit inside a span. */
 .hero-number {
   display: block;

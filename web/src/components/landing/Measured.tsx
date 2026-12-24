@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ACCURACY } from '../../data/accuracy';
 import type { ComparisonTabId } from '../../data/empiricalProof';
-import { PRINT_RUNS, SPEED } from '../../data/measured';
+import { PRINT_RUNS, SPEED, SWAPS } from '../../data/measured';
 import { HeroProofCompare } from '../hybrid/HeroProofCompare';
 import { ProofRowList } from '../hybrid/ProofRowList';
 import { developers, watch } from '../Navigation';
@@ -20,11 +20,23 @@ const NOTES = [
   ],
   [
     'The torn fit gauge',
-    'The tower stood partly outside the probed area and layer 1 tore. The next try moved the tower, widened the first lines and ran hotter, so we cannot say which one helped. Nobody has printed a copy that Drawplate moved.',
+    'The tower stood partly outside the probed area and layer 1 tore. We saw that ourselves, and no log of it was kept. The next try moved the tower, widened the first lines and ran hotter, so we cannot say which one helped. Nobody has printed a copy that Drawplate moved.',
   ],
   [
     'The probed area',
     'Taken as the box around the parts in the file. Whether the printer probes every corner of it is not measured.',
+  ],
+  [
+    'The failing demo',
+    'Drawplate wrote this file to trip the flow check. It is not a slicer export. The fixed copy keeps one note: look at the prime tower in Orca’s preview before you print.',
+  ],
+  [
+    'The head swaps',
+    `${SWAPS.beforeSwaps} and ${SWAPS.afterSwaps} are Orca’s own counts for one project, before and after its plates were split. The plate in the photo had ${SWAPS.strayOrangePlateSwaps} of the extra swaps. The sliced files are not in our repository. Drawplate adds a note about such a head, and the file can still pass.`,
+  ],
+  [
+    'The two undersides',
+    'One reported print, and its sliced file is not in our repository. We measured image contrast in this photo, not roughness or the force to pull supports off. The two bridges were printed with lines 90 degrees apart, which changes how light falls on them.',
   ],
   [
     'Speed',

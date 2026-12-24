@@ -11,7 +11,7 @@ import { FLOW_CODE, headFlowLimit, headOverFlow } from '../../lib/severity';
 import { problemLayer, problemName, wholeFileProblem } from '../../lib/drawplate';
 import { capText, reviewCheck, useLoadout, type Check, type Loadout } from '../CheckMode';
 import { flowCapFor } from '../EngineRules';
-import { HeadField, HeadSwatch, Segments, StateIcon, Swatch } from '../Inspector';
+import { count, HeadField, HeadSwatch, Segments, StateIcon, Swatch } from '../Inspector';
 import { releaseText, reviewProject, type Project } from '../ProjectMode';
 import { headList } from './verdictState';
 
@@ -34,14 +34,17 @@ export function NozzleSize({ value, set }: { value: number; set: (mm: 0.4 | 0.6)
 function Rail({
   bar,
   justSynced,
+  own = true,
   children,
 }: {
   bar?: ReactNode;
   justSynced?: boolean;
+  /** An idea of its own on the page. Off inside another one. */
+  own?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="rail">
+    <div className={own ? 'rail idea' : 'rail'}>
       <div className="rail-grid" data-titled={!!bar || undefined}>
         {bar && <div className="rail-bar">{bar}</div>}
         <ul className="rail-heads" aria-label="Heads 1 to 4" data-just={justSynced ? '' : undefined}>
@@ -52,12 +55,12 @@ function Rail({
   );
 }
 
-/** What the four heads beside it are about. */
+/** What the four heads under it are about. */
 function RailTitle({ id, title, note }: { id?: string; title: string; note: string }) {
   return (
     <>
       <h2 id={id}>{title}</h2>
-      <p className="muted">{note}</p>
+      <p className="lead">{note}</p>
     </>
   );
 }
@@ -193,6 +196,7 @@ function Setup({ myU1, bare }: { myU1: MyU1Store; bare: boolean }) {
   } = myU1;
   return (
     <Rail
+      own={false}
       justSynced={justSynced}
       bar={
         !bare && (
@@ -363,9 +367,7 @@ function Mapped({ project }: { project: Project }) {
                 <StateIcon tone="pass" size={18} />
                 <span>{releaseText(release.material)}</span>
               </span>
-            ) : (
-              <span className="rail-state muted">{mine.length ? 'Ready' : 'Idle'}</span>
-            )}
+            ) : null}
           </li>
         );
       })}
@@ -425,17 +427,14 @@ function Gauge({ value, cap, color, over }: { value: number; cap: number; color:
   const digits = value > cap * 0.9 ? 2 : 1;
   return (
     <span className="rail-gauge">
-      <svg width="100%" height="12" aria-hidden="true">
-        <rect y="3" width="100%" height="6" rx="1" fill="var(--track)" />
-        <rect y="3" width={at(value)} height="6" rx="1" fill={over ? 'var(--fault)' : color} />
-        <line x1={at(cap)} x2={at(cap)} y1="0" y2="12" stroke="var(--ink)" strokeWidth="2" />
+      <strong className="rail-value">
+        {value.toFixed(digits)} <span>mm³/s</span>
+      </strong>
+      <svg width="100%" height="24" aria-hidden="true">
+        <rect y="8" width="100%" height="8" rx="2" fill="var(--surface-hover)" />
+        <rect y="8" width={at(value)} height="8" rx="2" fill={over ? 'var(--fault)' : color} />
+        <line x1={at(cap)} x2={at(cap)} y1="0" y2="24" stroke="var(--ink)" strokeWidth="2" />
       </svg>
-      <span className="rail-numbers">
-        <span>
-          {value.toFixed(digits)} <span className="rail-unit">mm³/s</span>
-        </span>
-        <span className="muted">{capText(cap)} max</span>
-      </span>
     </span>
   );
 }
@@ -484,7 +483,7 @@ function Reading({
     ? mine.find((m) => m.code === FLOW_CODE)
     : mine[0];
   const layer = found && problemLayer(found);
-  const where = layer ? ` at Layer ${layer}` : '';
+  const where = layer ? ` on layer ${layer}` : '';
   return (
     <li data-idle={(!used && !found) || undefined} data-fault={!!found || over || undefined}>
       {/* The engine's word for a head the file says nothing about. */}
@@ -492,7 +491,12 @@ function Reading({
       {!used ? (
         <span className="muted">Not used by this print</span>
       ) : cap > 0 ? (
-        <Gauge value={peak} cap={cap} color="var(--safe)" over={over} />
+        <>
+          <Gauge value={peak} cap={cap} color="var(--safe)" over={over} />
+          <span className="muted number">
+            {capText(cap)} max{temp > 0 && <>, {Math.round(temp)}&nbsp;°C</>}
+          </span>
+        </>
       ) : (
         <span className="muted">No limit known</span>
       )}
@@ -507,19 +511,13 @@ function Reading({
           {(SHORT[found.code] ?? problemName(found.code)) + where}
         </span>
       ) : used && cap > 0 ? (
-        <span className="rail-state safe">
-          <StateIcon tone="pass" size={18} />
-          Flow within limit
-          {temp > 0 && <span className="muted number">{Math.round(temp)}&nbsp;°C</span>}
-        </span>
+        <span className="sr-only">Flow within limit</span>
       ) : used ? (
         <span className="rail-state warn">
           <StateIcon tone="warn" size={18} />
           {unsized ? 'Not checked' : 'Check filament'}
         </span>
-      ) : (
-        <span className="rail-state muted">Idle</span>
-      )}
+      ) : null}
     </li>
   );
 }
@@ -593,17 +591,17 @@ function Checked({ check, myU1, lead }: { check: Check; myU1: MyU1; lead: boolea
       />
     );
   // The limits only hold for the nozzles this file was sliced for.
-  const { headNozzleMm, heads } = data.meta.report;
+  const { report } = data.meta;
+  const { headNozzleMm, heads } = report;
   const sizes = [...new Set(headNozzleMm.filter((mm, i) => mm && heads[i].used))];
   return (
     <Rail
       bar={
         <RailTitle
-          title={
-            'How hard each head works' +
-            (sizes.length ? ` (${sizes.join(' and ')}\u00a0mm nozzles)` : '')
-          }
-          note="Peak flow in the file compared with each filament’s limit."
+          title="How hard each head works"
+          note={`Peak flow against each filament’s limit${
+            sizes.length ? `, with ${sizes.join(' and ')}\u00a0mm nozzles` : ''
+          }. ${count(report.layerCount, 'layer')}, about ${Math.round(report.totalEstimatedGrams)}\u00a0g of filament.`}
         />
       }
     >
@@ -632,6 +630,3 @@ export function HeadRail(props: RailProps) {
       return <Checked check={props.check} myU1={props.myU1} lead={!!props.lead} />;
   }
 }
-
-/** The four heads as small colored blocks, for drawings on dark. Charcoal is shown as steel. */
-export const DRAWN_HEADS = ['#A3A5A0', ...HEAD_COLORS.slice(1)];

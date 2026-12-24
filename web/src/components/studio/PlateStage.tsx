@@ -1,18 +1,21 @@
 import { U1Activity } from '../U1Activity';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { footprintOfMoves, footprintOfTriangles } from '../../lib/bedTopography';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { footprintOfMoves, footprintOfTriangles, onFirstPlate } from '../../lib/bedTopography';
 import { isPlaced, SCAR_BED } from '../../lib/drawplate';
 import { hasFlowLimit } from '../../lib/severity';
 import { supportReview } from '../../lib/support';
 import { later } from '../../lib/later';
+import { HEATED_CORE, placementOverflow } from '../../lib/verdictScope';
 import { capText, reviewCheck, type Check } from '../CheckMode';
-import { Play, Segments, StateIcon, StatusPill } from '../Inspector';
-import { reviewProject, sizeText, type Project } from '../ProjectMode';
-import type { PlateOverlay } from '../ToolpathViewport';
+import { Chevron, Play, Popover, Segments } from '../Inspector';
+import { reviewProject, type Project, type ProjectReview } from '../ProjectMode';
+import type { PlateOverlay, View } from '../ToolpathViewport';
 import { InspectionViews } from './InspectionGallery';
 import { LayerStrip } from './LayerStrip';
-import { releaseTint, ScarKey } from './ScarReadout';
+import type { Spot } from './plateSpot';
+import { releaseTint } from './ScarReadout';
 import { shareCard } from './shareCard';
+import type { TowerWork } from './useTowerMove';
 
 const Viewport = later(() => import('../ToolpathViewport').then((m) => m.default));
 // Each of these is behind a button, so it comes after the plate.
@@ -43,29 +46,55 @@ function useAfterPaint(ready: boolean) {
   return painted;
 }
 
-/** One line: how big the model is and where it sits, or what the moves are. */
-function caption(project: Project | undefined, drawn: boolean) {
-  if (!project)
-    return 'Toolpath preview. Drag to turn.';
-  const centered = reviewProject(project)?.diff.autoCentered;
-  const place = [project.size && sizeText(project.size), centered && 'auto-centered']
-    .filter(Boolean)
-    .join(', ');
-  return [
-    place && place[0].toUpperCase() + place.slice(1) + '.',
-    drawn ? 'Six views of the model on the plate.' : 'Drag to turn.',
-  ]
-    .filter(Boolean)
-    .join(' ');
-}
-
 /** There is overhang painted on the 3D model, so it can be looked at from both sides. */
 export const showsScars = (project: Project) =>
   !!project.mesh?.scarClasses && (reviewProject(project)?.scarMap?.totalAreaCm2 ?? 0) > 0;
 
-/** The build plate with one line of words over it and one row of controls under it. */
+/** The spot a problem print is about, as one reading pinned to the plate. */
+function flowSpot(check: Check): Spot | undefined {
+  const { selected, previewing } = check;
+  const { flow } = reviewCheck(check);
+  if (!flow || !selected || !isPlaced(selected)) return undefined;
+  const fixed = previewing && flow.after != null;
+  return {
+    at: [selected.xMm, selected.yMm, selected.zMm],
+    value: fixed ? flow.after! : flow.before,
+    unit: 'mm³/s',
+    digits: 2,
+    note: `${fixed ? 'under' : 'over'} the ${capText(flow.cap)} limit`,
+    limit: flow.cap,
+    tone: fixed ? 'safe' : 'fault',
+  };
+}
+
+/** The middle of the overhang that hangs over the bed, with its measured area. */
+function scarSpot({ mesh }: Project, review?: ProjectReview): Spot | undefined {
+  const area = review?.scarMap?.bedAreaCm2 ?? 0;
+  if (!mesh?.scarClasses || !area) return undefined;
+  const sum = [0, 0, 0];
+  let n = 0;
+  mesh.scarClasses.forEach((kind, t) => {
+    if (kind !== 1 || !onFirstPlate(mesh.positions, t * 9)) return;
+    for (let i = 0; i < 9; i++) sum[i % 3] += mesh.positions[t * 9 + i];
+    n += 3;
+  });
+  if (!n) return undefined;
+  const release = review?.release;
+  return {
+    at: [sum[0] / n, sum[1] / n, sum[2] / n],
+    value: area,
+    unit: 'cm²',
+    digits: 1,
+    note: release ? `${release.material} release layer` : 'needs support',
+    // The red is already on the part, so the words are the part that has to stand off it.
+    tone: 'plain',
+  };
+}
+
+/** The build plate, standing on the page itself, with one row of controls under it. */
 export function PlateStage({
-  check,
+  check: own,
+  tower,
   project,
   lost,
   lose,
@@ -76,6 +105,8 @@ export function PlateStage({
   loaded,
 }: {
   check: Check;
+  /** The prime tower, when it stands off the probed bed. */
+  tower?: TowerWork;
   /** Set when the open file is a model rather than a sliced print. */
   project?: Project;
   /** This browser has no 3D, or it was taken away. */
@@ -90,6 +121,12 @@ export function PlateStage({
   /** The filaments in My U1, for the picture to save. */
   loaded: string[];
 }) {
+  // With the tower moved, the plate and its layers show that copy as the engine read it back.
+  const moved = tower?.showing ? tower.data : undefined;
+  const check = useMemo(
+    () => (moved ? { ...own, data: moved, view: { ...own.view, data: moved } } : own),
+    [own, moved],
+  );
   // A model without triangles still has its six drawn views, so the plate is never an empty box.
   const drawn = !!project?.data && !project.mesh;
   const review = project && reviewProject(project);
@@ -123,112 +160,143 @@ export function PlateStage({
     [measured, project?.mesh, check.view.data, !!project],
   );
   const supports = useSupportView(check, !project);
+  const copy = moved ? tower?.drawn?.after : tower?.drawn?.before;
+  const over = !project && check.data && placementOverflow(check.data.meta.report);
+  const marked = useMemo(
+    () => (project ? undefined : flowSpot(own)),
+    [own.selected, own.previewing, own.fixed, own.original, own.fix, !!project],
+  );
+  const scarred = useMemo(
+    () => (project && scars && underside && project.share >= 100 ? scarSpot(project, review) : undefined),
+    [project?.mesh, project?.share, project?.data, scars, underside],
+  );
+  // The pinned reading says what the red pin would, so there is only ever one of the two.
+  const spot = checking ? undefined : (marked ?? copy?.spot ?? scarred);
+  const view = useMemo(
+    () => (spot && check.view.marker ? { ...check.view, marker: undefined } : check.view),
+    [!!spot, check.view],
+  );
+  const compare = !project && !supports.open && (check.fixed || tower?.data);
+  const trigger = useRef<HTMLDivElement>(null);
+  supports.toggle.current = trigger.current?.querySelector('button') ?? null;
+  const dock = project ? !drawn : !supports.open;
   return (
     <div className="chamber" data-support={supports.open || undefined}>
       {supports.open && check.data && (
         <SupportDetail data={check.data} review={supports.review!} plate={supports.close} />
       )}
       {/* The plate stays mounted underneath, so going back finds it as it was left. */}
-      <div className="stage-bar" hidden={supports.open}>
-        <div className="stage-notes">
-          {!project && check.previewing && (
-            <p className="stage-copy" role="status">
-              <StateIcon tone="pass" size={18} />
-              Showing the fixed copy{' '}
-              <StatusPill tone="pass">Layer {check.view.layer}</StatusPill>
-            </p>
-          )}
-          {/* The key to the heatmap colors is news, so small screens keep it. */}
-          <p role={heat ? 'status' : undefined}>
-            {checking ? 'Working in this tab.' : heat
-              ? check.data && !hasFlowLimit(check.data.meta.report)
-                ? 'No flow limit is known for this file, so the colors are not a check.'
-                : `${slate ? 'Brighter' : 'Darker'} teal is closer to the flow limit. Orange marks a problem.`
-              : caption(project, drawn)}
-          </p>
-          {lost && (
-            <p role="status">
-              3D is not available in this browser.{' '}
-              <button type="button" className="text-link" onClick={retry}>
-                Try 3D again
-              </button>
-            </p>
-          )}
-        </div>
-        <div className="stage-tools">
-          {!project && <Pills check={check} />}
-          {supports.review && (
-            <button ref={supports.toggle} type="button" className="btn btn-quiet" onClick={supports.show}>
-              Show support contact
-            </button>
-          )}
-          {scars && (
-            <Segments
-              label="Side of the model"
-              items={['From below', 'From above'] as const}
-              value={underside ? 'From below' : 'From above'}
-              set={(side) => look(side === 'From below')}
-            />
-          )}
-          {!drawn && (
-            <button
-              type="button"
-              className="btn btn-quiet"
-              aria-pressed={!!mesh}
-              onClick={() => {
-                // The heights lie on the plate, which is only seen from above.
-                if (!mesh && scars && underside) look(false);
-                showMesh(!mesh);
-              }}
-            >
-              Show bed height
-            </button>
-          )}
-        </div>
-      </div>
-      <div className="chamber-body" data-mesh={(mesh && !drawn) || undefined} hidden={supports.open}>
-        <div className="chamber-view" data-drawn={drawn || undefined}>
-          {(checking || (!drawn && !answered)) && (
-            <U1Activity label={checking ? waitLabel : 'Drawing the plate'} />
-          )}
-          {drawn && project && <InspectionViews project={project} />}
-          {(checking ? held : !drawn && answered) && (
-            <Viewport
-              waiting={!checking && <U1Activity label="Drawing the plate" />}
-              view={check.view}
-              away={checking}
-              mesh={project?.mesh}
-              subject={drawing}
-              plate={check.plate?.entryName}
-              cut={project?.cut}
-              flat={lost}
-              onLost={lose}
-              reset={check.reset}
-              slate={slate}
-              projectPreset={underside ? 'underside' : 'iso'}
-              scarColor={scars ? (review?.release ? releaseTint(slate) : SCAR_BED) : undefined}
-              overlay={overlay}
-            />
-          )}
-        </div>
-        {mesh !== undefined && (
-          <BedMeshPanel
-            waiting={mesh && bedWaiting}
-            open={mesh && !drawn}
-            footprint={footprint}
-            project={project}
-            lay={lay}
+      <div className="chamber-view" data-drawn={drawn || undefined} hidden={supports.open}>
+        {(checking || (!drawn && !answered)) && (
+          <U1Activity label={checking ? waitLabel : 'Drawing the plate'} />
+        )}
+        {drawn && project && <InspectionViews project={project} />}
+        {(checking ? held : !drawn && answered) && (
+          <Viewport
+            waiting={!checking && <U1Activity label="Drawing the plate" />}
+            view={view}
+            away={checking}
+            mesh={project?.mesh}
+            subject={drawing}
+            plate={check.plate?.entryName}
+            cut={project?.cut}
+            flat={lost}
+            onLost={lose}
+            reset={check.reset}
+            slate={slate}
+            projectPreset={underside ? 'underside' : 'iso'}
+            scarColor={scars ? (review?.release ? releaseTint(slate) : SCAR_BED) : undefined}
+            overlay={overlay}
+            box={copy?.tower.probed ?? (over ? HEATED_CORE : undefined)}
+            tower={copy?.tower}
+            spot={spot}
           />
         )}
       </div>
-      {/* From above no overhang is in sight, so there are no colors to explain. */}
-      {scars && underside && review && <ScarKey review={review} />}
-      {project ? (
-        !drawn && (
-          <SliceDock project={project} card={review && shareCard(project, review, loaded)} />
-        )
-      ) : (
-        !supports.open && <LayerDock check={check} />
+      {dock && (
+        <div className="under-plate">
+          {project ? (
+            <SliceDock project={project} />
+          ) : (
+            <LayerDock check={check} />
+          )}
+          {!checking && (
+            <div ref={trigger}>
+              <Popover className="view-tools" label="View options" buttonClass="btn btn-quiet" button={<>View <Chevron /></>}>
+                {(close) => (
+                  <ViewTools
+                    check={project ? undefined : check}
+                    close={close}
+                    support={supports.review ? supports.show : undefined}
+                    bed={!!mesh}
+                    toggleBed={() => {
+                      // The heights lie on the plate, which is only seen from above.
+                      if (!mesh && scars && underside) look(false);
+                      showMesh(!mesh);
+                    }}
+                    full={project && project.share < 100 ? () => project.cutAt(100) : undefined}
+                    card={review && project && shareCard(project, review, loaded)}
+                  />
+                )}
+              </Popover>
+            </div>
+          )}
+        </div>
+      )}
+      {compare && (
+        <Segments
+          label={check.fixed ? 'Compare original and fixed copy' : 'Prime tower'}
+          items={check.fixed ? (['Original', 'Fixed copy'] as const) : (['As sliced', 'Moved by Drawplate'] as const)}
+          value={check.fixed ? (check.previewing ? 'Fixed copy' : 'Original') : moved ? 'Moved by Drawplate' : 'As sliced'}
+          set={(v) => {
+            if (check.fixed) check.showFixed(v === 'Fixed copy');
+            else tower?.show(v === 'Moved by Drawplate');
+          }}
+        />
+      )}
+      {scars && !checking && (
+        <Segments
+          label="Side of the model"
+          items={['From below', 'From above'] as const}
+          value={underside ? 'From below' : 'From above'}
+          set={(side) => look(side === 'From below')}
+        />
+      )}
+      {!project && check.previewing && (
+        <p className="sr-only" role="status">
+          Showing the fixed copy, layer {check.view.layer}.
+        </p>
+      )}
+      {copy && (
+        <p className="sr-only" role="status">
+          {moved
+            ? 'The moved copy: the prime tower stands inside the area the printer probes.'
+            : 'As sliced: the prime tower stands partly outside the area the printer probes.'}
+        </p>
+      )}
+      {heat && (
+        <p className="plate-note" role="status">
+          {check.data && !hasFlowLimit(check.data.meta.report)
+            ? 'No flow limit is known for this file, so the colors are not a check.'
+            : `${slate ? 'Brighter' : 'Darker'} teal is closer to the flow limit. Red marks a problem.`}
+        </p>
+      )}
+      {lost && (
+        <p className="plate-note" role="status">
+          3D is not available in this browser.{' '}
+          <button type="button" className="text-link" onClick={retry}>
+            Try 3D again
+          </button>
+        </p>
+      )}
+      {mesh !== undefined && (
+        <BedMeshPanel
+          waiting={mesh && bedWaiting}
+          open={mesh && !drawn}
+          footprint={footprint}
+          project={project}
+          lay={lay}
+        />
       )}
     </div>
   );
@@ -240,7 +308,7 @@ function useSupportView(check: Check, printed: boolean) {
   const review = useMemo(() => data && supportReview(data.meta.report), [data]);
   const [opened, setOpened] = useState<{ ticket: object; aim: number }>();
   const open = !!review && opened?.ticket === check.ticket && opened.aim === check.reset;
-  const toggle = useRef<HTMLButtonElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null) as { current: HTMLButtonElement | null };
   const back = useRef(false);
   useEffect(() => {
     // The button is only there to take focus once the plate is showing again.
@@ -266,101 +334,122 @@ function useSupportView(check: Check, printed: boolean) {
   };
 }
 
-/** What to look at. */
-function Pills({ check }: { check: Check }) {
-  const { view, selected, previewing, fixed, total } = check;
-  if (!total) return null;
-  const heat = view.color === 'Workload';
-  // Modeled flow is not a jam anyone has seen.
-  const word = selected?.code === 'VOLUMETRIC_OVERFLOW' ? 'spot' : 'problem';
-  // In the fixed copy the spot is still worth a look, but it is no longer a problem.
-  const spot = previewing ? 'fix' : word;
-  // Stays after a switch back to the original, so the two can be compared as often as you like.
-  const showCompare = !!fixed;
+/** The ways to look at the plate. They are only useful to someone who asks, so they wait behind one button. */
+function ViewTools({
+  check,
+  close,
+  support,
+  bed,
+  toggleBed,
+  full,
+  card,
+}: {
+  /** Set for a sliced print. */
+  check?: Check;
+  close: () => void;
+  support?: () => void;
+  bed: boolean;
+  toggleBed: () => void;
+  /** Puts a cut model back together. */
+  full?: () => void;
+  /** Only there once a release layer is planned, because before that there is no "after". */
+  card?: ReturnType<typeof shareCard>;
+}) {
+  const view = check?.view;
+  const { selected, previewing } = check ?? {};
+  // Modeled flow is not a jam anyone has seen, and in the fixed copy the spot is no longer a problem.
+  const spot = previewing ? 'fix' : selected?.code === 'VOLUMETRIC_OVERFLOW' ? 'spot' : 'problem';
+  const go = (act: () => void) => () => {
+    close();
+    act();
+  };
   return (
-    <div className="stage-keys">
-      {selected && isPlaced(selected) && (
-        <button type="button" className="btn btn-quiet" onClick={check.zoom}>
-          {view.focus ? 'Show whole print' : `Zoom to ${spot}`}
+    <div className="view-list">
+      {check && view && (
+        <>
+          {selected && isPlaced(selected) && (
+            <button type="button" className="btn" onClick={go(check.zoom)}>
+              {view.focus ? 'Show whole print' : `Zoom to ${spot}`}
+            </button>
+          )}
+          <Segments
+            label="Plate colors"
+            visibleLabel="Color by"
+            items={['Filament', 'Flow'] as const}
+            value={view.color === 'Workload' ? 'Flow' : 'Filament'}
+            set={(v) => check.setColor(v === 'Flow' ? 'Workload' : 'Filament')}
+          />
+          <Segments
+            label="Layers to show"
+            visibleLabel="Show"
+            items={['All layers', 'Single layer'] as const}
+            value={view.all ? 'All layers' : 'Single layer'}
+            set={(v) => check.setAll(v === 'All layers')}
+          />
+          <div className="view-steps">
+            <button type="button" className="btn btn-quiet" disabled={view.layer <= 1} onClick={() => check.step(view.layer - 1)}>
+              Previous layer
+            </button>
+            <button type="button" className="btn btn-quiet" disabled={view.layer >= check.total} onClick={() => check.step(view.layer + 1)}>
+              Next layer
+            </button>
+          </div>
+          <button
+            type="button"
+            className="btn number"
+            aria-label={`Speed ${view.playSpeed}×. Change playback speed`}
+            onClick={check.cycleSpeed}
+          >
+            Playback speed {view.playSpeed}×
+          </button>
+        </>
+      )}
+      {full && (
+        <button type="button" className="btn" onClick={go(full)}>
+          Show full height
         </button>
       )}
-      {showCompare && (
-        <Segments
-          label="Compare original and fixed copy"
-          visibleLabel="Showing:"
-          items={['Original', 'Fixed copy'] as const}
-          value={previewing ? 'Fixed copy' : 'Original'}
-          set={(v) => check.showFixed(v === 'Fixed copy')}
+      <button type="button" className="btn" aria-pressed={bed} onClick={go(toggleBed)}>
+        {bed ? 'Hide bed height' : 'Show bed height'}
+      </button>
+      {support && (
+        <button type="button" className="btn" onClick={go(support)}>
+          Show support contact
+        </button>
+      )}
+      {card && (
+        <ShareCardButton
+          key={card.name}
+          card={card}
+          waiting={
+            <button type="button" className="btn btn-quiet" disabled>
+              Save comparison image
+            </button>
+          }
         />
       )}
-      <Segments
-        label="Plate colors"
-        visibleLabel="Color by:"
-        items={['Filament', 'Flow'] as const}
-        value={heat ? 'Flow' : 'Filament'}
-        set={(v) => check.setColor(v === 'Flow' ? 'Workload' : 'Filament')}
-      />
+      <p className="small muted">Drawn from the {check ? 'moves in the file' : 'model'}. Drag to turn it.</p>
     </div>
   );
 }
 
 /** Slides a cut down through the model. All the way right shows the whole thing. */
-function SliceDock({
-  project,
-  card,
-}: {
-  project: Project;
-  /** Only there once a release layer is planned, because before that there is no "after". */
-  card?: ReturnType<typeof shareCard>;
-}) {
-  const { mesh, share, height, cutAt } = project;
-  const slider = useRef<HTMLInputElement>(null);
+function SliceDock({ project: { mesh, share, height, cutAt } }: { project: Project }) {
   const full = share >= 100;
   return (
-    <div className="dock dock-slice">
-      <label className="slice">
-        <span>Slice height</span>
-        <input
-          ref={slider}
-          type="range"
-          min="2"
-          max="100"
-          value={share}
-          disabled={!mesh}
-          aria-valuetext={full ? 'Full' : height.toFixed(1) + ' mm'}
-          onChange={(e) => cutAt(+e.target.value)}
-        />
-        <span className="slice-reading number">{full ? 'Full' : height.toFixed(1) + ' mm'}</span>
-      </label>
-      {/* Both keep their place while hidden, so the slider never moves under your finger. */}
-      <div className="slice-end" data-share={!!card || undefined}>
-        <div className="slice-full" data-off={full || undefined}>
-          <button
-            type="button"
-            className="btn btn-quiet"
-            onClick={() => {
-              cutAt(100);
-              slider.current?.focus();
-            }}
-          >
-            Show full height
-          </button>
-        </div>
-        {card && (
-          <div className="slice-share" data-off={!full || undefined}>
-            <ShareCardButton
-              key={card.name}
-              card={card}
-              waiting={
-                <button type="button" className="btn btn-quiet" disabled>
-                  Save comparison image
-                </button>
-              }
-            />
-          </div>
-        )}
-      </div>
-    </div>
+    <label className="dock slice">
+      <span>Slice height</span>
+      <input
+        type="range"
+        min="2"
+        max="100"
+        value={share}
+        disabled={!mesh}
+        aria-valuetext={full ? 'Full' : height.toFixed(1) + ' mm'}
+        onChange={(e) => cutAt(+e.target.value)}
+      />
+      <span className="slice-reading number">{full ? 'Full' : height.toFixed(1) + ' mm'}</span>
+    </label>
   );
 }
 
@@ -368,35 +457,16 @@ function SliceDock({
 export function LayerDock({ check }: { check: Check }) {
   const { view, total, data, original } = check;
   if (!total || !data) return <div className="dock dock-wait" />;
-  const { layer, all, playing, playSpeed } = view;
-  const { flow } = reviewCheck(check);
+  const { layer, playing } = view;
   return (
     <div className="dock dock-layers">
       <Play playing={playing} toggle={check.togglePlayback} />
-      <button
-        type="button"
-        className="btn btn-quiet btn-icon"
-        aria-label="Previous layer"
-        onClick={() => check.step(layer - 1)}
-        disabled={layer <= 1}
-      >
-        <Arrow d="M10 3 5 8l5 5" />
-      </button>
       <LayerStrip
         data={data}
         original={original}
         layer={layer}
         step={check.step}
       />
-      <button
-        type="button"
-        className="btn btn-quiet btn-icon"
-        aria-label="Next layer"
-        onClick={() => check.step(layer + 1)}
-        disabled={layer >= total}
-      >
-        <Arrow d="m6 3 5 5-5 5" />
-      </button>
       {/* The key to the dashed line sits beside the strip, so it never covers a bar. */}
       <span className="number layer-count">
         <span>
@@ -407,45 +477,28 @@ export function LayerDock({ check }: { check: Check }) {
             <svg width="16" height="2" aria-hidden="true">
               <line x2="16" y1="1" y2="1" stroke="var(--ink)" strokeWidth="2" strokeDasharray="4 2" />
             </svg>
-            {flow ? `${capText(flow.cap)} mm³/s limit` : 'Flow limit'}
+            Flow limit
           </span>
         )}
       </span>
-      <button
-        type="button"
-        className="btn btn-quiet number dock-speed"
-        title="Change playback speed"
-        aria-label={`Speed ${playSpeed}×. Change playback speed`}
-        onClick={check.cycleSpeed}
-      >
-        <span className="wide-only">Speed</span>
-        <span>{playSpeed}×</span>
-      </button>
-      <button
-        type="button"
-        className="btn btn-quiet"
-        aria-pressed={!all}
-        onClick={() => check.setAll(!all)}
-      >
-        Single layer
-      </button>
     </div>
   );
 }
 
-function Arrow({ d }: { d: string }) {
+const NOTHING: View = {
+  layer: 1, all: true, color: 'Filament', preset: 'iso', playing: false, playSpeed: 1, scrubbed: false,
+};
+
+/** The lit plate with nothing on it: before a file is open, and when one could not be read. */
+export function EmptyPlate({ slate, children }: { slate: boolean; children?: ReactNode }) {
+  const [lost, setLost] = useState(false);
+  const lose = useCallback(() => setLost(true), []);
   return (
-    <svg
-      width="16"
-      height="16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={d} />
-    </svg>
+    <div className="chamber">
+      <div className="chamber-view">
+        <Viewport view={NOTHING} flat={lost} onLost={lose} reset={0} slate={slate} />
+        {children}
+      </div>
+    </div>
   );
 }

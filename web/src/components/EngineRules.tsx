@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import { VIOLATION_LABELS } from '../lib/drawplate';
+import { DevFold } from './DevFold';
 import { Disclosure } from './Inspector';
 import { RepoLink } from './Navigation';
-import { PhoneFold } from './PhoneFold';
 
 type Limits = [
   name: string,
@@ -122,48 +123,46 @@ function LimitsTable({ label, rows }: { label: string; rows: Limits[] }) {
   );
 }
 
-export function EngineRules() {
+export function EngineRules({ children, tpu }: { children?: ReactNode; tpu?: ReactNode }) {
   return (
-    <section className="sheet rules-grid" id="rules">
-      <div className="stack">
-        <div className="stack tight">
-          <h2>Rules and limits</h2>
-          <p className="muted">
-            Every check is a fixed rule with a fixed number, so the same file never gets a different
-            answer on a different day.
-          </p>
-        </div>
-        <h3 className="sr-only">What it looks for</h3>
-        <PhoneFold label="Show what it looks for" section="rules">
+    <section className="wrap idea dev-split" id="rules" aria-labelledby="rules-title">
+      <div className="dev-words">
+        <h2 id="rules-title">What the rules check</h2>
+        <p className="muted">Fixed rules with fixed numbers, so a file gets the same answer every day.</p>
+      </div>
+      <div>
+        <ul className="dev-checks">
+          {MAIN_CODES.map((code) => (
+            <li key={code}>{VIOLATION_LABELS[code]}</li>
+          ))}
+        </ul>
+        <DevFold name="Every rule and its code" opensWith="rules">
           <Codes codes={MAIN_CODES} />
           <p className="muted">These are notes. A file can still pass with them.</p>
           <Codes codes={NOTE_CODES} />
-          <p className="small muted">
+          <p className="muted">
             The live Watch monitor also latches toolhead detach exceptions on your U1 and warns you to
             cancel (not resume) whenever a measured recovery shift exceeds 0.50 mm.
           </p>
           <Disclosure label={`Show ${MORE_CODES.length} more codes`}>
             <Codes codes={MORE_CODES} />
           </Disclosure>
-        </PhoneFold>
-      </div>
-      <div className="stack">
-        <h3 className="sr-only">Limits for each filament</h3>
-        <PhoneFold label="Show the limits for each filament" section="rules">
+        </DevFold>
+        <DevFold name="Limits for each filament" opensWith="rules">
           <LimitsTable label="Limits for everyday filaments" rows={EVERYDAY} />
-          <div className="rules-more">
-            <Disclosure label={`Show ${ENGINEERING.length} engineering filaments`}>
-              <LimitsTable label="Limits for engineering filaments" rows={ENGINEERING} />
-            </Disclosure>
-            <RepoLink className="btn btn-raised" path="/blob/main/crates/drawplate-contracts/src/lib.rs">
-              Rules on GitHub
-            </RepoLink>
-          </div>
-          <p className="small muted">
+          <Disclosure label={`Show ${ENGINEERING.length} engineering filaments`}>
+            <LimitsTable label="Limits for engineering filaments" rows={ENGINEERING} />
+          </Disclosure>
+          <p className="muted">
             Official Snapmaker Orca @U1 filament presets (such as PLA Matte, PETG HF, TPU 95A HF, and
             TPU 90A) use their published caps. A lower max volumetric speed in the file always wins.
           </p>
-        </PhoneFold>
+          {tpu}
+          <RepoLink className="page-link" path="/blob/main/crates/drawplate-contracts/src/lib.rs">
+            Rules on GitHub
+          </RepoLink>
+        </DevFold>
+        {children}
       </div>
     </section>
   );

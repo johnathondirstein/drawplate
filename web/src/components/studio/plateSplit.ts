@@ -30,7 +30,7 @@ export function splitOffer({ report, plates }: SplitPlatesPayload) {
     });
   const ready = beds.length === n;
   return {
-    title: 'These filaments need separate plates',
+    title: 'These need separate plates',
     sentence: [...beds, ready ? 'One plate cannot do both.' : 'Not every part can be separated yet.'].join(' '),
     label: ready ? `Split into ${n} plates` : 'See the split plates',
   };

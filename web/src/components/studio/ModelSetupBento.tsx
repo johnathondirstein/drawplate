@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import type { SplitPlatesPayload } from '../../lib/drawplate';
 import type { MyU1Store } from '../../lib/myU1';
-import { Disclosure, Segments, StateIcon, StatusPill, Toggle } from '../Inspector';
+import type { Check } from '../CheckMode';
+import { Disclosure, Segments, StateIcon, Toggle } from '../Inspector';
 import {
   areaText,
   releaseText,
@@ -10,12 +12,15 @@ import {
   type Project,
   type ProjectReview,
 } from '../ProjectMode';
+import { PROVENANCE } from './demo';
 import { HeadRail, SetupNotices } from './HeadRail';
+import { conversionReceipt } from './ModelBanner';
 import { OrcaProof } from './OrcaProof';
 import { plateReady, type PlateSplit } from './plateSplit';
-import { canPeel } from './ScarReadout';
+import { canPeel, concernsSupport, ScarReadout } from './ScarReadout';
 import { shareCard } from './shareCard';
 import { PhotoCardLink } from './ShareCardButton';
+import { NextInOrca } from './WhatDrawplateDid';
 
 const UNITS = {
   inch: { scale: 25.4, label: 'Drawn in inches', hint: 'Multiplies size by 25.4 (inches to mm)' },
@@ -197,20 +202,24 @@ function SupportReleaseRow({
   project,
   review,
   myU1,
+  readout,
 }: {
   project: Project;
   review: ProjectReview;
   myU1: MyU1Store;
+  /** The measured areas, and the switch that turns easy-peel on and off. */
+  readout: ReactNode;
 }) {
   const { source } = project;
   const card = shareCard(project, review, myU1.setup.polymers);
   return (
-    <section className="row" aria-labelledby="release-title">
-      <div className="row-head">
+    <section className="idea" aria-labelledby="release-title">
+      <div className="idea-head">
         <h2 id="release-title">Easy-peel supports</h2>
         <p>The part and what holds it up in the saved copy, cut through the middle.</p>
       </div>
       <div className="stack">
+        {readout}
         <PeelSection review={review} />
         <div role="status">
           <SupportEffect project={project} review={review} />
@@ -236,19 +245,19 @@ const HOLDER = [
 
 function WhyFour() {
   return (
-    <section className="row" aria-labelledby="why-title">
-      <div className="row-head">
+    <section className="idea" aria-labelledby="why-title">
+      <div className="idea-head">
         <h2 id="why-title">Why four filaments</h2>
         <p>What each one does in this holder.</p>
       </div>
-      <dl className="facts holder">
+      <ul className="looks">
         {HOLDER.map(([part, why]) => (
-          <div key={part}>
-            <dt>{part}</dt>
-            <dd>{why}</dd>
-          </div>
+          <li key={part}>
+            <h3>{part}</h3>
+            <p>{why}</p>
+          </li>
         ))}
-      </dl>
+      </ul>
     </section>
   );
 }
@@ -305,8 +314,8 @@ export function SplitResult({
   if (!stuck) return null;
   const [floor, limit] = stuck.bedWindowC ?? [];
   return (
-    <section className="row" aria-labelledby="split-title">
-      <div className="row-head">
+    <section className="idea" aria-labelledby="split-title">
+      <div className="idea-head">
         <h2 id="split-title">These filaments cannot share a bed temperature</h2>
         <p>Splitting the parts onto more plates cannot solve this one.</p>
       </div>
@@ -347,8 +356,8 @@ export function SplitPlates({
   const changes = report.warnings?.filter(isChange) ?? [];
   const warnings = report.warnings?.filter((warning) => !isChange(warning)) ?? [];
   return (
-    <section className="row" aria-labelledby="split-title">
-      <div className="row-head">
+    <section className="idea" aria-labelledby="split-title">
+      <div className="idea-head">
         <h2 id="split-title">Your model on {report.plates.length} plates</h2>
         <p>
           One bed temperature cannot suit every filament on layer 1. {readySummary(ready, report.plates.length)}{' '}
@@ -362,15 +371,7 @@ export function SplitPlates({
             <p>{warning}</p>
           </div>
         ))}
-        {changes.length > 0 && (
-          <Disclosure label="Show the print settings this changed">
-            {changes.map((change) => (
-              <p key={change} className="small muted">
-                {change}
-              </p>
-            ))}
-          </Disclosure>
-        )}
+        <ul className="split-plates">
         {report.plates.map((p, idx) => {
           const ok = plateReady(p);
           const slug = p.polymersUsed.join('_').replace(/[^A-Za-z0-9_-]/g, '-') || 'plate';
@@ -379,13 +380,16 @@ export function SplitPlates({
           const fname = `${stem}_Plate${p.plateIndex}_${slug}_${suffix}.3mf`;
           const [floor, limit] = p.bedWindowC;
           return (
-            <div key={p.plateIndex} className="stack tight">
-              <p>
-                <StatusPill tone={ok ? 'pass' : 'warn'}>
-                  {ok ? 'Ready to slice' : 'Not ready to slice'}
-                </StatusPill>{' '}
-                Plate {p.plateIndex}: {p.objectCount} {p.objectCount === 1 ? 'part' : 'parts'},{' '}
-                {p.polymersUsed.join(' and ')}
+            <li key={p.plateIndex}>
+              <p className={'rail-state ' + (ok ? 'safe' : 'warn')}>
+                <StateIcon tone={ok ? 'pass' : 'warn'} size={18} />
+                {ok ? 'Ready to slice' : 'Not ready to slice'}
+              </p>
+              <h3>
+                Plate {p.plateIndex}, {p.polymersUsed.join(' and ')}
+              </h3>
+              <p className="muted">
+                {p.objectCount} {p.objectCount === 1 ? 'part' : 'parts'}
                 {ok && `, ${p.recommendedBedTempC}\u00a0°C bed`}
               </p>
               {!ok && (
@@ -406,9 +410,19 @@ export function SplitPlates({
                   {ok ? `Save Plate ${p.plateIndex}` : `Save Plate ${p.plateIndex} (not ready)`}
                 </button>
               </div>
-            </div>
+            </li>
           );
         })}
+        </ul>
+        {changes.length > 0 && (
+          <Disclosure label="Show the print settings this changed">
+            {changes.map((change) => (
+              <p key={change} className="small muted">
+                {change}
+              </p>
+            ))}
+          </Disclosure>
+        )}
       </div>
     </section>
   );
@@ -423,22 +437,33 @@ export function ModelSetupBento({
   myU1,
   split,
   lead,
+  readable,
+  check,
+  fromAbove,
+  turn,
 }: {
   project: Project;
   myU1: MyU1Store;
   split: PlateSplit;
   /** The button at the top already led to the split plates. */
   lead: boolean;
+  /** There is a model on the plate. */
+  readable: boolean;
+  check: Check;
+  fromAbove: boolean;
+  turn?: () => void;
 }) {
   const { stl, choices, pick, busy } = project;
   const review = reviewProject(project);
   const unit = review?.diff.suspectedUnit;
+  const readout = readable && <ScarReadout project={project} fromAbove={fromAbove} turn={turn} />;
+  const peels = review && !review.receipt.assumedObjectFilaments && canPeel(project, review);
   return (
-    <div className="rows-sheet">
+    <>
       {/* It stays while a size is scaled up, even if that made the model too big, so it can be undone. */}
       {stl && (unit || choices.scale !== 1) && (
-        <section className="row" aria-labelledby="size-title">
-          <div className="row-head">
+        <section className="idea" aria-labelledby="size-title">
+          <div className="idea-head">
             <h2 id="size-title">Model size</h2>
           </div>
           <UnitNotice project={project} unit={unit} />
@@ -451,12 +476,17 @@ export function ModelSetupBento({
           lead={lead}
         />
       )}
-      {review && !review.receipt.assumedObjectFilaments && canPeel(project, review) && (
-        <SupportReleaseRow project={project} review={review} myU1={myU1} />
+      {peels && <SupportReleaseRow project={project} review={review} myU1={myU1} readout={readout} />}
+      {readable && <HeadRail mode={stl ? 'project-stl' : 'project-3mf'} project={project} />}
+      {!peels && readout && (!review || concernsSupport(review)) && (
+        <section className="idea" aria-labelledby="overhang-title">
+          <h2 id="overhang-title">Overhang on this model</h2>
+          {readout}
+        </section>
       )}
       {project.source?.sample === 'nozzle-caddy' && <WhyFour />}
-      <section className="row" aria-labelledby="setup-title">
-        <div className="row-head">
+      <section className="idea" aria-labelledby="setup-title">
+        <div className="idea-head">
           <h2 id="setup-title">Filaments</h2>
           <p>
             {stl
@@ -493,6 +523,31 @@ export function ModelSetupBento({
           )}
         </div>
       </section>
-    </div>
+      {/* The steps are for one plate, so they are not shown for a project that needs several. */}
+      {readable && !split.found && <NextInOrca project={project} check={check} />}
+      {review && <HowSet project={project} review={review} />}
+    </>
+  );
+}
+
+/** Where the numbers come from and what the saved copy was set to, closed until someone wants it. */
+function HowSet({ project, review }: { project: Project; review: ProjectReview }) {
+  const { source, size } = project;
+  const lines = [
+    source?.sample && PROVENANCE[source.sample],
+    size && `${sizeText(size)}${review.diff.autoCentered ? ', auto-centered' : ''}`,
+    ...conversionReceipt(project, review),
+  ].filter(Boolean);
+  if (!lines.length) return null;
+  return (
+    <section className="idea" aria-labelledby="measured-title">
+      <h2 id="measured-title">How we measured this</h2>
+      <details className="studio-more-detail">
+        <summary className="btn btn-raised">Show the size and project settings</summary>
+        <ul className="note-list">
+          {lines.map((text) => <li key={text}>{text}</li>)}
+        </ul>
+      </details>
+    </section>
   );
 }

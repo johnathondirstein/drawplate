@@ -68,7 +68,10 @@ export default function LandingPage({ nav }: { nav: Navigation }) {
             <h2 id="swaps-title">
               {SWAPS.beforeSwaps} head swaps where {SWAPS.afterSwaps} would do
             </h2>
-            <p>A head this plate barely needed left the orange specks. Drawplate names that head.</p>
+            <p>
+              That was one whole project. On one plate, the orange head had almost nothing to print and left these
+              specks. Drawplate names that head.
+            </p>
           </div>
         </section>
 
@@ -113,6 +116,7 @@ export default function LandingPage({ nav }: { nav: Navigation }) {
                 </code>
                 <Copy label="Copy command" value={PAIR_ON_A_MAC} />
               </div>
+              <p>Apple chips only.</p>
               {REPO_PUBLIC && (
                 <RepoLink path="/releases" className="page-link">
                   Windows and Linux downloads

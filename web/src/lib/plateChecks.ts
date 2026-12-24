@@ -86,8 +86,13 @@ export function advisoryText(code: string) {
   return reviewSteps[code] ?? 'Check the file details in the saved report before printing.';
 }
 
+/** A tower that stands off the probed bed can tear loose on layer 1, so it is read before anything else. */
+const FIRST = ['PRIME_TOWER_OUTSIDE_MESH', 'PRIME_TOWER_PAST_EDGE'];
+const rank = (code: string) => (FIRST.includes(code) ? 0 : 1);
+
 export function reviewNotes(report: U1GcodeVerifyReport): string[] {
-  return [...new Set(report.advisories.map((a) => advisoryText(a.code)))];
+  const codes = report.advisories.map((a) => a.code).sort((a, b) => rank(a) - rank(b));
+  return [...new Set(codes.map(advisoryText))];
 }
 
 /** Return to known problems first. A completed review never sends the owner round in circles. */

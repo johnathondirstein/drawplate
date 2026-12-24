@@ -128,6 +128,11 @@
   font-stretch: 112%;
   letter-spacing: -0.02em;
   text-anchor: middle;
+  /* Turned, the plate can pass behind the words. An edge in the page color keeps them readable. */
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 5px;
+  stroke-linejoin: round;
 }
 
 .plate-tag .plate-tag-note {

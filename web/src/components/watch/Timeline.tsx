@@ -10,7 +10,7 @@ export type Stop = { at: number; words: string };
 const seconds = (s: number) => s.toFixed(1) + ' s';
 
 /** The stopwatch in one sentence. A head change nobody timed is never given a time. */
-export function swapWords(swaps: SwapSummary | null | undefined, example: boolean): string {
+export function swapWords(swaps: SwapSummary | null | undefined): string {
   if (swaps?.medianS != null) {
     const range =
       swaps.minS != null && swaps.maxS != null
@@ -22,8 +22,6 @@ export function swapWords(swaps: SwapSummary | null | undefined, example: boolea
       (last != null ? ` The last one took ${seconds(last)}.` : '')
     );
   }
-  if (example)
-    return 'On a real print, this line shows head changes and times the ones recorded without gaps.';
   return swaps?.count ? `${swaps.count} head changes so far, none timed yet.` : 'No head changes yet.';
 }
 
@@ -34,9 +32,7 @@ export function Timeline({
   stops,
   index,
   pick,
-  ends,
   play,
-  summary,
   children,
 }: {
   position: number;
@@ -45,10 +41,7 @@ export function Timeline({
   stops: Stop[];
   index: number;
   pick: (index: number) => void;
-  /** What the two ends of the line stand for. */
-  ends: [string, string];
   play?: ReactNode;
-  summary: string;
   /** What happened at this moment. */
   children?: ReactNode;
 }) {
@@ -82,7 +75,7 @@ export function Timeline({
               key={i}
               x={percent(p.from)}
               y="10"
-              width={percent(Math.max(1.2, p.to - p.from))}
+              width={percent(Math.min(100 - p.from, Math.max(1.2, p.to - p.from)))}
               height="16"
               fill="url(#timeline-hatch)"
             >
@@ -132,14 +125,7 @@ export function Timeline({
           />
         )}
       </div>
-      <p className="timeline-ends small muted number" aria-hidden="true">
-        <span>{ends[0]}</span>
-        <span>{ends[1]}</span>
-      </p>
-      <div className="timeline-notes small">
-        {children}
-        <p className="muted number">{summary}</p>
-      </div>
+      {children && <div className="timeline-notes">{children}</div>}
     </div>
   );
 }

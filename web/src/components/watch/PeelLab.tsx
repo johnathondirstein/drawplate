@@ -12,6 +12,7 @@ import { publishedWords, REAL_PEEL_PROOF } from '../../data/peelProof';
 import {
   analyzeSurface,
   CLEAR_RATIO,
+  compareRelief,
   findResidue,
   heatColor,
   INSET_MM,
@@ -39,8 +40,9 @@ import {
 } from '../../lib/printReceipt';
 import { leftWords, NO_COLOR, releaseColor, type PeelPhotos } from '../../lib/releaseColor';
 import type { PeelAnalysisResult } from '../../lib/watch';
-import { Disclosure, Segments, StateIcon } from '../Inspector';
+import { Segments, StateIcon } from '../Inspector';
 import { PICTURES } from './Monitor';
+import { CloseView, LOUPE_MM, PhotoView, quarterTurns, toCanvas, type Paint } from './PeelPhoto';
 import { peelVerdict, ProofCard, ReceiptVerifier, residueWords } from './ProofCard';
 
 type Origin = PeelAnalysisResult['origin'];
@@ -49,14 +51,11 @@ type Slot = { image: RgbaImage; corners: Corners; origin: Origin; proof?: boolea
 type Side = 'a' | 'b';
 type Slots = Partial<Record<Side, Slot>>;
 
-const LOOKS = ['Texture', 'Leftover filament', 'Corners'] as const;
+const LOOKS = ['Photo', 'Close-up', 'Texture', 'Leftover filament', 'Corners'] as const;
 type Look = (typeof LOOKS)[number];
 
 /** A larger photo is scaled down to this first. It still leaves far more detail than is needed. */
 const MAX_SIDE_PX = 3200;
-/** A quarter of the recess fills the width of the loupe, which makes it 4 times larger. */
-const LOUPE_MM = RECESS_MM.width / 4;
-
 /* Getting photos in */
 
 const HEIC = "This browser can't open that photo. Save it as a JPG and try again.";
@@ -107,62 +106,17 @@ const isProof = ({ a, b }: Slots) => !!(a?.proof || b?.proof);
 
 /* Drawing pixels */
 
-function toCanvas({ width, height, data }: RgbaImage) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const c = canvas.getContext('2d');
-  if (c) {
-    const picture = c.createImageData(width, height);
-    picture.data.set(data);
-    c.putImageData(picture, 0, 0);
-  }
-  return canvas;
-}
-
-/** A picture made of pixels. A made-up surface keeps its label inside every view of it. */
-function Pixels({
-  image,
-  label,
-  madeUp = false,
-  ruler = false,
-}: {
-  image: RgbaImage;
-  label: string;
-  madeUp?: boolean;
-  /** Marks every millimeter along the edge of the loupe. */
-  ruler?: boolean;
-}) {
+/** A whole photo, for placing its corners. */
+function Pixels({ image, label }: { image: RgbaImage; label: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = canvas.current,
       c = el?.getContext('2d');
     if (!el || !c) return;
-    // Small pictures are drawn at twice their size, so the words on them stay sharp.
-    const scale = image.width < 640 ? 2 : 1;
-    el.width = image.width * scale;
-    el.height = image.height * scale;
-    c.imageSmoothingQuality = 'high';
-    c.drawImage(toCanvas(image), 0, 0, el.width, el.height);
-    if (ruler) {
-      const mm = el.width / LOUPE_MM;
-      for (let i = 1; i < LOUPE_MM; i++) {
-        c.fillStyle = '#ffffff';
-        c.fillRect(i * mm - 1.5, el.height - 16, 3, 16);
-        c.fillStyle = '#161716';
-        c.fillRect(i * mm - 0.5, el.height - 16, 1, 16);
-      }
-    }
-    if (madeUp) {
-      const size = el.width / 24;
-      c.font = `620 ${size}px 'Mona Sans', system-ui, sans-serif`;
-      const wide = c.measureText(SAMPLE_LABEL).width + size;
-      c.fillStyle = 'rgb(17 18 17 / 84%)';
-      c.fillRect(0, 0, wide, size * 1.7);
-      c.fillStyle = '#ffffff';
-      c.fillText(SAMPLE_LABEL, size / 2, size * 1.2);
-    }
-  }, [image, madeUp, ruler]);
+    el.width = image.width;
+    el.height = image.height;
+    c.drawImage(toCanvas(image), 0, 0);
+  }, [image]);
   return <canvas ref={canvas} role="img" aria-label={label} />;
 }
 
@@ -171,17 +125,6 @@ function heatImage({ crop, field }: Extract<SurfaceResult, { ok: true }>): RgbaI
   const data = new Uint8ClampedArray(width * height * 4);
   reliefMap(field, width, height).forEach((pct, i) => data.set([...heatColor(pct), 255], i * 4));
   return { width, height, data };
-}
-
-/** The part in gray, with release filament left in full color. */
-function residueImage(crop: RgbaImage, { mask }: ResidueResult): RgbaImage {
-  const data = new Uint8ClampedArray(crop.data);
-  for (let i = 0; i < mask.length; i++) {
-    if (mask[i]) continue;
-    const gray = 0.3 * data[i * 4] + 0.59 * data[i * 4 + 1] + 0.11 * data[i * 4 + 2];
-    data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = 40 + gray * 0.6;
-  }
-  return { width: crop.width, height: crop.height, data };
 }
 
 /* Placing the corners */
@@ -249,7 +192,8 @@ function CornerMarkers({
           onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
           onPointerMove={drag(i)}
         >
-          <circle r={size * 2.2} fill="transparent" />
+          {/* 44 px across on a 375 px phone, where the photo takes the full width. */}
+          <circle r={size * 2.7} fill="transparent" />
           <circle className="corner-ring" r={size} vectorEffect="non-scaling-stroke" />
           <path
             className="corner-cross"
@@ -258,50 +202,6 @@ function CornerMarkers({
           />
         </g>
       ))}
-    </svg>
-  );
-}
-
-/** The frame that says where the loupe is. It is in the same place on both surfaces. */
-function LoupeFrame({ at, move }: { at: Point; move: (to: Point) => void }) {
-  const w = LOUPE_MM,
-    h = (LOUPE_MM * RECESS_MM.height) / RECESS_MM.width;
-  const go = (x: number, y: number) =>
-    move({
-      x: Math.max(w / 2, Math.min(RECESS_MM.width - w / 2, x)),
-      y: Math.max(h / 2, Math.min(RECESS_MM.height - h / 2, y)),
-    });
-  const point = (e: ReactPointerEvent<SVGSVGElement>) => {
-    if (e.type === 'pointermove' && !e.buttons) return;
-    const box = e.currentTarget.getBoundingClientRect();
-    go(
-      ((e.clientX - box.left) / box.width) * RECESS_MM.width,
-      ((e.clientY - box.top) / box.height) * RECESS_MM.height,
-    );
-  };
-  return (
-    <svg
-      className="peel-over loupe-frame"
-      viewBox={`0 0 ${RECESS_MM.width} ${RECESS_MM.height}`}
-      tabIndex={0}
-      role="group"
-      aria-label={`Loupe at ${at.x.toFixed(0)} mm across and ${at.y.toFixed(0)} mm down. Arrow keys move it 1 mm.`}
-      onPointerDown={point}
-      onPointerMove={point}
-      onKeyDown={(e) => {
-        const way = MOVES[e.key];
-        if (!way) return;
-        e.preventDefault();
-        go(at.x + way[0], at.y + way[1]);
-      }}
-    >
-      <rect
-        x={at.x - w / 2}
-        y={at.y - h / 2}
-        width={w}
-        height={h}
-        vectorEffect="non-scaling-stroke"
-      />
     </svg>
   );
 }
@@ -322,7 +222,7 @@ function useSurface(slot: Slot | undefined): SurfaceResult | undefined {
   return slot && done?.image === slot.image ? done.result : undefined;
 }
 
-function Surface({
+function Shot({
   side,
   slot,
   loading,
@@ -333,6 +233,8 @@ function Surface({
   moveLoupe,
   moveCorners,
   add,
+  edge,
+  most,
 }: {
   side: Side;
   slot?: Slot;
@@ -345,18 +247,30 @@ function Surface({
   moveLoupe: (to: Point) => void;
   moveCorners: (corners: Corners) => void;
   add: () => void;
+  /** Where the other half of a shared photo starts. */
+  edge?: { left?: number; right?: number };
+  /** The larger of the two numbers, so both bars share one scale. Unset hides the number. */
+  most?: number;
 }) {
   const name = side === 'a' ? 'A' : 'B';
   const madeUp = slot?.origin === 'simulated';
   const measured = result?.ok ? result : undefined;
-  const picture = useMemo(() => {
+  const paint = useMemo<Paint | undefined>(() => {
     if (!measured) return undefined;
-    if (look === 'Texture') return heatImage(measured);
-    return residue && look === 'Leftover filament' ? residueImage(measured.crop, residue) : undefined;
+    if (look === 'Texture') return { kind: 'heat', map: heatImage(measured) };
+    if (look !== 'Leftover filament' || !residue) return undefined;
+    const { width, height } = measured.crop;
+    return { kind: 'left', mask: residue.mask, width, height };
   }, [measured, residue, look]);
+  const turns = slot ? quarterTurns(slot.corners) : 0;
+  // Turned on its side, the close up needs more along the recess to show as much across the screen.
+  const span = turns % 2 ? (LOUPE_MM * RECESS_MM.width) / RECESS_MM.height : LOUPE_MM;
   const close = useMemo(
-    () => slot && measured && magnify(slot.image, slot.corners, loupe, LOUPE_MM, 640),
-    [slot, measured, loupe],
+    () =>
+      look === 'Close-up' && slot && measured
+        ? magnify(slot.image, slot.corners, loupe, span, 640)
+        : undefined,
+    [look, slot, measured, loupe, span],
   );
   const caption = !slot
     ? loading
@@ -364,71 +278,79 @@ function Surface({
       : 'Nothing here yet'
     : madeUp
       ? side === 'a'
-        ? 'Supports in the same material'
-        : 'Supports with a release layer'
+        ? 'Same material'
+        : 'Release layer'
       : slot.proof
         ? side === 'a'
-          ? 'Real U1 print (stock PLA supports)'
-          : 'Real U1 print (PETG easy-peel)'
+          ? 'PLA supports'
+          : 'PETG release layer'
         : slot.origin === 'u1-bed'
           ? 'From the U1 camera'
           : 'Your photo';
   // A photo that cannot be measured always shows its corners, because that is where the fix is.
   const placing = !!slot && (look === 'Corners' || (!!result && !result.ok));
+  const wait = (label: string) => <div className="peel-view ghost" role="status" aria-label={label} />;
   return (
-    <figure className="surface">
-      <figcaption>
-        <strong>{name}</strong>
-        <span className="muted">{caption}</span>
-      </figcaption>
-      {!slot ? (
-        loading ? (
-          <div className="surface-view surface-wait ghost" role="status" aria-label={`Loading ${name}`} />
+    <div className="peel-shot" role="group" aria-label={`${name}, ${caption}`}>
+      <div className={'peel-frame' + (placing ? ' placing' : '')}>
+        {!slot ? (
+          loading ? (
+            wait(`Loading ${name}`)
+          ) : (
+            <button type="button" className="peel-view peel-empty" onClick={add}>
+              Add photo {name}
+            </button>
+          )
+        ) : placing ? (
+          <div className="peel-whole">
+            <Pixels image={slot.image} label={`Photo ${name}`} />
+            <CornerMarkers name={name} slot={slot} move={moveCorners} />
+          </div>
+        ) : !measured ? (
+          wait(`Measuring ${name}`)
+        ) : look === 'Close-up' ? (
+          <div className="peel-view">
+            {close && (
+              <CloseView image={close} span={span} turns={turns} at={loupe} move={moveLoupe} label={name} />
+            )}
+          </div>
         ) : (
-          <button type="button" className="surface-empty" onClick={add}>
-            Add photo {name}
-          </button>
-        )
-      ) : placing ? (
-        <div className="surface-view">
-          <Pixels image={slot.image} label={`Photo ${name}`} />
-          <CornerMarkers name={name} slot={slot} move={moveCorners} />
-        </div>
-      ) : picture ? (
-        <>
-          <div className="surface-view">
-            <Pixels
-              image={picture}
-              madeUp={madeUp}
+          <div className="peel-view">
+            <PhotoView
+              image={slot.image}
+              corners={slot.corners}
+              edge={edge}
+              tight={madeUp}
+              paint={paint}
               label={
                 look === 'Texture'
-                  ? `Texture map of ${name}. Brighter shows more contrast.`
-                  : `Leftover release filament found on ${name}`
+                  ? `Texture map of ${name}, on its photo. Brighter shows more contrast.`
+                  : look === 'Leftover filament'
+                    ? `Leftover release filament found on ${name}. The rest of the photo is gray.`
+                    : `Underside ${name}: ${caption}`
               }
             />
-            <LoupeFrame at={loupe} move={moveLoupe} />
           </div>
-          {close && (
-            <div className="surface-loupe">
-              <Pixels
-                image={close}
-                madeUp={madeUp}
-                ruler
-                label={`${name}, 4 times larger. One mark is one millimeter.`}
-              />
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="surface-view surface-wait ghost" role="status" aria-label={`Measuring ${name}`} />
+        )}
+        {madeUp && <p className="peel-made-up">{SAMPLE_LABEL}</p>}
+        {(slot || loading) && (
+          <p className="peel-name">
+            <strong>{name}</strong> {caption}
+          </p>
+        )}
+      </div>
+      {most !== undefined && measured && (
+        <div className="peel-number">
+          <p className="hero-number">
+            {measured.metrics.relief.toFixed(1)}% <span>image texture</span>
+          </p>
+          <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+            <rect className="peel-track" width="100" height="8" />
+            <rect className="peel-fill" width={(100 * measured.metrics.relief) / most} height="8" />
+          </svg>
+        </div>
       )}
-      {result && !result.ok && (
-        <p className="surface-refusal" role="alert">
-          <StateIcon tone="warn" size={18} />
-          <span>{result.message}</span>
-        </p>
-      )}
-    </figure>
+    </div>
   );
 }
 
@@ -510,10 +432,20 @@ function Numbers({
   );
 }
 
-function Formula() {
+/** Every number and limit on this page, closed until someone asks. */
+function Method({ numbers, print }: { numbers: ReactNode; print?: ReactNode }) {
   return (
-    <Disclosure label="How this is measured">
+    <section className="peel-method" aria-labelledby="peel-method-title">
+      <h2 id="peel-method-title">How we measured this</h2>
+      <details>
+        <summary className="btn btn-raised">Show every number and its limits</summary>
+        {numbers}
       <div className="formula stack">
+        <p>
+          This measures image texture: how uneven a surface looks in a photo under one light. It is
+          not roughness, not a depth in millimeters and not a peel force. Use the same light, angle and filament for both photos.
+        </p>
+        {print}
         <p>
           The four corners straighten the photo to {RECESS_MM.width} × {RECESS_MM.height} mm at 8
           pixels per mm. Pixels become linear light Y, then the average and any even slope of the
@@ -541,12 +473,9 @@ function Formula() {
           wider than {MAX_EDGE_MM} mm, or when more than {MAX_CLIPPED_PCT}% of it is pure white or
           black.
         </p>
-        <p className="muted">
-          This measures image texture: how uneven a surface looks in a photo under one light. It is
-          not roughness, not a depth in millimeters and not a peel force. Use the same light, angle and filament for both photos.
-        </p>
       </div>
-    </Disclosure>
+      </details>
+    </section>
   );
 }
 
@@ -581,12 +510,13 @@ export function PeelLab({
   const real = REAL_PEEL_PROOF;
   const [slots, setSlots] = useState<Slots>(() => (real ? {} : sampleSlots()));
   const [loadingReal, setLoadingReal] = useState(!!real);
-  const [look, setLook] = useState<Look>('Texture');
+  const [look, setLook] = useState<Look>('Photo');
   const [loupe, moveLoupe] = useState<Point>({ x: 14, y: 12 });
   const [picked, pick] = useState<Partial<Record<PeelPhotos, string>>>({});
   const [problem, setProblem] = useState('');
   const [receiptFile, checkReceipt] = useState<File>();
   const input = useRef<HTMLInputElement>(null);
+  const kept = useRef<HTMLElement>(null);
   const [capturing, setCapturing] = useState(false);
   const captureRequest = useRef<AbortController | null>(null);
   const realRequest = useRef<AbortController | null>(null);
@@ -686,7 +616,7 @@ export function PeelLab({
     cancelCapture();
     setSlots(sampleSlots());
     pick(({ sample: _, ...rest }) => rest);
-    setLook('Texture');
+    setLook('Photo');
   }
 
   /** On opening there is nothing else to show, so a failure there falls back to the sample. */
@@ -711,7 +641,7 @@ export function PeelLab({
       signal.throwIfAborted();
       setSlots({ a, b });
       pick(({ proof: _, ...rest }) => rest);
-      setLook('Texture');
+      setLook('Photo');
     } catch {
       if (request.signal.aborted) return;
       request.abort(); // Stop the other photo too.
@@ -767,18 +697,50 @@ export function PeelLab({
     [job, peel, showingReal],
   );
 
+  // A receipt can be dropped anywhere, so bring its answer into view.
+  useEffect(() => {
+    if (receiptFile) kept.current?.scrollIntoView();
+  }, [receiptFile]);
+
   const refused = (a && !a.ok) || (b && !b.ok);
+  const pair = !!slots.a && !!slots.b;
+  /* Your own photos, with the markers still to be put where they belong. A new photo starts with
+     them in its middle, so a refusal there is not yet the answer about the photo. */
+  const aiming = photos === 'own' && look === 'Corners';
+  const finding = (result: PeelAnalysisResult) => {
+    const { ratio, rougher } = compareRelief(result.a.relief, result.b.relief);
+    // The real print's two sides have names. Anyone else's photos are A and B.
+    return showingReal && rougher === 'a'
+      ? `Normal supports left ${ratio.toFixed(1)}\u00a0times the texture`
+      : peelVerdict(result);
+  };
   const headline = loadingReal
     ? 'Loading real U1 print photos'
-    : peel
-      ? peelVerdict(peel)
+    : aiming
+      ? `Put the four markers on ${pair ? 'each' : 'the'} recess`
       : refused
         ? 'A photo needs another try'
-        : !slots.a || !slots.b
+        : !pair
           ? 'Add the other photo to compare'
-          : 'Measuring';
-  const surface = (side: Side, result?: SurfaceResult, residue?: ResidueResult) => (
-    <Surface
+          : peel
+            ? finding(peel)
+            : 'Measuring';
+  const lead =
+    loadingReal || showingReal
+      ? 'Measured in one photo of two bridges from my own U1.'
+      : example
+        ? 'A made-up demo, not photos of a print.'
+        : pair && !aiming && !refused
+          ? 'Use the same light, angle and filament for both.'
+          : 'Photograph the recess under the bridge, straight on and in soft light.';
+  const most = Math.max(a?.ok ? a.metrics.relief : 0, b?.ok ? b.metrics.relief : 0, 0.1);
+  /** Halfway between the two recesses of the one real photo. */
+  const seam =
+    slots.a?.proof && slots.b?.proof
+      ? (Math.max(...slots.a.corners.map((p) => p.x)) + Math.min(...slots.b.corners.map((p) => p.x))) / 2
+      : undefined;
+  const shot = (side: Side, result?: SurfaceResult, residue?: ResidueResult) => (
+    <Shot
       side={side}
       slot={slots[side]}
       loading={loadingReal}
@@ -794,60 +756,36 @@ export function PeelLab({
         })
       }
       add={() => input.current?.click()}
+      edge={seam === undefined ? undefined : side === 'a' ? { right: seam } : { left: seam }}
+      // Your own numbers wait until the markers are where you want them.
+      most={photos === 'own' && look === 'Corners' ? undefined : most}
     />
   );
   return (
     <div className="peel-lab">
-      <div className="page-head">
+      <div className="peel-hero idea">
         <div className="peel-title">
-          <h1>Compare two undersides</h1>
+          <h1 aria-live="polite">
+            {loadingReal || headline === 'Measuring' ? <U1Activity compact label={headline} /> : headline}
+          </h1>
           {example && (
             <span className="pill" role="status">
               Demo
             </span>
           )}
         </div>
-        {views}
-      </div>
-      <section className="peel-answer" aria-labelledby="peel-title">
-        <div className="stack tight">
-          <h2 id="peel-title" aria-live="polite">
-            {loadingReal || headline === 'Measuring' ? <U1Activity compact label={headline} /> : headline}
-          </h2>
-          <p className="muted">
-            {peel
-              ? `${releaseHex === NO_COLOR ? 'To look for leftover filament, open Leftover filament and pick yours' : residueWords(peel.residue)}${showingReal && real ? `. ${real.caption}` : ''}`
-              : 'Photograph the recess under the bridge, straight on and in soft light.'}
-          </p>
-        </div>
-        <div className="actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => input.current?.click()}
-          >
-            Choose photos
-          </button>
-          {canCapture && (
-            <button
-              type="button"
-              className="btn btn-raised"
-              disabled={capturing}
-              aria-busy={capturing}
-              onClick={() => void capture()}
-            >
-              {capturing ? <U1Activity compact label="Taking a picture" /> : 'Take U1 photo'}
-            </button>
-          )}
+        <div className="peel-views">{views}</div>
+        <p className="lead">{lead}</p>
+        <div className="peel-actions">
           {real && !showingReal && !loadingReal && (
-            <button type="button" className="btn btn-raised" onClick={() => void openReal()}>
+            <button type="button" className="page-link" onClick={() => void openReal()}>
               Show real prints
             </button>
           )}
           {!example && (
             <button
               type="button"
-              className="btn btn-raised"
+              className="page-link"
               onClick={() => {
                 dropReal();
                 showSample();
@@ -855,6 +793,29 @@ export function PeelLab({
               }}
             >
               Show simulated sample
+            </button>
+          )}
+          {canCapture && (
+            <button
+              type="button"
+              className="btn btn-raised btn-large"
+              disabled={capturing}
+              aria-busy={capturing}
+              onClick={() => void capture()}
+            >
+              {capturing ? <U1Activity compact label="Taking a picture" /> : 'Take U1 photo'}
+            </button>
+          )}
+          <button
+            type="button"
+            className={'btn btn-large ' + (aiming && peel ? 'btn-raised' : 'btn-primary')}
+            onClick={() => input.current?.click()}
+          >
+            Choose photos
+          </button>
+          {aiming && peel && (
+            <button type="button" className="btn btn-primary btn-large" onClick={() => setLook('Photo')}>
+              Show the result
             </button>
           )}
           <input
@@ -876,41 +837,60 @@ export function PeelLab({
             <span>{problem}</span>
           </p>
         )}
-      </section>
 
-      <section className="peel-stage" aria-label="The two surfaces">
+        <section className="peel-pair" aria-label="The two surfaces" data-look={look}>
+          {shot('a', a, residueA)}
+          {shot('b', b, residueB)}
+        </section>
+
+        {([['A', a], ['B', b]] as const).map(
+          ([name, result]) =>
+            result &&
+            !result.ok && (
+              <p key={name} className="surface-refusal" role="alert">
+                <StateIcon tone="warn" size={18} />
+                <span>
+                  <strong>{name}.</strong> {result.message}
+                </span>
+              </p>
+            ),
+        )}
+
         <div className="peel-tools">
-          <Segments label="What to show" visibleLabel="Show:" items={LOOKS} value={look} set={setLook} />
+          <Segments label="What to show" items={LOOKS} value={look} set={setLook} />
+          {look === 'Close-up' && <p className="muted">One mark is 1 mm. Drag to look around.</p>}
           {look === 'Texture' && <HeatKey />}
           {look === 'Leftover filament' && (
-            <label className="release-pick small">
-              <input type="color" value={releaseHex} onChange={(e) => pick((old) => ({ ...old, [photos]: e.target.value }))} />
-              {releaseHex === NO_COLOR ? 'Pick the color of your release filament' : 'Color of the release filament'}
-            </label>
+            <div className="release-found">
+              <label className="release-pick">
+                <input type="color" value={releaseHex} onChange={(e) => pick((old) => ({ ...old, [photos]: e.target.value }))} />
+                {releaseHex === NO_COLOR ? 'Pick the color of your release filament' : 'Color of the release filament'}
+              </label>
+              {peel && releaseHex !== NO_COLOR && <p className="muted">{residueWords(peel.residue)}</p>}
+            </div>
           )}
-          {look === 'Corners' && (
-            <p className="small muted">Drag each marker onto a corner of the recess.</p>
-          )}
+          {look === 'Corners' && <p className="muted">Drag each marker onto a corner of the recess.</p>}
         </div>
-        <div className="surfaces">
-          {surface('a', a, residueA)}
-          {surface('b', b, residueB)}
-        </div>
-      </section>
+      </div>
 
-      <section className="stack" aria-label="Measurements">
-        <Numbers results={{ a, b }} residues={{ a: residueA, b: residueB }} releaseHex={releaseHex} />
-        {showingReal && peel && <p className="small muted">{publishedWords()}</p>}
-        <Formula />
-      </section>
-
-      <section className="proof" aria-labelledby="proof-title">
-        <h2 className="label" id="proof-title">
-          Save or check the result
-        </h2>
+      <section className="proof idea" aria-labelledby="proof-title" ref={kept}>
+        <h2 id="proof-title">Keep or check the result</h2>
         {receipt && <ProofCard receipt={receipt} />}
         <ReceiptVerifier file={receiptFile} choose={checkReceipt} />
       </section>
+
+      <Method
+        numbers={<Numbers results={{ a, b }} residues={{ a: residueA, b: residueB }} releaseHex={releaseHex} />}
+        print={
+          showingReal &&
+          real && (
+            <>
+              <p>{real.caption}</p>
+              <p>{publishedWords()}</p>
+            </>
+          )
+        }
+      />
     </div>
   );
 }

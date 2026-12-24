@@ -9,7 +9,7 @@ export type CardRepair = Omit<RelocateResult, 'bytes'>;
 
 /** Said on every card that shows a move. No one has printed a moved tower yet. */
 export const HONESTY_NOTE =
-  "Software-proven geometry move — not yet physically print-tested. Check the moved prime tower in Snapmaker Orca's preview before printing.";
+  "Software-proven geometry move, not yet physically print-tested. Check the moved prime tower in Snapmaker Orca's preview before printing.";
 
 type CheckKey = 'I1' | 'I2' | 'I3' | 'I4' | 'I5';
 const CHECKS: readonly { key: CheckKey; name: string; passed: string }[] = [
