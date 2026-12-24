@@ -889,6 +889,9 @@ check('Cockpit modules stay zero-dependency and CI runs every cockpit test file'
   // CI builds the engine itself, then holds the page, the offline copy, the counts and the table against it.
   for (const step of ['drawplate-truth-gate.mjs --artifacts', '--counted workspacePassingTests', '--counted cockpitTestCount', '--counted webTestCount', 'score.py --recount'])
     assert(ci.includes(step), `CI must run ${step}`);
+  // 2026-12-24: a new stable Rust brought a new lint, and the public release went red with no code change.
+  const lintJob = ci.slice(0, ci.indexOf('Strict Clippy'));
+  assert(/toolchain: "\d+\.\d+\.\d+"/.test(lintJob) && !lintJob.includes('rust-toolchain@stable'), 'The CI lint job must name an exact Rust version');
 });
 
 check('No three.js: the page draws its own 3D views, and nothing says otherwise', () => {
