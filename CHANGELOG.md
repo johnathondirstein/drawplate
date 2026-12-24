@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-24
+
 ### Added
 
 - The front page opens on a real plate: our own fit gauge, with its prime tower 14.8 mm outside the probed area, and the same plate
@@ -25,6 +27,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Developers is less than half as long. The live check runs on the plate, before and after the fix.
 - Overhangs that need support from the part itself are marked in pale red instead of amber.
 - The one-file offline copy is about 10.1 MB instead of about 7.7 MB, because the fit gauge is in it.
+
+## [0.1.1] - 2026-12-24
+
+### Fixed
+
+- Pinned the CI lint job to Rust `1.100.1` so a new stable Rust release cannot break `cargo clippy -- -D warnings` on unchanged engine code.
 
 ## [0.1.0] - 2026-12-24
 

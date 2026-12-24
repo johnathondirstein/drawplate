@@ -131,7 +131,7 @@ you set `--workspace <dir>` or `DRAWPLATE_MCP_OUT_DIR`.
 
 **Setting either one grants reading as well as writing**, despite the `OUT` in the
 variable name. Within that directory the connected assistant can read `.gcode`, `.3mf`, `.stl`,
-`.jsonl` (recorded telemetry) and `.json` (Peel Lab receipts) files up to 16 MiB, and create
+`.jsonl` (recorded telemetry) and `.json` (Undersides receipts) files up to 16 MiB, and create
 new files.
 
 - `..` segments and symlinks are refused, and existing files are never overwritten.

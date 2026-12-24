@@ -24,7 +24,7 @@ Bug reports with a small failing G-code excerpt, new tests and documentation fix
 ```bash
 export PATH="$HOME/.cargo/bin:$PATH"   # use rustup's Rust in this terminal window
 cargo build --locked --target wasm32-unknown-unknown --profile wasm-release -p drawplate-wasm
-wasm-bindgen --target web --no-typescript --out-dir web/public/pkg \
+wasm-bindgen --target web --out-dir web/public/pkg \
   target/wasm32-unknown-unknown/wasm-release/drawplate_wasm.wasm
 (cd web && npm ci && npm run build)
 ```
@@ -44,6 +44,7 @@ cargo run -p drawplate-cli -- prove --offline
 cargo build -p drawplate-cli          # the cockpit tests run this binary
 node --test cockpit/test/*.test.mjs
 npm --prefix web test
+node scripts/drawplate-truth-gate.mjs --artifacts
 ```
 
 ## Adding a safety rule or proof
@@ -52,7 +53,8 @@ Include:
 
 1. A test for bad input that is rejected and one for good input that passes.
 2. A plain-English label in `CODE_HELP` (`web/src/lib/drawplate.ts`) for any new
-   violation code.
+   violation code, `reviewSteps` (`web/src/lib/plateChecks.ts`) for any new advisory note,
+   or `SPOOL_LABELS` (`web/src/lib/sentinelState.ts`) for any new spool/cockpit check.
 3. An update to `docs/physics.md`, and to `docs/limitations.md` if there are known edge cases.
 
 ## Commits and licensing

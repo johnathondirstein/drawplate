@@ -514,6 +514,11 @@
 }
 
 .print-tag text {
+  /* An edge in the page color keeps the label readable across the plate rim. */
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 5px;
+  stroke-linejoin: round;
   fill: var(--ink);
   font-size: var(--size-title);
   font-stretch: 112%;
@@ -917,6 +922,10 @@
 
   .watch-bar {
     width: calc(100% - 32px);
+  }
+
+  .watch-screen {
+    padding-top: 24px;
   }
 
   .rack-bays {

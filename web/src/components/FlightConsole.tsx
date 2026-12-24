@@ -414,8 +414,9 @@ function OrcaHook() {
           ))}
         </ul>
         <p className="muted">
-          A pass is stamped into the G-code. A fail exits with an error that Orca reports. On Windows,
-          put <code>drawplate.exe</code> on PATH or set <code>DRAWPLATE_BIN</code>.
+          A pass is stamped into the G-code. A fail exits with an error that Orca reports. On Windows, the
+          release zip works out of the box with <code>.\drawplate.exe pair-orca</code>; if you add the hook by
+          hand, put <code>drawplate.exe</code> on PATH or set <code>DRAWPLATE_BIN</code>.
         </p>
         <p className="muted">
           Snapmaker Orca 2.4.3 skips post-processing scripts when you send straight to the printer. For

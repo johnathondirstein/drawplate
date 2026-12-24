@@ -637,7 +637,6 @@ check('Links: every link inside the docs lands, and the license texts on the sit
       assert(fs.existsSync(path.join(ROOT, to)), `${rel} links to ${target}, which does not exist`);
       if (anchor && to.endsWith('.md')) assert(headings(to).includes(anchor), `${rel} links to ${target}, and ${to} has no such heading`);
     }
-    assert(!read(rel).includes('/releases/latest'), `${rel} links to a release, and none is published`);
   }
   for (const name of ['LICENSE-MIT', 'LICENSE-APACHE', 'THIRD_PARTY_NOTICES.md'])
     assert(read(`web/public/${name}`) === read(name), `web/public/${name} differs from ${name}. Copy it again.`);
