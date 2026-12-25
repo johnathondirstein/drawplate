@@ -33,7 +33,7 @@ import { PhoneFold } from './PhoneFold';
 import { binary } from './ProjectMode';
 import type { Spot } from './studio/plateSpot';
 import type { View } from './ToolpathViewport';
-import { PAIR_ON_A_MAC, REPO_PUBLIC } from '../lib/basics';
+import { PAIR_COMMANDS, REPO_PUBLIC, type PairSystem } from '../lib/basics';
 
 const Viewport = later(() => import('./ToolpathViewport').then((m) => m.default));
 
@@ -372,6 +372,8 @@ const ORCA_SCRIPTS = [
 
 /** Pairing and post-processing setup for Snapmaker Orca. */
 function OrcaHook() {
+  const [pairOs, setPairOs] = useState<PairSystem>('mac');
+  const pair = PAIR_COMMANDS.find((item) => item.id === pairOs) ?? PAIR_COMMANDS[0];
   return (
     <div className="dev-orca" id="orca-hook">
       <div className="dev-orca-words">
@@ -381,22 +383,34 @@ function OrcaHook() {
         <p className="muted dev-orca-phone">Open this page on your computer to set it up.</p>
       </div>
       <div className="dev-orca-steps">
-        <p>On a Mac with an Apple chip, close Orca, then paste this in Terminal.</p>
+        <div className="seg" role="group" aria-label="Operating system">
+          {PAIR_COMMANDS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={item.id === pair.id}
+              onClick={() => setPairOs(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <p>Close Orca, then paste this in {pair.shell}. {pair.note}</p>
         <div className="dev-command">
           {/* A long address may break after a slash, and nowhere else. */}
           <code>
-            {PAIR_ON_A_MAC.split(/(?<=\w\/)/).map((part, i) => (
+            {pair.command.split(/(?<=\w\/)/).map((part, i) => (
               <Fragment key={i}>
                 {part}
                 <wbr />
               </Fragment>
             ))}
           </code>
-          <Copy label="Copy command" value={PAIR_ON_A_MAC} />
+          <Copy label="Copy command" value={pair.command} />
         </div>
         {REPO_PUBLIC && (
           <RepoLink path="/releases" className="page-link">
-            Windows and Linux downloads
+            All release downloads
           </RepoLink>
         )}
       <DevFold name="Set it up by hand, or check a file you send directly">

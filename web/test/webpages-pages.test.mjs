@@ -334,9 +334,12 @@ test('the sealed exam line and its section say what spec/facts.json records, lim
     assert.ok(strip.includes(words), words);
   // The swap count belongs to a whole project and the photo to one of its plates. The page keeps them apart.
   assert.match(landing, /204 head swaps where 16 would do<\/h2><p>That was one whole project\. On one plate, the orange head had almost nothing to print/);
-  // A missing download has to stop the command, and there is no build for Intel Macs.
-  const { PAIR_ON_A_MAC } = await import('../src/lib/basics.ts');
+  // A missing download has to stop the command, and Mac, Windows, and Linux each get a safe one-line command.
+  const { PAIR_ON_A_MAC, PAIR_ON_WINDOWS, PAIR_ON_LINUX, PAIR_COMMANDS } = await import('../src/lib/basics.ts');
   assert.match(PAIR_ON_A_MAC, /curl -fL \S+drawplate-macos-arm64\.tar\.gz \| tar xz && /);
+  assert.match(PAIR_ON_WINDOWS, /curl\.exe -fLo drawplate\.zip \S+drawplate-windows-x86_64\.zip; if \(\$LASTEXITCODE -eq 0\) \{[\s\S]*pair-orca \}/);
+  assert.match(PAIR_ON_LINUX, /curl -fL \S+drawplate-linux-x86_64\.tar\.gz \| tar xz && /);
+  assert.deepEqual(PAIR_COMMANDS.map((c) => c.label), ['Mac', 'Windows', 'Linux']);
   assert.match(landing, /Apple chips only\./);
   assert.match(strip, /Nobody has printed a copy that Drawplate moved/);
   const runs = plain(await markup('/src/pages/DevelopersPage.tsx', 'PrintRuns'));

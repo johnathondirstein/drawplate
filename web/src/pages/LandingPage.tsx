@@ -1,10 +1,10 @@
-import { Fragment, useRef } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { Answer } from '../components/landing/Answer';
 import { Measured } from '../components/landing/Measured';
 import { Copy } from '../components/Copy';
 import { app, base, DropZone, RepoLink, SiteFooter, SiteHeader, type Navigation } from '../components/Navigation';
 import { SWAPS } from '../data/measured';
-import { PAIR_ON_A_MAC, REPO_PUBLIC } from '../lib/basics';
+import { PAIR_COMMANDS, REPO_PUBLIC, type PairSystem } from '../lib/basics';
 import { later } from '../lib/later';
 import './landing.css';
 
@@ -14,6 +14,8 @@ const HeroPlate = later(() => import('../components/landing/HeroPlate').then((m)
 
 export default function LandingPage({ nav }: { nav: Navigation }) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const [pairOs, setPairOs] = useState<PairSystem>('mac');
+  const pair = PAIR_COMMANDS.find((item) => item.id === pairOs) ?? PAIR_COMMANDS[0];
   const open = (file: File) => nav.go(app, file);
 
   return (
@@ -99,27 +101,39 @@ export default function LandingPage({ nav }: { nav: Navigation }) {
 
         <section className="wrap orca" id="orca" aria-labelledby="orca-title">
           <h2 id="orca-title">Check slices as you export from Orca</h2>
-          <p>This needs a small tool on your computer. A website cannot reach Orca.</p>
-          <p className="orca-phone">Open this page there to set it up.</p>
+          <p>A website cannot reach Orca, so install the helper once.</p>
+          <p className="orca-phone">Open this page on your computer to set it up.</p>
           <ol>
             <li>
-              <h3>Close Orca, then paste this in Mac Terminal</h3>
+              <h3>Close Orca, then paste in {pair.shell}</h3>
+              <div className="seg orca-os" role="group" aria-label="Operating system">
+                {PAIR_COMMANDS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={item.id === pair.id}
+                    onClick={() => setPairOs(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
               <div className="orca-command">
                 {/* A long address may break after a slash, and nowhere else. */}
                 <code>
-                  {PAIR_ON_A_MAC.split(/(?<=\w\/)/).map((part, i) => (
+                  {pair.command.split(/(?<=\w\/)/).map((part, i) => (
                     <Fragment key={i}>
                       {part}
                       <wbr />
                     </Fragment>
                   ))}
                 </code>
-                <Copy label="Copy command" value={PAIR_ON_A_MAC} />
+                <Copy label="Copy command" value={pair.command} />
               </div>
-              <p>Apple chips only.</p>
+              <p>{pair.note}</p>
               {REPO_PUBLIC && (
                 <RepoLink path="/releases" className="page-link">
-                  Windows and Linux downloads
+                  All downloads
                 </RepoLink>
               )}
             </li>

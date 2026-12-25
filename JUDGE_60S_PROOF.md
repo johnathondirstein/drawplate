@@ -8,9 +8,49 @@ Core verification claims are backed by runnable local code and deterministic fix
 
 Open [drawplate.dirstein.dev](https://drawplate.dirstein.dev) and press **Try failing demo slice**, a demo file of our own. The same Rust engine runs on your computer as WebAssembly and finds a TPU flow spike. Press **Show the fix** to see the repaired copy pass, with its note. Nothing is uploaded.
 
-If that page does not open, nothing below depends on it: [step 3](#3-check-a-good-file-and-a-bad-one-on-the-cli-and-see-the-fix-in-the-browser) needs only Rust and shows the same `FAIL`, and [step 5](#5-run-the-browser-app-locally-zero-install-for-end-users) runs the same app on your own computer.
+If that page does not open, nothing below depends on it: the pre-built CLI block below needs **no Rust or Node**, [step 3](#3-check-a-good-file-and-a-bad-one-on-the-cli-and-see-the-fix-in-the-browser) runs the same checks from source, and [step 5](#5-run-the-browser-app-locally-zero-install-for-end-users) runs the browser app on your own computer.
+
+### Fast CLI proof: pre-built release binary (zero compilers)
+
+From a `git clone` (or `main`-branch ZIP download) of this repository, unpack the latest pre-built CLI from [GitHub Releases](https://github.com/johnathondirstein/drawplate/releases) into `scratch/bin` (ignored by git, so tracked files stay untouched):
+
+**Windows (PowerShell):**
+
+```powershell
+New-Item -ItemType Directory -Force scratch\bin | Out-Null
+curl.exe -fLo scratch\bin\drawplate.zip https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-windows-x86_64.zip
+Expand-Archive -Force scratch\bin\drawplate.zip scratch\bin; Remove-Item scratch\bin\drawplate.zip
+.\scratch\bin\drawplate.exe verify fixtures/gcode/stock-pla-cube-pass.gcode
+.\scratch\bin\drawplate.exe verify fixtures/gcode/tpu-spike-06.gcode
+.\scratch\bin\drawplate.exe passport fixtures/judge_kit/bushing_clean.gcode.3mf
+.\scratch\bin\drawplate.exe fit-check fixtures/judge_kit/bushing_tight_hole.gcode.3mf --project fixtures/judge_kit/bushing_plate.3mf
+```
+
+**macOS (Apple Silicon):**
+
+```bash
+mkdir -p scratch/bin && curl -fL https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-macos-arm64.tar.gz | tar xz -C scratch/bin
+./scratch/bin/drawplate verify fixtures/gcode/stock-pla-cube-pass.gcode
+./scratch/bin/drawplate verify fixtures/gcode/tpu-spike-06.gcode
+./scratch/bin/drawplate passport fixtures/judge_kit/bushing_clean.gcode.3mf
+./scratch/bin/drawplate fit-check fixtures/judge_kit/bushing_tight_hole.gcode.3mf --project fixtures/judge_kit/bushing_plate.3mf
+```
+
+**Linux (`x86_64`):**
+
+```bash
+mkdir -p scratch/bin && curl -fL https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-linux-x86_64.tar.gz | tar xz -C scratch/bin
+./scratch/bin/drawplate verify fixtures/gcode/stock-pla-cube-pass.gcode
+./scratch/bin/drawplate verify fixtures/gcode/tpu-spike-06.gcode
+./scratch/bin/drawplate passport fixtures/judge_kit/bushing_clean.gcode.3mf
+./scratch/bin/drawplate fit-check fixtures/judge_kit/bushing_tight_hole.gcode.3mf --project fixtures/judge_kit/bushing_plate.3mf
+```
+
+Expected exit codes in order (`echo $?` in bash/zsh, `$LASTEXITCODE` in PowerShell): `0` (`PASS`), `1` (`FAIL`: `VOLUMETRIC_OVERFLOW` at `12.82 mm^3/s`), `0` (`PASS`: `21/21` `.gcode.3mf` package rules), and `1` (`PROBLEM`: `OPENING_TIGHT` on the `6.00 mm` square socket narrowed to `5.20 mm`). You can also drop `fixtures/judge_kit/bushing_clean.gcode.3mf` straight onto [drawplate.dirstein.dev](https://drawplate.dirstein.dev).
 
 ## Step 0. Set up a fresh clone (only for the local steps below)
+
+*(Skip Step 0 if you only want the browser app or the pre-built CLI binary above. Use Step 0 to compile everything from source and run the full `769` Rust + `366` Cockpit + `341` Web test suites.)*
 
 A fresh clone holds no build output, and the first Rust build compiles every dependency. That takes minutes, not seconds, and depends on your computer. Later runs are much faster.
 
@@ -99,11 +139,25 @@ cargo run --locked -p drawplate-cli -- verify fixtures/gcode/tpu-spike-06.gcode 
 ```
 
 Expected result:
-- Exit code `1` (`FAIL`; `echo $?` prints it). The first line starts `[FAIL] tpu-spike-06.gcode`, the head table has `Head 4 (TPU, cap 4.2 mm^3/s)`, and three lines read like `L6749 [VOLUMETRIC_OVERFLOW]: Head 4 volumetric flow 12.82 mm^3/s exceeds qualified cap 4.20 mm^3/s.`
+- Exit code `1` (`FAIL`; `echo $?` in bash/zsh, `$LASTEXITCODE` in PowerShell). The first line starts `[FAIL] tpu-spike-06.gcode`, the head table has `Head 4 (TPU, cap 4.2 mm^3/s)`, and three lines read like `L6749 [VOLUMETRIC_OVERFLOW]: Head 4 volumetric flow 12.82 mm^3/s exceeds qualified cap 4.20 mm^3/s.`
 - Exit code `1` is the point of this step: it catches `3` `VOLUMETRIC_OVERFLOW` moves on Head 4 (TPU 95A on 0.6 mm nozzle: `12.82 mm³/s` over the `4.20 mm³/s` conservative safety cap on lines `6749-6751`). Named filament presets have their own limits, listed in [docs/physics.md](docs/physics.md#named-preset-limits).
 - Receipt ID (ruleset 5): `sha256:2572d485a929821be68186cf4f7084bf25d3517843e7bc7727a080ad762d8f76` (identical bit-for-bit to the browser WebAssembly engine under `How we measured this` → `Show the receipt and settings` on `/app?sample=tpu-spike` and `Compare receipts` on `/developers`).
 - For the browser half, start the server in step 5, open `http://127.0.0.1:7896/app?sample=tpu-spike` and press **Show the fix**. You should see `Fixed copy passed with notes`, `Only 3 lines changed` and a peak of `3.99 mm³/s`.
 - The four other `-06` files in `fixtures/gcode/` also print `FAIL`, on purpose: they are cut-off exports. [fixtures/gcode/README.md](fixtures/gcode/README.md) says what each one shows.
+
+Now check a complete `.gcode.3mf` package and compare sliced toolpaths against its `.3mf` mesh (`fixtures/judge_kit/`, software-proven path-vs-mesh check, NOT physically print-tested):
+
+```bash
+cargo run --locked -p drawplate-cli -- passport fixtures/judge_kit/bushing_clean.gcode.3mf
+cargo run --locked -p drawplate-cli -- fit-check fixtures/judge_kit/bushing_clean.gcode.3mf --project fixtures/judge_kit/bushing_plate.3mf
+cargo run --locked -p drawplate-cli -- verify fixtures/judge_kit/bushing_tight_hole.gcode.3mf
+cargo run --locked -p drawplate-cli -- fit-check fixtures/judge_kit/bushing_tight_hole.gcode.3mf --project fixtures/judge_kit/bushing_plate.3mf
+```
+
+Expected result:
+- `passport` prints `[PASS] bushing_clean.gcode.3mf | rules=21 passed=21 failed=0 warnings=0 skipped=0` (exit code `0`).
+- `fit-check` on `bushing_clean.gcode.3mf` prints `Plate 1: No problem found in what was checked.` (exit code `0`).
+- `verify` on `bushing_tight_hole.gcode.3mf` prints `[PASS]` (`violations=0`, exit code `0`) because every temperature, speed, and melt flow is legal—yet `fit-check` exits `1` (`[PROBLEM] The 6.0 mm square socket is drawn 6.00 mm wide, but the paths leave 5.20 mm, from 0.2 to 4.0 mm up`). Details and SHA-256 digests: [fixtures/judge_kit/README.md](fixtures/judge_kit/README.md).
 
 ## 4. Verify local HTTP, MCP, and security invariants
 

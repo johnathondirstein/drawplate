@@ -326,6 +326,10 @@
   font-weight: 640;
 }
 
+.orca-os {
+  margin-top: 16px;
+}
+
 .orca li > p {
   margin-top: 8px;
   color: var(--muted);

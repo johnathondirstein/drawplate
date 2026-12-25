@@ -23,7 +23,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, inflateRawSync } from 'node:zlib';
 import { compressOffline, packOffline, withoutHomeFolder } from './build-offline.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -969,6 +969,82 @@ check('Fit-check contract, CLI docs and honest scope boundaries agree', () => {
   assert(readme.includes('drawplate fit-check'), 'README.md must document drawplate fit-check');
 });
 
+function readZipEntries(buf) {
+  const out = new Map();
+  let eocd = buf.length - 22;
+  while (eocd >= 0 && buf.readUInt32LE(eocd) !== 0x06054b50) eocd -= 1;
+  assert(eocd >= 0, 'Not a valid PKZIP archive (missing EOCD)');
+  const count = buf.readUInt16LE(eocd + 10);
+  let pos = buf.readUInt32LE(eocd + 16);
+  for (let i = 0; i < count; i += 1) {
+    assert(buf.readUInt32LE(pos) === 0x02014b50, 'Corrupt central directory entry');
+    const method = buf.readUInt16LE(pos + 10);
+    const compLen = buf.readUInt32LE(pos + 20);
+    const nameLen = buf.readUInt16LE(pos + 28);
+    const extraLen = buf.readUInt16LE(pos + 30);
+    const commentLen = buf.readUInt16LE(pos + 32);
+    const localPos = buf.readUInt32LE(pos + 42);
+    const name = buf.subarray(pos + 46, pos + 46 + nameLen).toString('utf8');
+    const localNameLen = buf.readUInt16LE(localPos + 26);
+    const localExtraLen = buf.readUInt16LE(localPos + 28);
+    const dataStart = localPos + 30 + localNameLen + localExtraLen;
+    const comp = buf.subarray(dataStart, dataStart + compLen);
+    out.set(name, method === 0 ? comp : inflateRawSync(comp));
+    pos += 46 + nameLen + extraLen + commentLen;
+  }
+  return out;
+}
+
+check('Judge kit & cross-platform pairing: clean-room .3mf/.gcode.3mf fixtures and Mac/Windows/Linux setup match', () => {
+  const kitReadme = read('fixtures/judge_kit/README.md');
+  const prov = read('docs/provenance.md');
+  assert(prov.includes('fixtures/judge_kit/'), 'docs/provenance.md must document fixtures/judge_kit/');
+  const slicerWords = /^(?:[GMT]\d+|EXCLUDE_OBJECT_(?:DEFINE|START|END)|SET_PRINT_STATS_INFO|SET_VELOCITY_LIMIT|T\[next_extruder\])$/;
+  for (const name of ['bushing_plate.3mf', 'bushing_clean.gcode.3mf', 'bushing_tight_hole.gcode.3mf']) {
+    const rel = path.join('fixtures', 'judge_kit', name);
+    const abs = path.join(ROOT, rel);
+    assert(fs.existsSync(abs), `Missing judge_kit fixture: ${rel}`);
+    const bytes = fs.readFileSync(abs);
+    const sha = createHash('sha256').update(bytes).digest('hex');
+    assert(kitReadme.includes(sha), `fixtures/judge_kit/README.md must list SHA-256 ${sha} for ${name}`);
+    const entries = readZipEntries(bytes);
+    let gcodeMm = null;
+    let sliceMeters = null;
+    for (const [entryName, entryBuf] of entries) {
+      if (entryName.endsWith('.png')) continue;
+      const text = entryBuf.toString('utf8');
+      assert(!/\/Users\/|\/home\/|:\\Users\\/i.test(text), `${rel}:${entryName} contains a personal path`);
+      if (entryName.endsWith('.gcode')) {
+        const words = text.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith(';')).map((l) => l.split(/\s+/)[0]);
+        const vendor = [...new Set(words)].filter((w) => !slicerWords.test(w));
+        assert(!vendor.length, `${rel}:${entryName} holds vendor macros: ${vendor.join(', ')}`);
+        const mmMatch = text.match(/^; filament used \[mm\] = ([\d.]+)/m);
+        if (mmMatch) gcodeMm = Number(mmMatch[1]);
+      }
+      if (entryName === 'Metadata/slice_info.config') {
+        const mMatch = text.match(/used_m="([\d.]+)"/);
+        if (mMatch) sliceMeters = Number(mMatch[1]);
+      }
+    }
+    if (gcodeMm !== null && sliceMeters !== null) {
+      assert(Math.abs(gcodeMm / 1000 - sliceMeters) <= 0.02, `${rel} slice_info used_m=${sliceMeters} disagrees with G-code ${gcodeMm} mm`);
+    }
+  }
+  // Pre-built CLI docs unpack into gitignored scratch/bin (never overwriting tracked files in repo root) and cover all 3 OSes.
+  for (const rel of ['README.md', 'JUDGE_60S_PROOF.md']) {
+    const doc = read(rel);
+    for (const required of ['drawplate-windows-x86_64.zip', 'drawplate-macos-arm64.tar.gz', 'drawplate-linux-x86_64.tar.gz', 'scratch/bin', 'scratch\\bin']) {
+      assert(doc.includes(required), `${rel} must include ${required} in pre-built CLI setup`);
+    }
+    assert(!/Expand-Archive\s+-Force\s+drawplate\.zip\s+\./.test(doc), `${rel} must not unpack release ZIP over tracked files in repo root`);
+    assert(!/\|\s*tar\s+xz(?!\s+-C\s+scratch\/bin)/.test(doc), `${rel} must unpack release tarballs into scratch/bin`);
+  }
+  const basics = read('web/src/lib/basics.ts');
+  assert(/PAIR_ON_A_MAC = `[^`]*\/releases\/latest\/download\/drawplate-macos-arm64\.tar\.gz \| tar xz && \.\/drawplate pair-orca`/.test(basics), 'PAIR_ON_A_MAC mismatch');
+  assert(/PAIR_ON_WINDOWS = `[^`]*\/releases\/latest\/download\/drawplate-windows-x86_64\.zip; if \(\$LASTEXITCODE -eq 0\) \{[^`]*pair-orca \}`/.test(basics), 'PAIR_ON_WINDOWS mismatch');
+  assert(/PAIR_ON_LINUX = `[^`]*\/releases\/latest\/download\/drawplate-linux-x86_64\.tar\.gz \| tar xz && \.\/drawplate pair-orca`/.test(basics), 'PAIR_ON_LINUX mismatch');
+});
+
 // 5b. The public links, asked for the way a judge's browser asks: signed out. Run it after publishing (optional --links)
 if (LINKS) {
   const basics = read('web/src/lib/basics.ts');
@@ -1064,6 +1140,24 @@ if (FULL) {
   check('The published result table counts to the same score with its own script', () => {
     const out = execFileSync('python3', ['fixtures/accuracy/scripts/score.py', '--recount', facts.accuracy.tablePath], { cwd: ROOT, env, encoding: 'utf8' });
     assert(out.includes(`RIGHT: ${facts.accuracy.right}/${facts.accuracy.counted} `), `score.py says: ${out.split('\n')[0]}`);
+  });
+
+  check('Judge kit CLI walkthrough: passport 21/21, verify PASS, and fit-check CLEAR vs OPENING_TIGHT', () => {
+    const pass = execFileSync('cargo', ['run', '--locked', '-p', 'drawplate-cli', '--', 'passport', 'fixtures/judge_kit/bushing_clean.gcode.3mf'], { cwd: ROOT, env, encoding: 'utf8' });
+    assert(pass.includes('rules=21 passed=21 failed=0 warnings=0'), `passport unexpected output: ${pass.split('\n')[0]}`);
+    const verifyTight = execFileSync('cargo', ['run', '--locked', '-p', 'drawplate-cli', '--', 'verify', 'fixtures/judge_kit/bushing_tight_hole.gcode.3mf'], { cwd: ROOT, env, encoding: 'utf8' });
+    assert(verifyTight.startsWith('[PASS]') && verifyTight.includes('violations=0'), `verify tight unexpected output: ${verifyTight.split('\n')[0]}`);
+    const fitClean = execFileSync('cargo', ['run', '--locked', '-p', 'drawplate-cli', '--', 'fit-check', 'fixtures/judge_kit/bushing_clean.gcode.3mf', '--project', 'fixtures/judge_kit/bushing_plate.3mf'], { cwd: ROOT, env, encoding: 'utf8' });
+    assert(fitClean.includes('No problem found'), `fit-check clean unexpected output: ${fitClean.split('\n')[0]}`);
+    let tightCode = 0;
+    let tightOut = '';
+    try {
+      execFileSync('cargo', ['run', '--locked', '-p', 'drawplate-cli', '--', 'fit-check', 'fixtures/judge_kit/bushing_tight_hole.gcode.3mf', '--project', 'fixtures/judge_kit/bushing_plate.3mf'], { cwd: ROOT, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (err) {
+      tightCode = err.status ?? 0;
+      tightOut = String(err.stdout ?? '');
+    }
+    assert(tightCode === 1 && tightOut.includes('drawn 6.00 mm wide, but the paths leave 5.20 mm'), `fit-check tight expected exit 1 with 5.20 mm socket, got exit=${tightCode}`);
   });
 }
 

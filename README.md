@@ -10,9 +10,44 @@ It is a free companion to Snapmaker Orca for the 4-head U1. Give it a sliced fil
 
 **[Open it in your browser](https://drawplate.dirstein.dev).** There is nothing to install and nothing is uploaded. Press **Try failing demo slice**, then **Show the fix**. If the page does not open, [run the same app on your own computer](JUDGE_60S_PROOF.md#5-run-the-browser-app-locally-zero-install-for-end-users).
 
-### Or on the command line
+### Or on the command line (pre-built binary, no compiler needed)
 
-From a copy of this repository, with Rust 1.89 or newer. The first command compiles everything once, which takes a few minutes. The other two answer right away.
+From a `git clone` (or `main`-branch ZIP download) of this repository, unpack the latest pre-built CLI from [GitHub Releases](https://github.com/johnathondirstein/drawplate/releases) into `scratch/bin` (which git ignores, keeping your working tree clean) and run four checks right away:
+
+**Windows (PowerShell):**
+
+```powershell
+New-Item -ItemType Directory -Force scratch\bin | Out-Null
+curl.exe -fLo scratch\bin\drawplate.zip https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-windows-x86_64.zip
+Expand-Archive -Force scratch\bin\drawplate.zip scratch\bin; Remove-Item scratch\bin\drawplate.zip
+.\scratch\bin\drawplate.exe verify fixtures/gcode/stock-pla-cube-pass.gcode
+.\scratch\bin\drawplate.exe verify fixtures/gcode/tpu-spike-06.gcode
+.\scratch\bin\drawplate.exe passport fixtures/judge_kit/bushing_clean.gcode.3mf
+.\scratch\bin\drawplate.exe fit-check fixtures/judge_kit/bushing_tight_hole.gcode.3mf --project fixtures/judge_kit/bushing_plate.3mf
+```
+
+**macOS (Apple Silicon):**
+
+```bash
+mkdir -p scratch/bin && curl -fL https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-macos-arm64.tar.gz | tar xz -C scratch/bin
+./scratch/bin/drawplate verify fixtures/gcode/stock-pla-cube-pass.gcode
+./scratch/bin/drawplate verify fixtures/gcode/tpu-spike-06.gcode
+./scratch/bin/drawplate passport fixtures/judge_kit/bushing_clean.gcode.3mf
+./scratch/bin/drawplate fit-check fixtures/judge_kit/bushing_tight_hole.gcode.3mf --project fixtures/judge_kit/bushing_plate.3mf
+```
+
+**Linux (`x86_64`):**
+
+```bash
+mkdir -p scratch/bin && curl -fL https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-linux-x86_64.tar.gz | tar xz -C scratch/bin
+./scratch/bin/drawplate verify fixtures/gcode/stock-pla-cube-pass.gcode
+./scratch/bin/drawplate verify fixtures/gcode/tpu-spike-06.gcode
+./scratch/bin/drawplate passport fixtures/judge_kit/bushing_clean.gcode.3mf
+./scratch/bin/drawplate fit-check fixtures/judge_kit/bushing_tight_hole.gcode.3mf --project fixtures/judge_kit/bushing_plate.3mf
+```
+
+<details>
+<summary>Or compile from source with Rust 1.89+</summary>
 
 ```bash
 cargo build --locked --release -p drawplate-cli
@@ -20,14 +55,23 @@ cargo build --locked --release -p drawplate-cli
 ./target/release/drawplate verify fixtures/gcode/tpu-spike-06.gcode
 ```
 
-The first file is a cube sliced in Snapmaker Orca 2.4.3 with stock presets, with Snapmaker's macro blocks replaced by neutral commands. It passes (exit code 0). The second was made to be bad and fails (exit code 1). Their output, shortened to the lines that matter:
+</details>
+
+- `stock-pla-cube-pass.gcode` is a 30 mm cube sliced in Snapmaker Orca 2.4.3 with stock presets and neutral start/end commands (`PASS`, exit `0`).
+- `tpu-spike-06.gcode` trips the melt-flow gate (`FAIL`, exit `1`).
+- `bushing_clean.gcode.3mf` passes all `21/21` `.gcode.3mf` package rules (`PASS`, exit `0`).
+- `bushing_tight_hole.gcode.3mf` has legal temperatures and speeds (`verify` says `PASS`), yet `fit-check` exits `1` (`PROBLEM`) because its inner-wall toolpaths narrow the `6.00 mm` mounting socket to `5.20 mm` (clean-room fixture; software-proven path-vs-mesh check; details in [`fixtures/judge_kit/`](fixtures/judge_kit/README.md)):
 
 ```
 [PASS] stock-pla-cube-pass.gcode | ... violations=0
 
 [FAIL] tpu-spike-06.gcode | ... violations=3
     L6749 [VOLUMETRIC_OVERFLOW]: Head 4 volumetric flow 12.82 mm^3/s exceeds qualified cap 4.20 mm^3/s.
-    ...
+
+[PASS] bushing_clean.gcode.3mf | rules=21 passed=21 failed=0 warnings=0 skipped=0
+
+Plate 1: 1 problem found.
+  [PROBLEM] The 6.0 mm square socket is drawn 6.00 mm wide, but the paths leave 5.20 mm, from 0.2 to 4.0 mm up.
 ```
 
 ## What is proven, and what is not
@@ -142,11 +186,16 @@ mkdir -p scratch
 # Install or check Snapmaker Orca U1 presets + post-slice verification hook
 ./target/release/drawplate pair-orca --status
 
+# Check a bundled .gcode.3mf package against 21 container/header rules, then run path-vs-mesh fit-check
+./target/release/drawplate passport fixtures/judge_kit/bushing_clean.gcode.3mf
+./target/release/drawplate fit-check fixtures/judge_kit/bushing_clean.gcode.3mf --project fixtures/judge_kit/bushing_plate.3mf
+./target/release/drawplate fit-check fixtures/judge_kit/bushing_tight_hole.gcode.3mf --project fixtures/judge_kit/bushing_plate.3mf
+
 # Run all 18 offline proofs
 ./target/release/drawplate prove --offline
 ```
 
-`drawplate passport` checks a sliced `.gcode.3mf` package. None is bundled, so give it one from your own Snapmaker Orca. `drawplate fit-check <file.gcode|file.gcode.3mf> [--project <model.3mf>] [--plate 1] [--json]` compares sliced toolpaths against a 3MF mesh before printing (exit `0` clear/caution, `1` problem, `2` `notChecked`, `3` unreadable input; software-proven path-vs-mesh check, never claims physical print fit). [All commands](docs/api.md#4-cli-drawplate).
+See [`fixtures/judge_kit/README.md`](fixtures/judge_kit/README.md) for the bundled `.3mf` + `.gcode.3mf` test pair (`bushing_clean.gcode.3mf` exits `0`; `bushing_tight_hole.gcode.3mf` exits `1` on `OPENING_TIGHT`). `drawplate fit-check <file.gcode|file.gcode.3mf> [--project <model.3mf>] [--plate 1] [--json]` compares sliced toolpaths against a 3MF mesh before printing (exit `0` clear/caution, `1` problem, `2` `notChecked`, `3` unreadable input; software-proven path-vs-mesh check, never claims physical print fit). [All commands](docs/api.md#4-cli-drawplate).
 
 **CLI exit codes:**
 
@@ -222,10 +271,15 @@ Both bridges above were printed side-by-side on the same Textured PEI plate on a
 
 Drawplate's easy-peel `.3mf` exports and G-code verifier are tested against real headless **Snapmaker Orca 2.4.2** (`0.6 mm` Snapmaker U1 profile, `0.24mm Standard @Snapmaker U1 (0.6 nozzle)` base preset overridden to `0.20 mm` layer height, `120` actual layers—archived pre-fix report recorded `121`) on `fixtures/peel_test/`. The saved proof numbers are from Snapmaker Orca 2.4.2 (weight and head-change counts are under [Where it stops](#where-it-stops-honest-boundaries)). A later re-check on 2.4.3 is reported only: its slices are not in the repository.
 
+<details>
+<summary>Archived Orca 2.4.2 Part A / Part B fixture breakdown &amp; receipt notes</summary>
+
 - **Part A (`peel_test_A_pla_supports.3mf`, 0.6 mm, `3 mm` prime-tower brim):** `verdict: PASS`, `0` violations. Head 1 PLA prints both the model (`15,169.0 mm³`) and `368.2 mm³` of same-material support interface.
 - **Part B (`peel_test_B_petg_release.3mf`, 0.6 mm):** `verdict: PASS`, `0` violations. `;TYPE:` audit proves **Head 2 PETG printed `0.0 mm³` of model features** (`697.3 mm³` support interface, `144.9 mm³` prime tower, `181.9 mm³` prime/brim moves; `isolatedReleaseHeads: [2]`, `contaminatedReleaseHeads: []`), with a `97.9%` PLA prime tower (`8 mm` brim).
 - **These are archived results.** The 2.4.2 Part B fixture sets `237 °C` on Head 2, which passes generic PETG verification (`220–270 °C`) but is below the `240 °C` easy-peel PETG release-interface preset / `240–260 °C` RFID spool tag range.
 - **Existing `.3mf` with supports off (`--enable-supports --promote-support`):** `verdict: PASS`, `0` violations, Head 2 PETG isolated to support interface (`697.3 mm³` interface, `0.0 mm³` model).
+
+</details>
 
 Snapmaker Orca supports multi-material support interfaces manually across several menus. Drawplate automates overhang inspection, free-head selection from your loaded U1 spools, 0 mm interface profile setup, and post-slice G-code verification (plus `.gcode.3mf` repacking when Direct Send skips post-processing hooks).
 
