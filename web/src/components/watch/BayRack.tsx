@@ -176,7 +176,7 @@ export function BayRack({
             ) : (
               result && (
                 <>
-                  <strong>{result.headline}.</strong>
+                  <strong>Demo: {result.headline}.</strong>
                   {short && ' A print started now can pause for runout.'}
                 </>
               )
@@ -189,12 +189,25 @@ export function BayRack({
 }
 
 /** The parts of a head that match nearly always, so they are looked up and not shown. */
-export function HeadFacts({ bays }: { bays: BayStatus[] | undefined }) {
+export function HeadFacts({
+  bays,
+  demo = false,
+  captured = false,
+}: {
+  bays: BayStatus[] | undefined;
+  demo?: boolean;
+  captured?: boolean;
+}) {
   const facts = (bays ?? []).map((bay) => ({ head: bay.head, words: factsOf(bay) }));
   if (!facts.some((f) => f.words.length)) return null;
+  const title = captured
+    ? 'Nozzle sizes and spool tags from one real U1'
+    : demo
+      ? 'Demo nozzle sizes and spool tags'
+      : 'Nozzle sizes and spool tags';
   return (
     <details className="watch-fold">
-      <summary className="btn btn-raised">Nozzle sizes and spool tags</summary>
+      <summary className="btn btn-raised">{title}</summary>
       <dl className="hw-facts">
         {facts.map(({ head, words }) => (
           <div key={head}>

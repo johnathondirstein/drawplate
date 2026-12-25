@@ -146,6 +146,7 @@ export async function moveTower({
   entryName,
   receiptId,
   worker,
+  options: callerOptions,
 }: {
   file: Blob;
   /** The plate inside a .gcode.3mf. Leave it out for loose G-code. */
@@ -153,11 +154,14 @@ export async function moveTower({
   /** The receipt of the answer on screen. */
   receiptId: string;
   worker: TowerWorker;
+  /** Policy allowances active on screen, such as allowFullBed or allowHighSwaps. */
+  options?: CheckOptions;
 }): Promise<TowerMove | 'changed'> {
   // The same settings as the check on screen.
-  const options: CheckOptions = entryName
+  const baseOptions: CheckOptions = entryName
     ? archiveSettings(await worker.inspectSliced(file))
     : { preset: 'auto' };
+  const options: CheckOptions = callerOptions ? { ...baseOptions, ...callerOptions } : baseOptions;
   const whole = new Uint8Array(await file.arrayBuffer());
   const gcode = entryName ? await worker.extractPlate(file, entryName) : whole;
   const before = await worker.previewGcode(gcode, options);

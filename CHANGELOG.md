@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-25
+
+### Added
+
+- Pre-packaged `drawplate-cockpit.tar.gz` (macOS/Linux) and `drawplate-cockpit.zip` (Windows) release archives (`scripts/package-cockpit.mjs`) containing the zero-dependency Cockpit server and compiled WebAssembly workbench (`web/dist`), verified on Node 20.11+ and Windows PowerShell 5.1 (`Expand-Archive`).
+- Zero-build `/watch#connect` OS switcher (`Mac | Windows | Linux`) with version-pinned commands that upgrade in place when a newer release command is run, browser OS preselection, hidden PIN prompts that do not leak to shell history or parent shells, and direct `"On your phone:"` LAN URLs printed at server startup when `--host 0.0.0.0` is used.
+- `drawplate_fit_check` (`cockpit/cli-tools.mjs` & `cockpit/mcp.mjs`): exposes path-vs-mesh `.gcode.3mf` fit checking as the eighth assistant MCP file tool.
+
+### Changed
+
+- `cockpit/server.mjs`: enforces an 8-character minimum PIN when binding a non-loopback `--host`, prints each detected LAN IPv4 `/watch` address alongside `http://127.0.0.1:<port>/watch`, streams static assets with RFC 9110 `Range` end clamping, and rejects cross-origin `POST /auth` requests with `403` before counting PIN lockout attempts.
+- `cockpit/cli-tools.mjs`: falls back to a pre-built `drawplate` / `drawplate.exe` binary unpacked beside `cockpit/` when `target/` is absent.
+- `cockpit/zip.mjs`, `cockpit/orca-slicing.mjs`, `cockpit/u1-camera.mjs`, and `web/dist/package.json`: added Node 20.0+ CRC-32 fallback and explicit ES-module marker so unpacked bundles run cleanly across Node 20.0+ and 22+.
+
+### Fixed
+
+- `cockpit/sentinel.mjs`: opens a tracked run even when a new print is first observed in `paused` state within the idle polling window, latching immediate toolhead-detach faults (`0002-0523-*-0046`) so a resumed run cannot mint a false `VERIFIED` seal.
+- `cockpit/orca-bridge.mjs`: resolves active signed-in and signed-out Snapmaker Orca accounts from `Snapmaker_Orca.conf` (`app.preset_folder`), enforces Windows `.exe`/`.cmd`/`.bat` executable checks, and searches `PATH` for bare `DRAWPLATE_BIN` commands.
+- `cockpit/u1-camera.mjs`: normalizes DNS and IP printer targets to a canonical `<ip>:<port>` webcam lock with atomic stale-lock takeover, preventing double-streaming when two local cockpits target the same U1 under different host spellings without colliding across separate U1 printers.
+- `web/`: stops the `HeroPlate` shadow animation loop once the prime-tower move finishes, keeps `ToolpathViewport` 3D fault pins and behind-camera callout tweens synchronized, keys `BedMeshPanel` placement offsets to the active part and mesh, aligns `/developers` heated-core overflow verdicts with Studio and Watch, and differentiates synthetic demo bays from captured real U1 hardware facts.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

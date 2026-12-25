@@ -69,16 +69,19 @@ async function readPhoto(blob: Blob, heic = false): Promise<RgbaImage> {
   } catch {
     throw new Error(heic ? HEIC : "That photo can't be opened. Try a JPG or PNG.");
   }
-  const share = Math.min(1, MAX_SIDE_PX / Math.max(picture.width, picture.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(picture.width * share);
-  canvas.height = Math.round(picture.height * share);
-  const c = canvas.getContext('2d', { willReadFrequently: true });
-  if (!c) throw new Error('This browser cannot measure photos.');
-  c.imageSmoothingQuality = 'high';
-  c.drawImage(picture, 0, 0, canvas.width, canvas.height);
-  picture.close();
-  return c.getImageData(0, 0, canvas.width, canvas.height);
+  try {
+    const share = Math.min(1, MAX_SIDE_PX / Math.max(picture.width, picture.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(picture.width * share);
+    canvas.height = Math.round(picture.height * share);
+    const c = canvas.getContext('2d', { willReadFrequently: true });
+    if (!c) throw new Error('This browser cannot measure photos.');
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    return c.getImageData(0, 0, canvas.width, canvas.height);
+  } finally {
+    picture.close();
+  }
 }
 
 /** Four markers in the middle of a new photo, in the shape of the recess. */
@@ -561,7 +564,10 @@ export function PeelLab({
     setLook('Corners');
   }
 
+  const choiceSeq = useRef(0);
+
   async function open(files: File[]) {
+    const seq = ++choiceSeq.current;
     setProblem('');
     const isReceipt = (f: File) => /\.json$/i.test(f.name) || f.type === 'application/json';
     const [receipt, ...spare] = files.filter(isReceipt);
@@ -576,9 +582,10 @@ export function PeelLab({
     cancelCapture();
     try {
       const read = await Promise.all(photos.slice(0, 2).map((file) => readPhoto(file, isHeic(file))));
+      if (choiceSeq.current !== seq) return;
       add(read.map((image) => ({ image, origin: 'photo' })));
     } catch (error) {
-      setProblem((error as Error).message);
+      if (choiceSeq.current === seq) setProblem((error as Error).message);
     }
   }
   const latest = useRef(open);
@@ -589,10 +596,10 @@ export function PeelLab({
 
   async function capture() {
     if (!canCapture || captureRequest.current) return;
+    choiceSeq.current += 1;
     const request = new AbortController();
     captureRequest.current = request;
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
-    dropReal();
     setCapturing(true);
     setProblem('');
     try {
@@ -778,7 +785,14 @@ export function PeelLab({
         <p className="lead">{lead}</p>
         <div className="peel-actions">
           {real && !showingReal && !loadingReal && (
-            <button type="button" className="page-link" onClick={() => void openReal()}>
+            <button
+              type="button"
+              className="page-link"
+              onClick={() => {
+                choiceSeq.current += 1;
+                void openReal();
+              }}
+            >
               Show real prints
             </button>
           )}
@@ -787,6 +801,7 @@ export function PeelLab({
               type="button"
               className="page-link"
               onClick={() => {
+                choiceSeq.current += 1;
                 dropReal();
                 showSample();
                 setProblem('');

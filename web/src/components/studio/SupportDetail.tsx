@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { GcodePreviewPayload } from '../../lib/drawplate';
 import { detailPaths, type Contact, type SupportReview } from '../../lib/support';
 import './support.css';
@@ -172,13 +172,20 @@ export function SupportDetail({ data, review, plate }: {
   const [index, select] = useState(0);
   const spot = review.spots[index] ?? review.spots[0];
   const { spots } = review;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open], .popover-card')) {
+        e.preventDefault();
+        plate();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [plate]);
   return (
     <section
       className="support-detail"
       aria-label="Where supports touch the part"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') plate();
-      }}
     >
       <div className="stage-bar">
         <div className="support-locations" role="group" aria-label="Contact spots">

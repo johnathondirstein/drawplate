@@ -46,8 +46,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: "1.100.1"
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v4
@@ -87,6 +88,9 @@ jobs:
       # The engine and the page were built above from this commit, so a stale copy cannot pass here.
       - name: Zero-drift truth gate (docs, facts, CSP, read-only boundary, built engine, offline copy)
         run: node scripts/drawplate-truth-gate.mjs --artifacts
+
+      - name: Smoke-test standalone pre-packaged cockpit archives
+        run: node scripts/package-cockpit.mjs --verify
 
       - name: Accuracy result table counts to the published score
         run: python3 fixtures/accuracy/scripts/score.py --recount fixtures/accuracy/exam-results.csv

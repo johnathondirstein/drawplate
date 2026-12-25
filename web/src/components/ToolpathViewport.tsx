@@ -555,7 +555,7 @@ export default function ToolpathViewport({
       ? () => v.playing
       : (path.current?.model?.update(v, since, r.updateShadows) ?? project.current?.animate);
     r.updateShadows();
-  }, [v, overlay, flat, slate]);
+  }, [v, overlay, flat, slate, tower]);
   /** What the camera was last set up for, and how large that model was. */
   const framed = useRef<{ key: unknown[]; size: number }>(undefined);
   useEffect(() => {
@@ -612,39 +612,28 @@ export default function ToolpathViewport({
     const start = performance.now();
     let written = '';
     let settled: boolean | undefined;
+    let rafId = 0;
     r.seen = ({ view: m }: Camera) => {
       const s = from === spot ? 1 : ease(Math.min(1, (performance.now() - start) / CHANGE_MS));
       const lift = LIFT_MM * Math.sin(Math.PI * s) * (Math.hypot(from.at[0] - spot.at[0], from.at[1] - spot.at[1]) > 1 ? 1 : 0);
       const at = [0, 1, 2].map((i) => from.at[i] + (spot.at[i] - from.at[i]) * s);
-      const onScreen = (mmX: number, mmY: number, up: number) => {
+      const onScreen = (mmX: number, mmY: number, up: number): [number, number] | null => {
         const [x, y, z] = point(mmX, mmY, up);
         const w = m[3] * x + m[7] * y + m[11] * z + m[15];
+        if (w <= 1e-3) return null;
         return [
           ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) * (el.clientWidth / 2),
           (1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) * (el.clientHeight / 2),
         ];
       };
-      const [px, py] = onScreen(at[0], at[1], at[2] + lift);
-      /** Where the plate, or a model seen without it, is highest behind the words. They stand on the page above that. */
-      const around = below && project.current?.bounds;
-      const corners = around
-        ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
-            onScreen(i & 1 ? around.max.x : around.min.x, -(i & 2 ? around.max.z : around.min.z), i & 4 ? around.max.y : around.min.y))
-        : [[0, 0], [BED_MM, 0], [BED_MM, BED_MM], [0, BED_MM]].map(([a, b]) => onScreen(a, b, 0));
-      const edge = around
-        ? Math.min(...corners.map(([, y]) => y))
-        : Math.min(py, ...corners.map(([ax, ay], i) => {
-            const [bx, by] = corners[(i + 1) % 4];
-            return (ax - px) * (bx - px) < 0 ? ay + ((by - ay) * (px - ax)) / (bx - ax) : py;
-          }));
-      tag.current?.setAttribute('transform', `translate(${px.toFixed(1)} ${py.toFixed(1)})`);
-      const tall = spot.value === undefined ? 32 : 72;
-      // The words never leave the top of the picture, nor its sides. Close up they go there, clear of the part.
-      const up = Math.min(v.focus ? py - tall - CLEAR : Math.max(STEM, py - edge + CLEAR), Math.max(16, py - tall));
-      stem.current?.setAttribute('d', `M0 0V${-up.toFixed(1)}`);
-      const half = (words.current?.getBBox().width ?? 0) / 2 + 16;
-      const inside = Math.max(half, Math.min(el.clientWidth - half, px)) - px;
-      words.current?.setAttribute('transform', `translate(${inside.toFixed(1)} ${-up.toFixed(1)})`);
+      const targetScreen = onScreen(at[0], at[1], at[2] + lift);
+      if (!targetScreen) {
+        tag.current?.setAttribute('visibility', 'hidden');
+        if (s < 1) rafId = requestAnimationFrame(() => r.invalidate());
+        return;
+      }
+      tag.current?.setAttribute('visibility', 'visible');
+      const [px, py] = targetScreen;
       let there = s === 1;
       if (spot.value !== undefined && reading.current) {
         const value = (from.value ?? spot.value) + (spot.value - (from.value ?? spot.value)) * s;
@@ -660,10 +649,41 @@ export default function ToolpathViewport({
         if (note.current) note.current.textContent = said.note;
         tag.current?.setAttribute('data-tone', said.tone);
       }
-      if (s < 1) requestAnimationFrame(() => r.invalidate());
+      /** Where the plate, or a model seen without it, is highest behind the words. They stand on the page above that. */
+      const around = below && project.current?.bounds;
+      const corners = around
+        ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
+            onScreen(i & 1 ? around.max.x : around.min.x, -(i & 2 ? around.max.z : around.min.z), i & 4 ? around.max.y : around.min.y))
+        : [[0, 0], [BED_MM, 0], [BED_MM, BED_MM], [0, BED_MM]].map(([a, b]) => onScreen(a, b, 0));
+      const visibleCorners = corners.filter((c): c is [number, number] => c !== null);
+      const edge = around
+        ? Math.min(py, ...visibleCorners.map(([, y]) => y))
+        : Math.min(py, ...corners.map((a, i) => {
+            const b = corners[(i + 1) % 4];
+            if (!a || !b) return py;
+            const [ax, ay] = a;
+            const [bx, by] = b;
+            return (ax - px) * (bx - px) < 0 ? ay + ((by - ay) * (px - ax)) / (bx - ax) : py;
+          }));
+      tag.current?.setAttribute('transform', `translate(${px.toFixed(1)} ${py.toFixed(1)})`);
+      const tall = spot.value === undefined ? 32 : 72;
+      // The words never leave the top of the picture, nor its sides. Close up they go there, clear of the part.
+      const up = Math.min(v.focus ? py - tall - CLEAR : Math.max(STEM, py - edge + CLEAR), Math.max(16, py - tall));
+      stem.current?.setAttribute('d', `M0 0V${-up.toFixed(1)}`);
+      let boxWidth = 0;
+      try {
+        boxWidth = words.current?.getBBox().width ?? 0;
+      } catch {
+        boxWidth = 0;
+      }
+      const half = boxWidth / 2 + 16;
+      const inside = Math.max(half, Math.min(el.clientWidth - half, px)) - px;
+      words.current?.setAttribute('transform', `translate(${inside.toFixed(1)} ${-up.toFixed(1)})`);
+      if (s < 1) rafId = requestAnimationFrame(() => r.invalidate());
     };
     r.invalidate(true);
     return () => {
+      cancelAnimationFrame(rafId);
       r.seen = undefined;
     };
   }, [spotKey, subject, flat, slate, onLost, below, !!v.focus]);

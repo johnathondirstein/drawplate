@@ -14,8 +14,10 @@ shift
 
 REM pair_orca.rs resolves the verifier in the same order.
 set "VERIFIER="
-if defined DRAWPLATE_BIN for %%F in ("%DRAWPLATE_BIN%") do if exist "%%~F" if not exist "%%~F\" set "VERIFIER=%%~fF"
-if defined DRAWPLATE_BIN if not defined VERIFIER for %%F in ("%DRAWPLATE_BIN%" "%DRAWPLATE_BIN%.exe") do if not "%%~$PATH:F"=="" set "VERIFIER=%%~$PATH:F"
+set "DRAWPLATE_BIN_CLEAN="
+if defined DRAWPLATE_BIN set "DRAWPLATE_BIN_CLEAN=%DRAWPLATE_BIN:"=%"
+if defined DRAWPLATE_BIN_CLEAN for %%F in ("%DRAWPLATE_BIN_CLEAN%") do if exist "%%~F" if not exist "%%~F\" set "VERIFIER=%%~fF"
+if defined DRAWPLATE_BIN_CLEAN if not defined VERIFIER for %%F in ("%DRAWPLATE_BIN_CLEAN%" "%DRAWPLATE_BIN_CLEAN%.exe") do if not "%%~$PATH:F"=="" set "VERIFIER=%%~$PATH:F"
 for %%F in ("%SCRIPT_DIR%..\drawplate.exe" "%SCRIPT_DIR%drawplate.exe") do if not defined VERIFIER if exist "%%~F" if not exist "%%~F\" set "VERIFIER=%%~fF"
 if not defined VERIFIER for %%F in (drawplate.exe) do if not "%%~$PATH:F"=="" set "VERIFIER=%%~$PATH:F"
 for %%F in ("%SCRIPT_DIR%..\target\release\drawplate.exe" "%SCRIPT_DIR%..\target\debug\drawplate.exe") do if not defined VERIFIER if exist "%%~F" if not exist "%%~F\" set "VERIFIER=%%~fF"

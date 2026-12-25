@@ -22,7 +22,7 @@ export function StudioShell({
   return (
     <div className="studio-sheet">
       <DropZone open={load} />
-      <SiteHeader nav={nav} page="studio" />
+      <SiteHeader nav={nav} page="studio" example={source?.origin === 'example'} />
       <SentinelBar compact />
       <main className="studio-column">
         {source && (

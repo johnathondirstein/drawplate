@@ -18,8 +18,9 @@ From a `git clone` (or `main`-branch ZIP download) of this repository, unpack th
 
 ```powershell
 New-Item -ItemType Directory -Force scratch\bin | Out-Null
+Remove-Item scratch\bin\drawplate.exe -ErrorAction SilentlyContinue
 curl.exe -fLo scratch\bin\drawplate.zip https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-windows-x86_64.zip
-Expand-Archive -Force scratch\bin\drawplate.zip scratch\bin; Remove-Item scratch\bin\drawplate.zip
+if ($LASTEXITCODE -eq 0) { Expand-Archive -Force scratch\bin\drawplate.zip scratch\bin; Remove-Item scratch\bin\drawplate.zip }
 .\scratch\bin\drawplate.exe verify fixtures/gcode/stock-pla-cube-pass.gcode
 .\scratch\bin\drawplate.exe verify fixtures/gcode/tpu-spike-06.gcode
 .\scratch\bin\drawplate.exe passport fixtures/judge_kit/bushing_clean.gcode.3mf
@@ -29,7 +30,7 @@ Expand-Archive -Force scratch\bin\drawplate.zip scratch\bin; Remove-Item scratch
 **macOS (Apple Silicon):**
 
 ```bash
-mkdir -p scratch/bin && curl -fL https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-macos-arm64.tar.gz | tar xz -C scratch/bin
+mkdir -p scratch/bin && rm -f scratch/bin/drawplate && curl -fLo scratch/bin/drawplate.tgz https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-macos-arm64.tar.gz && tar -xzf scratch/bin/drawplate.tgz -C scratch/bin && rm -f scratch/bin/drawplate.tgz
 ./scratch/bin/drawplate verify fixtures/gcode/stock-pla-cube-pass.gcode
 ./scratch/bin/drawplate verify fixtures/gcode/tpu-spike-06.gcode
 ./scratch/bin/drawplate passport fixtures/judge_kit/bushing_clean.gcode.3mf
@@ -39,7 +40,7 @@ mkdir -p scratch/bin && curl -fL https://github.com/johnathondirstein/drawplate/
 **Linux (`x86_64`):**
 
 ```bash
-mkdir -p scratch/bin && curl -fL https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-linux-x86_64.tar.gz | tar xz -C scratch/bin
+mkdir -p scratch/bin && rm -f scratch/bin/drawplate && curl -fLo scratch/bin/drawplate.tgz https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-linux-x86_64.tar.gz && tar -xzf scratch/bin/drawplate.tgz -C scratch/bin && rm -f scratch/bin/drawplate.tgz
 ./scratch/bin/drawplate verify fixtures/gcode/stock-pla-cube-pass.gcode
 ./scratch/bin/drawplate verify fixtures/gcode/tpu-spike-06.gcode
 ./scratch/bin/drawplate passport fixtures/judge_kit/bushing_clean.gcode.3mf
@@ -159,7 +160,7 @@ A few build warnings are expected. [Step 0 of the judge guide](JUDGE_60S_PROOF.m
 
 ### 2. Command Line (`drawplate`)
 
-Build it as in [Try it in 60 seconds](#try-it-in-60-seconds), then run these from the repository root. Every file named here is in the repository or is written by an earlier line, and everything goes into `scratch/`, which git ignores.
+From a built repository checkout (`cargo build --locked --release -p drawplate-cli`, or replace `./target/release/drawplate` with `./scratch/bin/drawplate` from [Try it in 60 seconds](#try-it-in-60-seconds)), run these from the repository root. Every file named here is in the repository or is written by an earlier line, and everything goes into `scratch/`, which git ignores.
 
 ```bash
 mkdir -p scratch
@@ -208,17 +209,33 @@ The CLI reads `.gcode`, `.gcode.3mf`, and `.3mf` projects. Open `.stl` files in 
 
 ### 3. LAN Cockpit (Optional)
 
-Watch your U1's four toolheads from this computer:
+**No-build setup (Node.js 20+ only — downloads pre-built `cockpit` + `web/dist` into `~/drawplate` or `$HOME\drawplate`; a newer command from this page upgrades it in place):**
+
+- **macOS or Linux (`bash` or `zsh`):**
+  ```bash
+  mkdir -p ~/drawplate && cd ~/drawplate && ([ -f web/dist/.cockpit-v0.2.1 ] || (curl -fLo .cockpit.tgz https://github.com/johnathondirstein/drawplate/releases/download/v0.2.1/drawplate-cockpit.tar.gz && tar -xzf .cockpit.tgz && rm -f .cockpit.tgz)) && [ -f web/dist/.cockpit-v0.2.1 ] && node cockpit/server.mjs --printer 192.168.1.50
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  New-Item -ItemType Directory -Force "$HOME\drawplate" | Out-Null; Set-Location -ErrorAction Stop "$HOME\drawplate"; if (-not (Test-Path "web\dist\.cockpit-v0.2.1")) { curl.exe -fLo drawplate-cockpit.zip https://github.com/johnathondirstein/drawplate/releases/download/v0.2.1/drawplate-cockpit.zip; if ($LASTEXITCODE -eq 0) { Expand-Archive -Force drawplate-cockpit.zip .; Remove-Item drawplate-cockpit.zip } }; if (Test-Path "web\dist\.cockpit-v0.2.1") { node cockpit/server.mjs --printer 192.168.1.50 }
+  ```
+
+Or from a built repository checkout, watch your U1's four toolheads from this computer:
 
 ```bash
 node cockpit/server.mjs --printer 192.168.1.50
 ```
 
-To watch from your phone on the same Wi-Fi, set a long PIN. It is required for any non-loopback address:
+To watch from your phone on the same Wi-Fi, prompt for a PIN of 8 or more characters without saving it in shell history or your parent shell (required for any non-loopback `--host`):
 
 ```bash
-DRAWPLATE_PIN='choose-a-long-passphrase' \
-  node cockpit/server.mjs --printer 192.168.1.50 --host 0.0.0.0
+# macOS or Linux (bash / zsh)
+(printf 'PIN, 8 or more characters: '; read -rs DRAWPLATE_PIN; echo; DRAWPLATE_PIN="$DRAWPLATE_PIN" exec node cockpit/server.mjs --printer 192.168.1.50 --host 0.0.0.0)
+```
+
+```powershell
+# Windows (PowerShell)
+$s = Read-Host -AsSecureString 'PIN, 8 or more characters'; $env:DRAWPLATE_PIN = [Net.NetworkCredential]::new('', $s).Password; try { node cockpit/server.mjs --printer 192.168.1.50 --host 0.0.0.0 } finally { Remove-Item Env:DRAWPLATE_PIN -ErrorAction SilentlyContinue }
 ```
 
 Replace `192.168.1.50` with your printer's address. The cockpit never sends commands to your printer. Besides `GET`, `HEAD` and `POST /auth`, it accepts three local processing routes (`POST /v1/verify`, `/v1/patch`, `/v1/convert`), the recorder switch (`POST /v1/recorder`) and five link routes (`POST /v1/link`, `/v1/sentinel/retry`, `/v1/orca/config`, `/v1/orca/open`, `/v1/orca/slice-verify`), which work only from the computer running it. The Orca routes can open Snapmaker Orca and write project files on that computer. The server uses plain HTTP, so use it only on a network you trust. See [SECURITY.md](SECURITY.md).
@@ -238,7 +255,7 @@ If Moonraker disconnects or returns invalid data, the UI shows that it is discon
 
 `cockpit/mcp.mjs` lets an MCP client (an AI assistant) verify, patch, convert, analyze bed topography, translate `.3mf` placement, evaluate 4-head contracts, and audit closed-loop runs over stdio (including a 6-panel X-ray PNG image block on `drawplate_convert_3mf`), plus read live cockpit telemetry via `drawplate_live_snapshot` (read-only, from this computer). It has no file access unless you set `--workspace <dir>` or `DRAWPLATE_MCP_OUT_DIR`.
 
-- **Seven more file tools that never change your file or contact a printer:** `drawplate_surface_promise`, `drawplate_swap_bill`, `drawplate_passport`, `drawplate_asked_vs_got`, `drawplate_my_u1_fit`, `drawplate_shrink` and `drawplate_finish_part`. The last two can save a new file if you ask. They all run the command line program, so build it with `cargo build --locked --release -p drawplate-cli`, or point `DRAWPLATE_CLI` at it.
+- **Eight more file tools that never change your file or contact a printer:** `drawplate_surface_promise`, `drawplate_swap_bill`, `drawplate_passport`, `drawplate_asked_vs_got`, `drawplate_fit_check`, `drawplate_my_u1_fit`, `drawplate_shrink` and `drawplate_finish_part`. The last two can save a new file if you ask. They all run the command line program, so build it with `cargo build --locked --release -p drawplate-cli`, unpack a pre-built release binary beside `cockpit/`, or point `DRAWPLATE_CLI` at it.
 - **Run audits:** pass `missingRows` when the recorder dropped readings. The audit is then never `VERIFIED`. Start recording before the print: for a job of 10 minutes or more, a log that starts over 2 minutes in, or has a hole that long, is `INCOMPLETE`.
 
 > **Warning:** either setting lets the connected assistant **read and write** files inside that directory, so use a dedicated export folder. See [SECURITY.md](SECURITY.md#mcp-server-cockpitmcpmjs) and [docs/api.md](docs/api.md#6-mcp-server-cockpitmcpmjs).
@@ -249,7 +266,7 @@ If Moonraker disconnects or returns invalid data, the UI shows that it is discon
 
 ![Real Snapmaker U1 underside photo: stock PLA supports left vs Drawplate PETG easy-peel right](web/public/media/peel-real-ab-underside.jpg)
 
-![6x G-code strand cross-section parsed from 78,373 real moves](web/public/media/peel-gcode-macro.jpg)
+![6x G-code strand cross-section parsed from 78,373 real moves](docs/media/peel-gcode-macro.jpg)
 
 Both bridges above were printed side-by-side on the same Textured PEI plate on a live **Snapmaker U1** (`0.6 mm` hardened steel nozzle, `0.24 mm` layer height, `100` layers, Snapmaker Orca `2.4.3`, Ivory White PLA with Signal Orange PETG HF easy-peel on the right). The `78,373`-move showdown counts below are reported measurements from that live print (source G-code not archived in the repo, and the retained copy's hash differs from the one in the historic receipt) and come from a separate print from the archived A/B `.3mf` fixtures:
 

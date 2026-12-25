@@ -21,9 +21,13 @@ export function later<P extends object>(
 ) {
   let ready: ComponentType<P> | undefined, coming: Promise<ComponentType<P>> | undefined;
   const load = () =>
-    (coming ??= get()
-      .catch((): ComponentType<P> => missing as ComponentType<P>)
-      .then((part) => (ready = part)));
+    (coming ??= get().then(
+      (part) => (ready = part),
+      (): ComponentType<P> => {
+        coming = undefined;
+        return missing as ComponentType<P>;
+      },
+    ));
   function Later({ waiting, ...props }: P & { waiting?: ReactNode }) {
     // Settled once for each place it is drawn in, so it never starts over halfway.
     const [Ready, arrive] = useState(() => ready as ComponentType<object> | undefined);

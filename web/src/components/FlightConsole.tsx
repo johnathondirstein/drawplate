@@ -9,6 +9,7 @@ import {
   readFailure,
   verdictBadge,
   VIOLATION_LABELS,
+  wholeFileProblem,
   type GcodePreviewPayload,
 } from '../lib/drawplate';
 import { HERO_DEMO } from '../data/heroDemo';
@@ -16,7 +17,9 @@ import { ORCA_PEEL_PROOF } from '../data/orcaProof';
 import { inspectFile, waysFor, type FileAnswer } from '../lib/fileCalls';
 import { later } from '../lib/later';
 import { modelVerdict } from '../lib/modelVerdict';
-import { reviewNotes } from '../lib/plateChecks';
+import { plateOutcome, reviewNotes } from '../lib/plateChecks';
+import { placementOverflow } from '../lib/verdictScope';
+import { fileProblem } from './watch/fileProblem';
 import {
   Copy,
   Disclosure,
@@ -33,7 +36,7 @@ import { PhoneFold } from './PhoneFold';
 import { binary } from './ProjectMode';
 import type { Spot } from './studio/plateSpot';
 import type { View } from './ToolpathViewport';
-import { PAIR_COMMANDS, REPO_PUBLIC, type PairSystem } from '../lib/basics';
+import { detectPairSystem, PAIR_COMMANDS, REPO_PUBLIC, type PairSystem } from '../lib/basics';
 
 const Viewport = later(() => import('./ToolpathViewport').then((m) => m.default));
 
@@ -302,7 +305,7 @@ const surfaces: Record<Surface, { can: string; title: string; code: string }> = 
   'AI assistant': {
     can: EVERYTHING,
     title: 'Claude Code, from the Drawplate folder',
-    code: `# Build the engine first (see the README)
+    code: `# From a built clone (or ~/drawplate with drawplate-cockpit unpacked)
 mkdir -p exports
 cp fixtures/gcode/tpu-spike-06.gcode exports/
 # The assistant can read and write only inside ./exports
@@ -372,7 +375,7 @@ const ORCA_SCRIPTS = [
 
 /** Pairing and post-processing setup for Snapmaker Orca. */
 function OrcaHook() {
-  const [pairOs, setPairOs] = useState<PairSystem>('mac');
+  const [pairOs, setPairOs] = useState<PairSystem>(() => detectPairSystem());
   const pair = PAIR_COMMANDS.find((item) => item.id === pairOs) ?? PAIR_COMMANDS[0];
   return (
     <div className="dev-orca" id="orca-hook">
@@ -521,6 +524,22 @@ function FileResult({ file, answer }: { file: File; answer: FileAnswer }) {
   const print = answer.kind === 'print' ? answer : undefined;
   const model = answer.kind === 'model' ? answer : undefined;
   const badge = print && verdictBadge(print.report);
+  const outcome = print && plateOutcome(print.report, false);
+  const primaryViolation = print && (wholeFileProblem(print.report.violations) ?? print.report.violations[0]);
+  const printTone = outcome === 'failed' ? 'fail' : badge?.tone;
+  const printTitle =
+    print && badge
+      ? outcome === 'failed' && print.report.verdict === 'PASS'
+        ? `Do not print yet: ${badge.label}`
+        : `${print.report.verdict}: ${
+            print.report.verdict === 'FAIL'
+              ? (primaryViolation && VIOLATION_LABELS[primaryViolation.code]) || badge.label
+              : badge.label
+          }`
+      : undefined;
+  const printProblem = print && print.report.verdict !== 'FAIL' ? fileProblem(print.report) : undefined;
+  const alsoOutside =
+    print && outcome === 'failed' && print.report.verdict !== 'PASS' ? placementOverflow(print.report) : undefined;
   const converted = model && modelVerdict(model.report, model.stl, model.nozzle);
   const json = JSON.stringify(
     print ? { receipt: print.receipt, report: print.report } : model?.report,
@@ -529,18 +548,12 @@ function FileResult({ file, answer }: { file: File; answer: FileAnswer }) {
   );
   return (
     <>
-      <div className={'verdict ' + (badge ?? converted)?.tone} role="status">
+      <div className={'verdict ' + (printTone ?? converted?.tone)} role="status">
         <h3 className="verdict-line">
-          {print && badge
-            ? `${print.report.verdict}: ${
-                print.report.verdict === 'FAIL'
-                  ? (print.report.violations[0] &&
-                      VIOLATION_LABELS[print.report.violations[0].code]) ||
-                    badge.label
-                  : badge.label
-              }`
-            : converted?.title}
+          {printTitle ?? converted?.title}
         </h3>
+        {printProblem && <p>{printProblem}</p>}
+        {alsoOutside && <p>The first layer also reaches {alsoOutside}.</p>}
         {converted?.notes.map((note) => <p key={note}>{note}</p>)}
         {print && (
           <p>
@@ -941,14 +954,18 @@ export function BreakItLab() {
   }
   const r = data?.meta.report,
     badge = r && verdictBadge(r),
-    issue = r?.violations[0];
+    outcome = r && plateOutcome(r, false),
+    overflow = r && placementOverflow(r),
+    issue = r && (wholeFileProblem(r.violations) ?? r.violations[0]),
+    extraNote = r && !issue ? fileProblem(r) : undefined;
+  const labTone = outcome === 'failed' ? 'fail' : badge?.tone;
   // The head nearest its own limit is the one that matters, not the one with the most plastic.
   const share = (i: number) => (r ? r.heads[i].peakFlowMm3S / r.headFlowCapsMm3S[i] || 0 : 0);
   const head = r ? r.heads.reduce((best, _, i) => (share(i) > share(best) ? i : best), 3) : 3;
   const lines = text.split('\n');
   const offending = issue && issue.line > 0 ? lines[issue.line - 1] : undefined;
-  // A flow number only explains a flow failure or a pass. Beside another fault it would mislead.
-  const showFlow = r && (issue ? issue.code === 'VOLUMETRIC_OVERFLOW' : r.verdict === 'PASS');
+  // A flow number only explains a flow failure or a clean pass inside the heated area.
+  const showFlow = Boolean(r && (issue ? issue.code === 'VOLUMETRIC_OVERFLOW' : r.verdict === 'PASS' && !overflow));
   return (
     <section className="wrap idea dev-lab" id="lab" aria-labelledby="lab-title">
       <div className="page-head">
@@ -1017,8 +1034,8 @@ export function BreakItLab() {
             <p>This could not be checked. Change it and it will try again.</p>
           ) : data && r && badge ? (
             <>
-              <h3 className={'dev-answer-word ' + (badge.tone === 'pass' ? 'safe' : badge.tone === 'warn' ? 'warn' : 'fault')}>
-                <StateIcon tone={badge.tone} />
+              <h3 className={'dev-answer-word ' + (labTone === 'pass' ? 'safe' : labTone === 'warn' ? 'warn' : 'fault')}>
+                <StateIcon tone={labTone ?? badge.tone} />
                 {badge.label}
               </h3>
               {issue && (
@@ -1026,6 +1043,10 @@ export function BreakItLab() {
                   <strong>{issue.line > 0 ? `Line ${issue.line}.` : 'Whole file.'}</strong>{' '}
                   {VIOLATION_LABELS[issue.code] ?? humanizeDetail(issue.detail)}
                 </p>
+              )}
+              {!issue && extraNote && <p>{extraNote}</p>}
+              {overflow && outcome === 'failed' && r.verdict !== 'PASS' && (
+                <p>The first layer also reaches {overflow}.</p>
               )}
               {offending && <code className="lab-line">{offending}</code>}
               {showFlow && (

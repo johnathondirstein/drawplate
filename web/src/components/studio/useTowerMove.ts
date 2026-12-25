@@ -105,7 +105,7 @@ export function useTowerMove(check: Check) {
       ]);
       const entryName = plate?.entryName;
       const move = await moveTower({
-        file, entryName, receiptId: original.receipt.receiptId, worker: studioWorker,
+        file, entryName, receiptId: original.receipt.receiptId, worker: studioWorker, options: check.used,
       });
       if (latest.current !== from) return;
       if (move === 'changed') return set({ at: 'changed' });

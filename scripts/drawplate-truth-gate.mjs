@@ -149,6 +149,15 @@ check('JUDGE_60S_PROOF.md test count and layer height agree with facts.json', ()
     proof.includes(`\`${facts.verification.webTestCount}/${facts.verification.webTestCount}\``),
     `JUDGE_60S_PROOF.md must report ${facts.verification.webTestCount}/${facts.verification.webTestCount} web tests`
   );
+  for (const [, n] of proof.matchAll(/`(\d+)`\s+Cockpit\b/g)) {
+    assert(Number(n) === facts.verification.cockpitTestCount, `JUDGE_60S_PROOF.md has stale Cockpit test count ${n} != ${facts.verification.cockpitTestCount}`);
+  }
+  for (const [, n] of proof.matchAll(/`(\d+)`\s+Web\b/g)) {
+    assert(Number(n) === facts.verification.webTestCount, `JUDGE_60S_PROOF.md has stale Web test count ${n} != ${facts.verification.webTestCount}`);
+  }
+  for (const [, n] of proof.matchAll(/`(\d+)`\s+Rust\b/g)) {
+    assert(Number(n) === facts.verification.workspacePassingTests, `JUDGE_60S_PROOF.md has stale Rust test count ${n} != ${facts.verification.workspacePassingTests}`);
+  }
   // Receipts: the engine's ruleset, the live TPU receipt and the label on the archived ones.
   const { ruleset, tpuSpikeReceiptId, archivedPeelTestRuleset } = facts.receipts;
   const engineRuleset = Number(read('crates/drawplate-u1-core/src/receipt.rs').match(/RECEIPT_RULESET: u32 = (\d+);/)?.[1]);
@@ -340,14 +349,15 @@ check('Accuracy: the result table in fixtures/accuracy adds up to spec/facts.jso
   const records = ['results.csv', 'seal.json', 'jobs.json', 'dropped.json', 'audit.json', 'bad.json', 'bad_refused.json'];
   assert(hashed.sort().join() === [...table.map((r) => r.path), ...records].sort().join(), 'manifest.sha256 does not name the files in the result table');
   // Nothing in the folder says whose computer it came from, and no print file is in it.
-  const files = fs.readdirSync(path.join(ROOT, 'fixtures/accuracy'), { recursive: true, withFileTypes: true }).filter((f) => f.isFile());
+  const files = walkFiles('fixtures/accuracy', ['']);
   assert(files.length >= 12, `Expected >= 12 files in fixtures/accuracy, got ${files.length}`);
   // A root with no name after it passes: the exam's own scripts look for such roots to find leaks.
-  for (const file of files) {
-    const text = fs.readFileSync(path.join(file.parentPath, file.name), 'utf8');
+  for (const rel of files) {
+    const baseName = path.basename(rel);
+    const text = read(rel);
     const folder = text.match(/(?:^|[^\w.$])((?:~|\/(?:Users|home|root|Applications|Library|Volumes|private|tmp|var|opt|usr|etc|mnt))\/(?=[\p{L}\p{N}_.$@{<%*-])|[A-Za-z]:\\\w)/mu);
-    assert(!folder, `${file.name} holds the absolute path ${folder?.[1]}`);
-    assert(!/\.(?:gcode|3mf|stl)$/i.test(file.name), `${file.name} is a print file`);
+    assert(!folder, `${baseName} holds the absolute path ${folder?.[1]}`);
+    assert(!/\.(?:gcode|3mf|stl)$/i.test(baseName), `${baseName} is a print file`);
   }
 });
 
@@ -488,20 +498,23 @@ check('Real hardware proof assets and facts.json physicalPrintStatus agree', () 
   assert(!peelTs.includes('= null'), 'web/src/data/peelProof.ts REAL_PEEL_PROOF must be populated');
   for (const rel of [
     'web/public/media/peel-real-ab-underside.jpg',
-    'web/public/media/peel-hero-astra.jpg',
     'web/public/media/fail-cold-edge.jpg',
     'web/public/media/bed-mesh-plate1a.png',
     'web/public/media/fail-phantom-orange.jpg',
     'web/public/media/fail-layer14-shift.jpg',
     'web/public/media/peel-u1-timelapse.mp4',
     'web/public/media/peel-u1-timelapse-poster.jpg',
-    'web/public/media/peel-gcode-macro.jpg',
+    'docs/media/peel-gcode-macro.jpg',
     'fixtures/hardware_proof/print1_closed_loop_receipt.json',
     ps.print2FitAtlas.path,
     ps.print2FitAtlas.summaryPath,
   ]) {
     assert(fs.existsSync(path.join(ROOT, rel)), `Missing real hardware media asset: ${rel}`);
   }
+  assert(
+    !fs.existsSync(path.join(ROOT, 'web/public/media/peel-hero-astra.jpg')),
+    'Unreferenced 911 KB peel-hero-astra.jpg must not bloat web/public/media',
+  );
   const empTs = read('web/src/data/empiricalProof.ts');
   assert(
     empTs.includes('mean: 5.79') && empTs.includes('mean: 3.22') && empTs.includes("resVal: '1.80x'"),
@@ -556,7 +569,7 @@ check('A moved prime tower is never called print-tested', () => {
   // One sentence that speaks of a moved tower and of a real print has to be a denial.
   const moved = /(?:\b(?:mov(?:e|es|ed|ing)|relocat\w*|surgeon|repaired)\b.*\btower\b|\btower\b.*\b(?:moved|relocat\w*|surgeon|repaired)\b)/i;
   const real = /print-(?:tested|proven)|\b(?:tested|proven|verified|confirmed|validated|measured)\b.*\b(?:real|live|physical)(?:ly)?\b|\bprinted (?:it |this |one )?on (?:a|our|the)\b.*\b(?:U1|printer|hardware)\b/i;
-  const denial = /\b(?:not|never|no one|nobody|cannot|no)\b/i;
+  const denial = /\b(?:not|never|no one|nobody|cannot|untested)\b|\bno\s+(?:physical|real|live|hardware|printer|print|test|moved)\b/i;
   for (const rel of ['README.md', 'JUDGE_60S_PROOF.md', 'CHANGELOG.md', ...walkFiles('docs', ['.md']), ...walkFiles('web/src', ['.ts', '.tsx'])]) {
     for (const said of read(rel).split(/(?<=[.!?])\s|\n/))
       assert(!(moved.test(said) && real.test(said) && !denial.test(said)), `${rel} says a moved prime tower was tested on a printer: "${said.trim().slice(0, 120)}"`);
@@ -691,7 +704,7 @@ check('Archive limits: SECURITY.md and docs/limitations.md say what the code enf
     for (const part of parts) assert(text.includes(part), `${rel} must say "${part}" (crates/drawplate-3mf/src/zip.rs)`);
   };
   const [small, page, disk] = [`${always} MB`, `${browser} MB`, `${native / 1024} GB`];
-  says('SECURITY.md', `at most ${entries.toLocaleString('en')} entries`, `up to ${small}`, `${times} times its own size`, `${page} of G-code in one plate`, `${disk} in all on the command line`, `${page} in all in the seven assistant file tools`);
+  says('SECURITY.md', `at most ${entries.toLocaleString('en')} entries`, `up to ${small}`, `${times} times its own size`, `${page} of G-code in one plate`, `${disk} in all on the command line`, `${page} in all in the eight assistant file tools`);
   says('docs/limitations.md', `at most ${disk}`, `Above ${small}`, `${times} times its own size`, `stops at ${page}`, `refuse an archive whose files together unpack to more than ${page}`);
 });
 
@@ -899,9 +912,12 @@ check('Read-only printer contract: cockpit modules make zero mutating calls to t
 });
 
 check('Cockpit modules stay zero-dependency and CI runs every cockpit test file', () => {
-  for (const rel of [...walkFiles('cockpit', ['.mjs']).filter((f) => !f.includes(`test${path.sep}`)), 'scripts/build-offline.mjs']) {
+  for (const rel of [...walkFiles('cockpit', ['.mjs']).filter((f) => !f.includes(`test${path.sep}`)), 'scripts/build-offline.mjs', 'scripts/package-cockpit.mjs']) {
     for (const [, spec] of read(rel).matchAll(/^import\s[^;]*?from\s+['"]([^'"]+)['"]/gm)) {
-      assert(spec.startsWith('node:') || spec.startsWith('./'), `${rel} imports non-built-in "${spec}"`);
+      assert(
+        spec.startsWith('node:') || spec.startsWith('./') || (rel === 'scripts/package-cockpit.mjs' && spec.startsWith('../cockpit/')),
+        `${rel} imports non-built-in "${spec}"`
+      );
     }
   }
   const ci = read('.github/workflows/ci.yml');
@@ -1031,18 +1047,75 @@ check('Judge kit & cross-platform pairing: clean-room .3mf/.gcode.3mf fixtures a
     }
   }
   // Pre-built CLI docs unpack into gitignored scratch/bin (never overwriting tracked files in repo root) and cover all 3 OSes.
+  const basics = read('web/src/lib/basics.ts');
+  const cockpitRel = basics.match(/export const COCKPIT_RELEASE = '(v\d+\.\d+\.\d+)';/)?.[1];
+  assert(cockpitRel, 'basics.ts must export COCKPIT_RELEASE');
+  const cockpitMarker = `web/dist/.cockpit-${cockpitRel}`;
+  const cockpitMarkerWin = `web\\dist\\.cockpit-${cockpitRel}`;
+  const repoUrl = basics.match(/REPO_URL = '([^']+)'/)?.[1];
+  const expectedTarUrl = `${repoUrl}/releases/download/${cockpitRel}/drawplate-cockpit.tar.gz`;
+  const expectedZipUrl = `${repoUrl}/releases/download/${cockpitRel}/drawplate-cockpit.zip`;
+
   for (const rel of ['README.md', 'JUDGE_60S_PROOF.md']) {
     const doc = read(rel);
-    for (const required of ['drawplate-windows-x86_64.zip', 'drawplate-macos-arm64.tar.gz', 'drawplate-linux-x86_64.tar.gz', 'scratch/bin', 'scratch\\bin']) {
-      assert(doc.includes(required), `${rel} must include ${required} in pre-built CLI setup`);
+    for (const required of [
+      'drawplate-windows-x86_64.zip',
+      'drawplate-macos-arm64.tar.gz',
+      'drawplate-linux-x86_64.tar.gz',
+      'scratch/bin',
+      'scratch\\bin',
+      cockpitMarker,
+      cockpitMarkerWin,
+      expectedTarUrl,
+      expectedZipUrl,
+    ]) {
+      assert(doc.includes(required), `${rel} must include ${required}`);
     }
     assert(!/Expand-Archive\s+-Force\s+drawplate\.zip\s+\./.test(doc), `${rel} must not unpack release ZIP over tracked files in repo root`);
-    assert(!/\|\s*tar\s+xz(?!\s+-C\s+scratch\/bin)/.test(doc), `${rel} must unpack release tarballs into scratch/bin`);
+    assert(!/\bcurl\b[^|;\n]*\|\s*tar\b/.test(doc), `${rel} must not pipe curl directly into tar (macOS bsdtar exits 0 on 0-byte stdin)`);
+    for (const line of doc.split('\n')) {
+      if (/Expand-Archive\s+-Force\s+drawplate-cockpit\.zip\s+\./.test(line)) {
+        assert(line.includes('"$HOME\\drawplate"'), `${rel} must only unpack drawplate-cockpit.zip inside "$HOME\\drawplate"`);
+      }
+    }
   }
-  const basics = read('web/src/lib/basics.ts');
-  assert(/PAIR_ON_A_MAC = `[^`]*\/releases\/latest\/download\/drawplate-macos-arm64\.tar\.gz \| tar xz && \.\/drawplate pair-orca`/.test(basics), 'PAIR_ON_A_MAC mismatch');
+  for (const pinDoc of ['README.md', 'docs/api.md']) {
+    assert(!/DRAWPLATE_PIN=['"](?!\$DRAWPLATE_PIN\b)[^'"]+['"]/.test(read(pinDoc)), `${pinDoc} must not put an inline DRAWPLATE_PIN secret in shell history`);
+  }
+  assert(!/\bcurl\b[^|;\n]*\|\s*tar\b/.test(basics), 'basics.ts must not pipe curl directly into tar (macOS bsdtar exits 0 on 0-byte stdin)');
+  assert(/PAIR_ON_A_MAC = `[^`]*curl -fLo drawplate\.tgz [^`]*\/releases\/latest\/download\/drawplate-macos-arm64\.tar\.gz && tar -xzf drawplate\.tgz && rm -f drawplate\.tgz && \.\/drawplate pair-orca`/.test(basics), 'PAIR_ON_A_MAC mismatch');
   assert(/PAIR_ON_WINDOWS = `[^`]*\/releases\/latest\/download\/drawplate-windows-x86_64\.zip; if \(\$LASTEXITCODE -eq 0\) \{[^`]*pair-orca \}`/.test(basics), 'PAIR_ON_WINDOWS mismatch');
-  assert(/PAIR_ON_LINUX = `[^`]*\/releases\/latest\/download\/drawplate-linux-x86_64\.tar\.gz \| tar xz && \.\/drawplate pair-orca`/.test(basics), 'PAIR_ON_LINUX mismatch');
+  assert(/PAIR_ON_LINUX = `[^`]*curl -fLo drawplate\.tgz [^`]*\/releases\/latest\/download\/drawplate-linux-x86_64\.tar\.gz && tar -xzf drawplate\.tgz && rm -f drawplate\.tgz && \.\/drawplate pair-orca`/.test(basics), 'PAIR_ON_LINUX mismatch');
+  assert(basics.includes('drawplate-cockpit.tar.gz') && basics.includes('drawplate-cockpit.zip'), 'basics.ts must export drawplate-cockpit archive URLs');
+  assert(/export function watchCommand\(/.test(basics) && /export function isPrinterAddress\(/.test(basics), 'basics.ts must export watchCommand and isPrinterAddress');
+  assert(!read('web/src/pages/Tools.tsx').includes('Build Drawplate once'), 'Tools.tsx must not require compiling Drawplate for /watch');
+  const indexHtml = read('web/index.html');
+  for (const directive of ["object-src 'none'", "base-uri 'self'", "form-action 'self'"]) {
+    assert(indexHtml.includes(directive), `web/index.html CSP must include ${directive}`);
+  }
+  for (const rel of walkFiles('cockpit', ['.mjs'])) {
+    assert(!/import\s*\{[^}]*\bcrc32\b[^}]*\}\s*from\s*['"]node:zlib['"]/.test(read(rel)), `${rel} must import crc32 from zip.mjs rather than node:zlib (Node 20.0+ compatibility)`);
+  }
+  assert(
+    read('cockpit/server.mjs').includes('!isAuthOriginAllowed(req)') &&
+      !read('cockpit/sentinel.mjs').includes("if (restarted && sample.state === 'printing')"),
+    'cockpit must enforce Origin checks on POST /auth and start Sentinel runs even when first observed paused',
+  );
+  const relYml = read('.github/workflows/release.yml');
+  assert(
+    relYml.includes('Tag must equal COCKPIT_RELEASE') &&
+      relYml.includes('scripts/package-cockpit.mjs --out-dir dist --verify') &&
+      relYml.includes('verify-cockpit-compat:') &&
+      relYml.includes('node: "20.11.0"') &&
+      relYml.includes('windows-latest') &&
+      /needs:\s*\[build,\s*build-cockpit,\s*verify-cockpit-compat\]/.test(relYml) &&
+      relYml.includes('drawplate-cockpit.tar.gz') &&
+      relYml.includes('drawplate-cockpit.zip'),
+    'release.yml must build, Node-20.11/Windows-PS5.1 smoke-verify, and require verify-cockpit-compat before publish',
+  );
+  for (const wf of ['.github/workflows/ci.yml', '.github/workflows/release.yml', '.github/workflows/pages.yml']) {
+    assert(!read(wf).includes('dtolnay/rust-toolchain@stable'), `${wf} must pin rust-toolchain (1.100.1) rather than floating @stable`);
+  }
 });
 
 // 5b. The public links, asked for the way a judge's browser asks: signed out. Run it after publishing (optional --links)
@@ -1055,15 +1128,31 @@ if (LINKS) {
   // The site shows no link into a private repository, so those are only asked for once it is open.
   const ours = (url) => url.startsWith(site.slice(0, -1)) || (open && url.startsWith(repo));
   for (const rel of ['README.md', 'JUDGE_60S_PROOF.md', 'SECURITY.md', 'CHANGELOG.md', 'CONTRIBUTING.md', ...walkFiles('docs', ['.md'])]) {
-    for (const [, url] of read(rel).matchAll(/\]\((https:\/\/[^)\s]+)\)/g)) if (ours(url)) wanted.add(url);
+    const content = read(rel);
+    for (const [, url] of content.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)) if (ours(url)) wanted.add(url);
+    for (const [url] of content.matchAll(/https:\/\/github\.com\/[^\s`"')>;|]+\/releases\/(?:latest\/download|download\/v\d+\.\d+\.\d+)\/[^\s`"')>;|]+/g)) {
+      if (ours(url)) wanted.add(url);
+    }
   }
   if (open) {
     wanted.add(repo).add(`${repo}/blob/main/${facts.accuracy.docPath}`);
+    const cockpitRel = basics.match(/export const COCKPIT_RELEASE = '(v\d+\.\d+\.\d+)';/)?.[1];
+    if (cockpitRel) {
+      wanted.add(`${repo}/releases/download/${cockpitRel}/drawplate-cockpit.tar.gz`);
+      wanted.add(`${repo}/releases/download/${cockpitRel}/drawplate-cockpit.zip`);
+    }
+    for (const asset of ['drawplate-macos-arm64.tar.gz', 'drawplate-windows-x86_64.zip', 'drawplate-linux-x86_64.tar.gz']) {
+      wanted.add(`${repo}/releases/latest/download/${asset}`);
+    }
     for (const rel of walkFiles('web/src', ['.tsx']))
       for (const [, at] of read(rel).matchAll(/<RepoLink\b[^>]*\bpath="([^"]+)"/g)) wanted.add(repo + at);
   }
   for (const url of wanted) {
-    const status = await fetch(url, { signal: AbortSignal.timeout(20000) }).then((r) => r.status, (e) => String(e.cause?.code ?? e.name));
+    const isBinary = /\.(?:tar\.gz|zip)$/.test(url);
+    const status = await fetch(url, {
+      method: isBinary ? 'HEAD' : 'GET',
+      signal: AbortSignal.timeout(20000),
+    }).then((r) => r.status, (e) => String(e.cause?.code ?? e.name));
     check(`Public link opens signed out: ${url}`, () => assert(status === 200, `got ${status}, a judge would see an error page`));
   }
 }
@@ -1158,6 +1247,9 @@ if (FULL) {
       tightOut = String(err.stdout ?? '');
     }
     assert(tightCode === 1 && tightOut.includes('drawn 6.00 mm wide, but the paths leave 5.20 mm'), `fit-check tight expected exit 1 with 5.20 mm socket, got exit=${tightCode}`);
+  });
+  check('Standalone pre-packaged cockpit archives build deterministically and boot cleanly (--verify)', () => {
+    execFileSync('node', ['scripts/package-cockpit.mjs', '--verify'], { cwd: ROOT, env, stdio: 'pipe' });
   });
 }
 

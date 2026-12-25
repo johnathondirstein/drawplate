@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
-import { crc32 } from 'node:zlib';
+import { crc32 } from '../zip.mjs';
 import { engineDirectory } from '../engine-directory.mjs';
 import { createEngineRunner } from '../engine-runner.mjs';
 import { createOrcaBridge } from '../orca-bridge.mjs';

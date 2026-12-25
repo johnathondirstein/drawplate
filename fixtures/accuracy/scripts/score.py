@@ -84,7 +84,10 @@ def answer(binary, path, flags=()):
     m = re.search(r'^\[(PASS|FAIL|INCOMPLETE)\]', text, re.M)
     codes = sorted(set(re.findall(r'\[([A-Z][A-Z0-9_]{3,})\]:', text)))
     total = re.search(r'^\s*Violation totals: \{(.*)\}', text, re.M)      # has every code; the list below it stops at 10
+    adv = re.search(r'^\s*Advisory totals: \{(.*)\}', text, re.M)
     failures = sorted(set(re.findall(r'"([A-Z][A-Z0-9_]+)"', total.group(1)))) if total else []
+    advisories = sorted(set(re.findall(r'"([A-Z][A-Z0-9_]+)"', adv.group(1)))) if adv else []
+    codes = sorted(set(codes) | set(failures) | set(advisories))
     return dict(verdict=m.group(1) if m else 'ERROR', exit=p.returncode, codes=codes, failures=failures)
 
 

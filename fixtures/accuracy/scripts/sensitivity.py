@@ -151,12 +151,14 @@ def build(folder):
     print('manifest.sha256 sha256', sha(f'{folder}/manifest.sha256'))
 
 
-def score(binary, folder):
+def score(binary, folder, out_csv='sensitivity-results.csv'):
+    if os.path.exists(out_csv):
+        sys.exit(f'refusing to overwrite existing {out_csv}; pass a new output CSV path')
     check_seal(folder)
-    with open(f'{folder}/index.json') as f:
+    with open(f'{folder}/index.json', encoding='utf-8') as f:
         index = json.load(f)
     t = time.time()
-    with ThreadPoolExecutor(os.cpu_count() or 4) as ex:
+    with ThreadPoolExecutor(min(4, os.cpu_count() or 2)) as ex:
         got = list(ex.map(lambda r: answer(os.path.abspath(binary), f'{folder}/{r["file"]}'), index))
     took = time.time() - t
     control = {r['base']: a for r, a in zip(index, got) if r['axis'] == 'control'}
@@ -176,17 +178,17 @@ def score(binary, folder):
                 if row[v]['answer'] != row[w]['answer']:
                     print(f'  {row[v]["answer"]} -> {row[w]["answer"]} between {v:g} and {w:g}'
                           f'  [{row[v]["new_codes"]} -> {row[w]["new_codes"]}]')
-    with open('sensitivity-results.csv', 'w', newline='') as f:
+    with open(out_csv, 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, ['base', 'axis', 'value', 'unit', 'answer', 'new_codes', 'file', 'how'])
         w.writeheader()
         w.writerows(index)
-    print(f'\n{len(index)} files in {took:.1f} s. Checker sha256 {sha(binary)}')
+    print(f'\n{len(index)} files in {took:.1f} s -> {out_csv}. Checker sha256 {sha(binary)}')
 
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['--build'] and len(sys.argv) <= 3:
         build(*(sys.argv[2:] or [FOLDER]))
-    elif sys.argv[1:2] == ['--score'] and 3 <= len(sys.argv) <= 4:
-        score(sys.argv[2], (sys.argv[3:] or [FOLDER])[0])
+    elif sys.argv[1:2] == ['--score'] and 3 <= len(sys.argv) <= 5:
+        score(sys.argv[2], (sys.argv[3:4] or [FOLDER])[0], (sys.argv[4:5] or ['sensitivity-results.csv'])[0])
     else:
         sys.exit(__doc__)

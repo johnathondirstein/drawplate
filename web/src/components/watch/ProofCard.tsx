@@ -37,18 +37,20 @@ function pngBlob(base64: string) {
 
 /** The exact pixels of a saved crop. Color profiles are left out, or the numbers would shift. */
 export async function decodeCrop(base64: string): Promise<RgbaImage | null> {
+  let picture: ImageBitmap | undefined;
   try {
-    const picture = await createImageBitmap(pngBlob(base64), { colorSpaceConversion: 'none' });
+    picture = await createImageBitmap(pngBlob(base64), { colorSpaceConversion: 'none' });
     const canvas = document.createElement('canvas');
     canvas.width = picture.width;
     canvas.height = picture.height;
     const c = canvas.getContext('2d', { willReadFrequently: true });
     if (!c) return null;
     c.drawImage(picture, 0, 0);
-    picture.close();
     return c.getImageData(0, 0, canvas.width, canvas.height);
   } catch {
     return null;
+  } finally {
+    picture?.close();
   }
 }
 
@@ -85,9 +87,12 @@ async function drawCard(peel: PeelAnalysisResult, selfSha256: string): Promise<B
       w = 550,
       h = 412;
     const picture = await createImageBitmap(pngBlob(side.cropPngBase64));
-    c.imageSmoothingQuality = 'high';
-    c.drawImage(picture, x, y, w, h);
-    picture.close();
+    try {
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(picture, x, y, w, h);
+    } finally {
+      picture.close();
+    }
     if (isMadeUp(peel)) {
       c.font = font(620, 24);
       const words = 'Demo';

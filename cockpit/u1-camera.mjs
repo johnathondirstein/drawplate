@@ -8,11 +8,14 @@
  */
 
 import { createHash, randomBytes } from 'node:crypto';
+import dns from 'node:dns';
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { crc32 } from './zip.mjs';
 
 export const CAMERA_PATHS = Object.freeze({
   snapshot: '/webcam/snapshot.jpg',
@@ -119,7 +122,7 @@ function pngChunk(type, data) {
   out.writeUInt32BE(data.length, 0);
   out.write(type, 4, 'latin1');
   data.copy(out, 8);
-  out.writeUInt32BE(zlib.crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
+  out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
   return out;
 }
 
@@ -259,6 +262,7 @@ function createWebcamLock(file) {
   const token = randomBytes(12).toString('hex');
   let held = false;
   let touchedAt = 0;
+  let confirmedAt = 0;
   let warned = false;
 
   function isStale() {
@@ -278,7 +282,7 @@ function createWebcamLock(file) {
         try {
           fs.writeFileSync(file, JSON.stringify({ pid: process.pid, token }), { flag: 'wx', mode: 0o600 });
           held = true;
-          touchedAt = Date.now();
+          touchedAt = confirmedAt = Date.now();
           return true;
         } catch (err) {
           if (err.code !== 'EEXIST') {
@@ -290,8 +294,56 @@ function createWebcamLock(file) {
             }
             return true;
           }
-          if (!isStale()) return false;
-          fs.rmSync(file, { force: true });
+          let staleMtime = 0;
+          try {
+            const st = fs.statSync(file);
+            staleMtime = st.mtimeMs;
+            let stale = Date.now() - staleMtime > LOCK_STALE_MS;
+            if (!stale) {
+              const owner = JSON.parse(fs.readFileSync(file, 'utf8'));
+              stale = !pidAlive(owner.pid);
+            }
+            if (!stale) return false;
+          } catch {
+            continue;
+          }
+          const takeover = `${file}.takeover`;
+          let wroteTakeover = false;
+          try {
+            try {
+              const tst = fs.statSync(takeover);
+              let takeoverStale = Date.now() - tst.mtimeMs > LOCK_STALE_MS;
+              if (!takeoverStale) {
+                const towner = JSON.parse(fs.readFileSync(takeover, 'utf8'));
+                takeoverStale = !pidAlive(towner.pid);
+              }
+              if (takeoverStale) fs.rmSync(takeover, { force: true });
+            } catch {}
+            fs.writeFileSync(takeover, JSON.stringify({ pid: process.pid, token }), { flag: 'wx', mode: 0o600 });
+            wroteTakeover = true;
+            const cur = fs.statSync(file);
+            if (cur.mtimeMs !== staleMtime || !isStale()) return false;
+            if (JSON.parse(fs.readFileSync(takeover, 'utf8')).token !== token) return false;
+            fs.renameSync(takeover, file);
+            wroteTakeover = false;
+            held = true;
+            touchedAt = confirmedAt = Date.now();
+            return true;
+          } catch {
+            if (!warned && wroteTakeover) {
+              warned = true;
+              console.warn(`Stale camera lock could not be replaced (${file}). Treating webcam as busy.`);
+            }
+            return false;
+          } finally {
+            if (wroteTakeover) {
+              try {
+                if (JSON.parse(fs.readFileSync(takeover, 'utf8')).token === token) {
+                  fs.rmSync(takeover, { force: true });
+                }
+              } catch {}
+            }
+          }
         }
       }
       return false;
@@ -304,21 +356,27 @@ function createWebcamLock(file) {
         // Read first: after a sleep or a long stall the file may be someone else's by now.
         if (JSON.parse(fs.readFileSync(file, 'utf8')).token === token) {
           fs.utimesSync(file, new Date(), new Date());
+          confirmedAt = Date.now();
           return false;
         }
       } catch (err) {
-        // A half-written file is a new owner's. A missing one is taken again if still free.
+        // A missing file is taken again if still free. Transient Windows lock contention retries while fresh.
         if (err.code === 'ENOENT') {
           held = false;
           return !this.acquire();
         }
-        if (err.code) {
-          held = false;
+        if (
+          (err.code === 'EBUSY' || err.code === 'EPERM' || err.code === 'EACCES') &&
+          Date.now() - confirmedAt < 10_000
+        ) {
           return false;
         }
       }
       held = false;
       return true;
+    },
+    activeElsewhere() {
+      return !held && fs.existsSync(file) && !isStale();
     },
     release() {
       if (!held) return;
@@ -362,8 +420,53 @@ export function createCameraHub({
     throw new Error('createCameraHub: invalid camera port.');
   }
 
-  const lockKey = createHash('sha256').update(hostName.toLowerCase()).digest('hex').slice(0, 16);
-  const lock = createWebcamLock(path.join(lockDir || os.tmpdir(), `drawplate-camera-${lockKey}.lock`));
+  function normalizeIpOrLoopback(raw) {
+    const clean = String(raw || '').replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase().replace(/^::ffff:/, '');
+    if (clean === 'localhost' || clean === '127.0.0.1' || clean === '::1') return '127.0.0.1';
+    return net.isIP(clean) !== 0 ? clean : null;
+  }
+
+  function makeLockForTarget(canonicalHost) {
+    const key = createHash('sha256').update(`${canonicalHost}:${port}`).digest('hex').slice(0, 16);
+    return createWebcamLock(path.join(lockDir || os.tmpdir(), `drawplate-camera-${key}.lock`));
+  }
+
+  const syncCanonical = normalizeIpOrLoopback(hostName);
+  let lock = syncCanonical ? makeLockForTarget(syncCanonical) : null;
+  let resolvingLock = null;
+
+  function ensureLock() {
+    if (lock) return Promise.resolve(lock);
+    if (resolvingLock) return resolvingLock;
+    const resolver = typeof lookup === 'function' ? lookup : dns.lookup;
+    const dnsHost = hostName.replace(/\.$/, '');
+    resolvingLock = new Promise((resolve) => {
+      let settled = false;
+      const finish = (canonical) => {
+        if (settled) return;
+        settled = true;
+        if (!lock) lock = makeLockForTarget(canonical);
+        resolvingLock = null;
+        resolve(lock);
+        if (!stopped && !paused && viewers.size) reconcile();
+      };
+      try {
+        resolver(dnsHost, { all: true }, (err, result) => {
+          if (err || !result) {
+            finish(dnsHost.toLowerCase());
+            return;
+          }
+          const list = Array.isArray(result) ? result : [{ address: result, family: net.isIP(String(result)) || 4 }];
+          const preferred = list.find((a) => a && a.family === 4) || list[0];
+          const norm = preferred?.address ? normalizeIpOrLoopback(preferred.address) : null;
+          finish(norm || dnsHost.toLowerCase());
+        });
+      } catch {
+        finish(dnsHost.toLowerCase());
+      }
+    });
+    return resolvingLock;
+  }
   const healthConfig = { backoffMs, threshold: breakerThreshold, cooldownMs: breakerCooldownMs };
   const streamHealth = createHealth(healthConfig);
   const stillHealth = createHealth(healthConfig);
@@ -521,6 +624,10 @@ export function createCameraHub({
 
   /** Waits until this process has no webcam request open and no other Drawplate has one. */
   async function takeWebcam(since) {
+    if (!lock) {
+      await ensureLock();
+      assertOpen(since);
+    }
     const deadline = Date.now() + Math.min(1000, requestTimeoutMs);
     for (;;) {
       if (!webcam.size) {
@@ -565,7 +672,7 @@ export function createCameraHub({
         // After a disconnect the lock may already belong to a newer request.
         if (pullInFlight !== pull) return;
         pullInFlight = null;
-        lock.release();
+        lock?.release();
       });
       pullInFlight = pull;
     }
@@ -679,6 +786,10 @@ export function createCameraHub({
 
   function reconcile() {
     if (stopped || paused) return;
+    if (!lock) {
+      ensureLock();
+      return;
+    }
     // Another Drawplate has the printer's stream now. Ours closes before anything else.
     if (lock.touch()) closeStream(false);
     if (calm()) {
@@ -713,7 +824,7 @@ export function createCameraHub({
     tickTimer = null;
     stopStills();
     closeStream(false);
-    if (!pullInFlight) lock.release();
+    if (!pullInFlight) lock?.release();
     busyElsewhere = false;
     streamUnsupported = false;
   }
@@ -805,7 +916,9 @@ export function createCameraHub({
       frameAgeMs: age,
       calm: calm(),
       // Only there when it is so. Another Drawplate on this computer has the webcam.
-      ...(busyElsewhere ? { busyElsewhere } : {}),
+      ...((busyElsewhere && !viewers.size && !lock?.activeElsewhere() ? (busyElsewhere = false) : busyElsewhere)
+        ? { busyElsewhere: true }
+        : {}),
     };
   }
 
@@ -826,7 +939,7 @@ export function createCameraHub({
       else res.end();
     }
     viewers.clear();
-    lock.release();
+    lock?.release();
     latest = null;
     screenCache = null;
     screenFailure = null;

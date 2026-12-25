@@ -211,9 +211,40 @@ function lastUsed(accountDir, { readdirSync, statSync }) {
 }
 
 /**
+ * Active Snapmaker Orca account configured in `Snapmaker_Orca.conf` (`app.preset_folder`), matching
+ * `pair_orca.rs` while tolerating Orca's trailing `# MD5 checksum ...` comment line.
+ */
+function configuredOrcaAccount(orcaRoot, { existsSync, readFileSync }) {
+  const confPath = path.join(orcaRoot, 'Snapmaker_Orca.conf');
+  if (!orcaRoot || !existsSync(confPath)) return null;
+  try {
+    const raw = readFileSync(confPath, 'utf8');
+    const end = raw.lastIndexOf('}');
+    if (end < 0) return null;
+    const conf = JSON.parse(raw.slice(0, end + 1));
+    const folderRaw = conf?.app?.preset_folder;
+    const folder = typeof folderRaw === 'string' ? folderRaw.trim() : '';
+    if (!folder) return { account: 'default', explicit: true };
+    if (
+      folder === '.' ||
+      folder === '..' ||
+      folder.includes('/') ||
+      folder.includes('\\') ||
+      folder.includes(':') ||
+      [...folder].some((ch) => ch.charCodeAt(0) < 0x20)
+    ) {
+      return null;
+    }
+    return { account: folder, explicit: true };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Check whether `drawplate pair-orca` has installed valid, hash-verified presets. Orca keeps one
- * profile folder per account, and the answer is about the one used most recently: presets left in
- * another account are not offered by Orca. `profiles` lists every account found.
+ * profile folder per account, preferring `Snapmaker_Orca.conf` (`app.preset_folder`) when present and
+ * falling back to recent profile activity. `profiles` lists every account found.
  */
 export function inspectOrcaPairing({
   platform = process.platform,
@@ -226,20 +257,23 @@ export function inspectOrcaPairing({
 } = {}) {
   const runnable = (file) => isRunnable(file, { platform, statSync });
   const accounts = [];
+  let configured = null;
   const explicit = String(env?.DRAWPLATE_ORCA_PROFILE_DIR || '').trim();
   if (explicit) {
     accounts.push({ account: path.basename(path.dirname(explicit)), dir: explicit, used: 0 });
   } else {
-    let root = '';
+    let orcaRoot = '';
     if (platform === 'darwin') {
-      root = path.join(homedir, 'Library', 'Application Support', 'Snapmaker_Orca', 'user');
+      orcaRoot = path.join(homedir, 'Library', 'Application Support', 'Snapmaker_Orca');
     } else if (platform === 'win32') {
       const appData = env?.APPDATA || path.join(homedir, 'AppData', 'Roaming');
-      root = path.join(appData, 'Snapmaker_Orca', 'user');
+      orcaRoot = path.join(appData, 'Snapmaker_Orca');
     } else {
       const xdg = env?.XDG_CONFIG_HOME || path.join(homedir, '.config');
-      root = path.join(xdg, 'Snapmaker_Orca', 'user');
+      orcaRoot = path.join(xdg, 'Snapmaker_Orca');
     }
+    configured = configuredOrcaAccount(orcaRoot, { existsSync, readFileSync });
+    const root = path.join(orcaRoot, 'user');
     try {
       if (existsSync(root)) {
         for (const ent of readdirSync(root, { withFileTypes: true })) {
@@ -251,6 +285,13 @@ export function inspectOrcaPairing({
             used: lastUsed(accountDir, { readdirSync, statSync }),
           });
         }
+      }
+      if (configured?.explicit && !accounts.some((a) => a.account === configured.account)) {
+        accounts.push({
+          account: configured.account,
+          dir: path.join(root, configured.account, 'process'),
+          used: 0,
+        });
       }
     } catch {
       // Unreadable profile root counts as unpaired.
@@ -308,10 +349,12 @@ export function inspectOrcaPairing({
   };
 
   const rank = (a) => (a.state?.pairedReady ? 2 : a.state ? 1 : 0);
+  const isConfigured = (a) => (configured && a.account === configured.account ? 1 : 0);
   const ranked = accounts
     .map((a) => ({ ...a, state: inspectDir(a.dir) }))
-    .sort((a, b) => b.used - a.used || rank(b) - rank(a));
+    .sort((a, b) => isConfigured(b) - isConfigured(a) || b.used - a.used || rank(b) - rank(a));
   const [current] = ranked;
+  const activeAccount = current?.account ?? null;
   const profiles = ranked.map(({ account, dir, state }) => ({
     account,
     profileDir: dir,
@@ -320,24 +363,29 @@ export function inspectOrcaPairing({
     presetsInstalled: Boolean(state),
   }));
 
-  if (current?.state) return { ...current.state, profiles };
+  if (current?.state) return { ...current.state, activeAccount, profiles };
   if (ranked.some((a) => a.state?.pairedReady)) {
+    const why =
+      configured && current.account === configured.account
+        ? `is currently active`
+        : `was used most recently`;
     return {
       ...UNPAIRED,
+      activeAccount,
       profileDir: current.dir,
       problem:
-        `Another Snapmaker Orca account is paired, but "${current.account}" was used most recently and is not. ` +
+        `Another Snapmaker Orca account is paired, but "${current.account}" ${why} and is not. ` +
         `Run drawplate pair-orca --profile-dir "${current.dir}".`,
       profiles,
     };
   }
-  return { ...(ranked.find((a) => a.state)?.state ?? UNPAIRED), profiles };
+  return { ...(ranked.find((a) => a.state)?.state ?? UNPAIRED), activeAccount, profiles };
 }
 
 function isRunnable(file, { platform, statSync }) {
   try {
     const stat = statSync(file);
-    return stat.isFile() && (platform === 'win32' || (stat.mode & 0o111) !== 0);
+    return stat.isFile() && (platform === 'win32' ? /\.(?:exe|cmd|bat)$/i.test(file) : (stat.mode & 0o111) !== 0);
   } catch {
     return false;
   }
@@ -347,15 +395,27 @@ function isRunnable(file, { platform, statSync }) {
 function resolveVerifier(hookPath, { platform, env, runnable }) {
   const exe = platform === 'win32' ? 'drawplate.exe' : 'drawplate';
   const beside = path.dirname(hookPath);
-  const chosen = String(env?.DRAWPLATE_BIN || '').trim();
+  const chosen = String(env?.DRAWPLATE_BIN || '').trim().replace(/^"(.*)"$/, '$1');
+  const pathDirs = String(env?.PATH || '')
+    .split(platform === 'win32' ? ';' : ':')
+    .filter(Boolean);
+  const envPathCandidates =
+    chosen && !chosen.includes('/') && !chosen.includes('\\')
+      ? pathDirs.flatMap((dir) =>
+          platform === 'win32' && !/\.(?:exe|cmd|bat)$/i.test(chosen)
+            ? [
+                { source: 'env', path: path.join(dir, chosen) },
+                { source: 'env', path: path.join(dir, `${chosen}.exe`) },
+              ]
+            : [{ source: 'env', path: path.join(dir, chosen) }]
+        )
+      : [];
   const candidates = [
     chosen && { source: 'env', path: chosen },
+    ...envPathCandidates,
     { source: 'sibling', path: path.join(beside, '..', exe) },
     { source: 'sibling', path: path.join(beside, exe) },
-    ...String(env?.PATH || '')
-      .split(platform === 'win32' ? ';' : ':')
-      .filter(Boolean)
-      .map((dir) => ({ source: 'path', path: path.join(dir, exe) })),
+    ...pathDirs.map((dir) => ({ source: 'path', path: path.join(dir, exe) })),
     { source: 'build', path: path.join(beside, '..', 'target', 'release', exe) },
     { source: 'build', path: path.join(beside, '..', 'target', 'debug', exe) },
   ];

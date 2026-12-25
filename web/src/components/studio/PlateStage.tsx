@@ -159,7 +159,8 @@ export function PlateStage({
           : check.view.data && footprintOfMoves(check.view.data.segments),
     [measured, project?.mesh, check.view.data, !!project],
   );
-  const supports = useSupportView(check, !project);
+  const trigger = useRef<HTMLDivElement>(null);
+  const supports = useSupportView(check, !project, trigger);
   const copy = moved ? tower?.drawn?.after : tower?.drawn?.before;
   const over = !project && check.data && placementOverflow(check.data.meta.report);
   const marked = useMemo(
@@ -177,8 +178,6 @@ export function PlateStage({
     [!!spot, check.view],
   );
   const compare = !project && !supports.open && (check.fixed || tower?.data);
-  const trigger = useRef<HTMLDivElement>(null);
-  supports.toggle.current = trigger.current?.querySelector('button') ?? null;
   const dock = project ? !drawn : !supports.open;
   return (
     <div className="chamber" data-support={supports.open || undefined}>
@@ -303,23 +302,21 @@ export function PlateStage({
 }
 
 /** The support close-up of a checked print. A new file, plate or camera move goes back to the plate. */
-function useSupportView(check: Check, printed: boolean) {
+function useSupportView(check: Check, printed: boolean, trigger: { current: HTMLDivElement | null }) {
   const data = printed && !check.previewing ? check.data : undefined;
   const review = useMemo(() => data && supportReview(data.meta.report), [data]);
   const [opened, setOpened] = useState<{ ticket: object; aim: number }>();
   const open = !!review && opened?.ticket === check.ticket && opened.aim === check.reset;
-  const toggle = useRef<HTMLButtonElement>(null) as { current: HTMLButtonElement | null };
   const back = useRef(false);
   useEffect(() => {
     // The button is only there to take focus once the plate is showing again.
     if (open || !back.current) return;
     back.current = false;
-    toggle.current?.focus();
-  }, [open]);
+    (trigger.current?.querySelector('button') as HTMLButtonElement | null)?.focus();
+  }, [open, trigger]);
   return {
     review,
     open,
-    toggle,
     async show() {
       if (check.view.playing) check.togglePlayback();
       // The plate stays until there is something to show in its place.

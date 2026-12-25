@@ -330,7 +330,7 @@ function fromPeer(server, remoteAddress, headers) {
 
 test('POST /v1/recorder is 403 off loopback, even with a forged Host, and checks everything else', async (t) => {
   const printer = await mockU1(t);
-  const { server, base } = await cockpit(t, printer, { host: '0.0.0.0', pin: '4829' });
+  const { server, base } = await cockpit(t, printer, { host: '0.0.0.0', pin: '4829-test-pin' });
   const host = { host: 'localhost:7894' };
   assert.equal(await fromPeer(server, '192.168.1.50', host), 403);
   assert.equal(await fromPeer(server, '::ffff:10.0.0.7', host), 403);

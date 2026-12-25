@@ -502,7 +502,7 @@ export interface SurfaceMeasure {
 /**
  * The whole formula, on the straightened picture:
  *
- *   ratio = blur(Y, 0.125 mm) / blur(Y, 3 mm) - 1
+ *   ratio = blur(Y, 0.125 mm) / blur(Y, 1 mm) - 1
  *   relief = 100 × standard deviation of ratio
  *
  * Y is linear light with its average and any even slope divided out, so a darker or brighter photo
@@ -514,7 +514,7 @@ export function measureSurface(crop: RgbaImage): SurfaceMeasure {
   const insetX = Math.min(Math.round(WALL_INSET_MM * scale), Math.floor(w / 4));
   const insetY = Math.min(Math.round(INSET_MM * scale), Math.floor(h / 4));
   // Filter only the shadow-free interior away from both 12 mm bridge legs and open edges so
-  // cast leg shadows and edge seams never tilt evenOut() or bleed across the 3 mm Gaussian blur.
+  // cast leg shadows and edge seams never tilt evenOut() or bleed across the 1 mm Gaussian blur.
   const iw = w - 2 * insetX;
   const ih = h - 2 * insetY;
   const raw = new Float32Array(iw * ih);
@@ -702,7 +702,7 @@ export function findResidue(crop: RgbaImage, releaseHex: string): ResidueResult 
     return { metrics: null, reason: 'similar', mask };
 
   const enough = Math.max(MIN_CHROMA, 0.35 * chroma(release));
-  const inset = Math.round(0.5 * scale);
+  const inset = Math.max(1, Math.round(0.5 * scale));
   for (let j = inset; j < h - inset; j++)
     for (let i = inset; i < w - inset; i++) {
       const at = j * w + i;

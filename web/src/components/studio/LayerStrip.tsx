@@ -52,7 +52,11 @@ export function LayerStrip({
       onKeyDown={(e) => {
         const shortcuts: Record<string, number> = {
           ArrowUp: layer + 1,
+          ArrowRight: layer + 1,
           ArrowDown: layer - 1,
+          ArrowLeft: layer - 1,
+          PageUp: layer + 10,
+          PageDown: layer - 10,
           Home: 1,
           End: peaks.length,
         };

@@ -357,6 +357,7 @@ test('cockpit/mcp.mjs stdio JSON-RPC server exposes read-only tools and matches 
     'drawplate_swap_bill',
     'drawplate_passport',
     'drawplate_asked_vs_got',
+    'drawplate_fit_check',
     'drawplate_my_u1_fit',
     'drawplate_shrink',
     'drawplate_finish_part',

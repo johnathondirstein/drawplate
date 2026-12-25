@@ -5,7 +5,27 @@
  * The engine has its own, stricter reader and decides what a check may accept. This one only finds
  * things in archives.
  */
-import { createInflateRaw, inflateRawSync } from 'node:zlib';
+import zlib, { createInflateRaw, inflateRawSync } from 'node:zlib';
+
+const CRC_TABLE = (() => {
+  if (typeof zlib.crc32 === 'function') return null;
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+/** IEEE 802.3 CRC-32 compatible with Node 20.0+ (uses native zlib.crc32 on Node 20.15+/22.2+). */
+export function crc32(bytes) {
+  const buf = asBuffer(bytes);
+  if (typeof zlib.crc32 === 'function') return zlib.crc32(buf) >>> 0;
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i += 1) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
 
 const FULL_16 = 0xffff;
 const FULL_32 = 0xffffffff;

@@ -10,7 +10,7 @@
 ## Reporting a Vulnerability
 
 Do not open a public issue. Use **Security > Report a vulnerability** in this repository.
-Include a minimal `.gcode`, `.3mf`, `.stl` or HTTP request, the output of
+Include a minimal `.gcode`, `.3mf`, `.stl` or HTTP request, the release tag or commit SHA and output of
 `drawplate --version`, and expected versus observed behavior. We aim to acknowledge
 reports within 72 hours.
 
@@ -22,9 +22,9 @@ reports within 72 hours.
   holds. The size limits also depend on where you open it:
   - 256 MB of G-code in one plate in the browser, the local server and the assistant tools
   - 2 GB in all on the command line
-  - 256 MB in all in the seven assistant file tools
+  - 256 MB in all in the eight assistant file tools
 - `.3mf` geometry: at most 4,096 expanded instances, 2,000,000 triangles, and 32 MiB of expanded split-paint data.
-- Path-vs-mesh fit check (`drawplate fit-check`): at most 1,500,000 G-code lines in WebAssembly (6,000,000 on the command line), bounded spatial-grid coarsening, 4,096 split-paint pieces per face (1,000,000 in WebAssembly / 4,000,000 native per plate), and 300,000 / 500,000 outline samples per layer. Inputs exceeding a rule cap report `notChecked` (exit `2`) rather than truncating silently.
+- Path-vs-mesh fit check (`drawplate fit-check` and `drawplate_fit_check`): at most 1,500,000 extruded path segments (including arc subdivisions) in WebAssembly (6,000,000 on the command line), bounded spatial-grid coarsening, 4,096 split-paint pieces per face (1,000,000 in WebAssembly / 4,000,000 native per plate), and 300,000 / 500,000 outline samples per layer. Inputs exceeding a rule cap report `notChecked` (exit `2`) rather than truncating silently.
 - `.stl`: at most 64 MiB and 500,000 triangles.
 - G-code: bounded grid traversal, arc radius (10,000 mm) and arc chords (16,384).
   Archives and binary files passed as G-code are rejected.
@@ -52,7 +52,7 @@ cancels. The complete list of paths:
 |---|---|---|
 | `/printer/objects/query` | Moonraker (`7125`) | Status polling |
 | `/server/files/list?root=gcodes` | Moonraker (`7125`) | `GET /api/u1/files` staged G-code listing |
-| `/server/files/gcodes/<job file>` | Moonraker (`7125`) | `GET /api/job/sha256` (idle only) and `GET /api/u1/files/verify` (16 MiB cap) |
+| `/server/files/gcodes/<job file>` | Moonraker (`7125`) | `GET /api/job/sha256` (`idle`, `standby`, or `complete` only), `GET /api/u1/files/verify`, and Sentinel pre-flight (at print start, after a connection gap, and on retry; 16 MiB cap) |
 | `/webcam/snapshot.jpg`, `/webcam/stream.mjpg` | Camera (`80`) | Someone is watching, or the recorder is saving a still |
 | `/screen/snapshot` | Camera (`80`) | `GET /api/camera/screen` |
 
@@ -68,15 +68,19 @@ short request.
 - `GET` and `HEAD`: web app, health, OpenAPI schema, printer status, totem (`/v1/printer/totem`),
   SSE stream (`/v1/printer/events`, capped at 8 clients / 3 per IP), Home Assistant flat telemetry
   (`/v1/integrations/homeassistant`), live SVG badges (`/v1/badge/*.svg`), hardware health, bed
-  topography, staged U1 files (`/api/u1/files` and `/api/u1/files/verify`), proofs, camera,
-  recordings and the job file hash. Camera, recording and hash routes need the PIN if one
-  is set. Camera and hash routes return `404` in demo mode.
+  topography, staged U1 files (`/api/u1/files`, plus `GET`-only `/api/u1/files/verify`), link and Orca bridge
+  status (`/v1/link`, `/v1/orca/status`), Sentinel status and sealed receipt (`/v1/sentinel/status`,
+  `/v1/sentinel/receipt`), proofs (`/v1/proofs`), camera, recordings and the `GET`-only job file hash. Camera
+  stream/screen, recording, hash, link, Orca status, Sentinel and proof routes need the PIN if one
+  is set (telemetry and chamber snapshots also accept `--ro-token`). Camera and hash routes return
+  `404` in demo mode.
 - Optional scoped read-only Bearer token (`--ro-token` / `DRAWPLATE_RO_TOKEN`, minimum 16 chars):
-  grants `telemetry:read` on `GET`/`HEAD` telemetry, totem, SSE, Home Assistant, badge, staged-file
-  and chamber-snapshot routes only. Never accepted in query strings; shares the same per-IP
-  5-fail / 5-minute `429` lockout; returns `403 INSUFFICIENT_SCOPE` on `/api/camera/screen`,
-  `/api/camera/stream`, `/api/recorder*`, `/api/job/sha256`, `/v1/orca/*`, `/v1/link`,
-  `/v1/sentinel/*`, `/v1/proofs`, and all `POST` routes.
+  grants `telemetry:read` on `GET`/`HEAD` telemetry, hardware health, bed topography, totem, SSE,
+  Home Assistant, badge, staged-file (including `GET`-only `/api/u1/files/verify`), chamber-snapshot,
+  and public routes. Never accepted in query strings; shares the same per-IP 5-fail / 5-minute `429`
+  lockout; returns `403 INSUFFICIENT_SCOPE` on `/api/camera/screen`, `/api/camera/stream`,
+  `/api/recorder*`, `/api/job/sha256`, `/v1/orca/*`, `/v1/link`, `/v1/sentinel/*`, `/v1/proofs`, and
+  all non-`GET`/`HEAD` requests.
 - `POST /v1/recorder` (`{"recording": true|false}`): the connection itself must come from
   this computer, not just the `Host` header, with a matching `Origin` if present and the
   PIN cookie if set. It never accepts a path.
@@ -89,20 +93,22 @@ short request.
   | `POST /v1/link` | Turns reading the printer, Sentinel and the Orca bridge on or off |
   | `POST /v1/sentinel/retry` | Retries a Sentinel check after a stalled or dropped reading |
   | `POST /v1/orca/config` | Turns the Orca bridge and Sentinel on or off |
-  | `POST /v1/orca/open` | Writes a cleaned copy of your `.3mf` to `~/drawplate-handoff` and opens it in Snapmaker Orca |
+  | `POST /v1/orca/open` | Writes a cleaned copy of your `.3mf` to `~/drawplate-handoff` (keeping the 10 newest handoff files) and opens it in Snapmaker Orca |
   | `POST /v1/orca/slice-verify` | Writes your `.3mf` to a temporary folder, has Snapmaker Orca slice it there without a window, and checks the result |
 
   `--no-orca` turns the Orca bridge off, and it is never available in demo mode.
-- `POST /auth`: only when a PIN is set.
+- `POST /auth`: only when a PIN is set. Rejects cross-origin `Origin` headers (and non-loopback
+  `Host` headers when bound to loopback) with `403` before counting failed attempts, preventing
+  cross-site lockout DoS.
 - `POST /v1/verify`, `/v1/patch`, `/v1/convert`: process the bytes you send in a worker
   thread (16 MiB for G-code, 32 MiB for `.3mf`, 30 s timeout). They never contact the
   printer or open client-supplied paths. They require a loopback `Host`, a matching
   `Origin` if one is present, and the PIN cookie if a PIN is set.
-- Every other request method returns `405`.
+- Every other request method returns `405` (`403` when authenticated with `--ro-token`).
 
 **Network exposure.**
 
-- Binds to `127.0.0.1` by default. A non-loopback `--host` requires a PIN.
+- Binds to `127.0.0.1` by default. A non-loopback `--host` requires a PIN of at least 8 characters.
 - Without a PIN, a request whose `Host` header is not loopback gets `403`. This stops a
   web page from reading your printer status through DNS rebinding.
 - The server speaks plain HTTP. Others on the network can read the PIN and cookie.
@@ -141,12 +147,13 @@ new files.
 - Reading by path is unavailable on platforms without `O_NOFOLLOW`, including Windows.
 - Point it at a dedicated export folder, not your home directory.
 
-Seven file tools (`drawplate_surface_promise`, `drawplate_swap_bill`, `drawplate_passport`,
-`drawplate_asked_vs_got`, `drawplate_my_u1_fit`, `drawplate_shrink`, `drawplate_finish_part`)
-start the `drawplate` program on this computer:
+Eight file tools (`drawplate_surface_promise`, `drawplate_swap_bill`, `drawplate_passport`,
+`drawplate_asked_vs_got`, `drawplate_fit_check`, `drawplate_my_u1_fit`, `drawplate_shrink`,
+`drawplate_finish_part`) start the `drawplate` program on this computer:
 
-- They run the newest build in `target/`, or the program named in `DRAWPLATE_CLI`. Only set that
-  to a program you trust, because the server will run it.
+- They run the newest build in `target/`, a pre-built `drawplate` binary unpacked beside
+  `cockpit/`, or the program named in `DRAWPLATE_CLI`. Only set `DRAWPLATE_CLI` to a program
+  you trust, because the server will run it.
 - There is no shell. Every argument is checked first, and the program gets none of this server's
   tokens.
 - It works on private copies in a temporary folder that is deleted afterwards. One runs at a

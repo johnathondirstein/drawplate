@@ -2,7 +2,8 @@
  * A synthetic sliced archive of any size, for memory and stress tests. Not for printing.
  * The same input always gives the same bytes. Built in memory, so nothing is left on disk.
  */
-import { crc32, deflateRawSync } from 'node:zlib';
+import { deflateRawSync } from 'node:zlib';
+import { crc32 } from '../zip.mjs';
 
 const SETTINGS = {
   filament_type: ['PLA', 'PETG', 'PLA', 'PLA'],

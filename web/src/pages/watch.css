@@ -738,6 +738,10 @@
   background: var(--surface);
 }
 
+.watch-live .copy-line > .btn-raised:hover {
+  background: var(--surface-hover);
+}
+
 .watch-live .copy-line > .btn-raised:disabled {
   background: transparent;
 }
@@ -914,7 +918,8 @@
     width: 100%;
   }
 
-  .watch-actions .btn {
+  .watch-actions .btn,
+  .watch-live .watch-actions .btn-primary.btn-large {
     flex: 1 1 auto;
     padding-inline: 8px;
     white-space: nowrap;
@@ -939,6 +944,7 @@
 
   .watch-live .rack-bar .seg > button {
     min-height: 44px;
+    padding-inline: 12px;
   }
 
   .took {
@@ -953,6 +959,10 @@
   .watch-live .copy-line {
     grid-template-columns: minmax(0, 1fr);
     padding-right: 16px;
+  }
+
+  .watch-live .copy-line > .btn {
+    order: -1;
   }
 }
 

@@ -6,10 +6,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { crc32 } from 'node:zlib';
 import { codedError as fail } from './http-util.mjs';
 import { polymerFamily } from './u1-telemetry.mjs';
-import { listZip, packedBytes, unpack } from './zip.mjs';
+import { crc32, listZip, packedBytes, unpack } from './zip.mjs';
 
 const MAX_ENTRY_BYTES = 256 * 1024 * 1024;
 export const SETTINGS_ENTRY = 'Metadata/project_settings.config';

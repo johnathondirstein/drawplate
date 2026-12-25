@@ -1128,7 +1128,19 @@
     order: -1;
   }
 
-  .studio-sheet .dock-layers + :last-child {
+  .studio-sheet .dock.slice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .studio-sheet .dock.slice > input[type='range'] {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .studio-sheet .dock-layers + :last-child,
+  .studio-sheet .dock.slice + :last-child {
     align-self: end;
   }
 

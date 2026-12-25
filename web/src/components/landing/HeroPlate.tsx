@@ -98,6 +98,7 @@ export function HeroPlate({ slate }: { slate: boolean }) {
   const [print, setPrint] = useState<GaugeBeads>();
   const [flat, setFlat] = useState(false);
   const [moved, setMoved] = useState(false);
+  const movedRef = useRef(false);
   /** 0 where the slicer put it, 1 where Drawplate moves it. Kept over a change of theme. */
   const place = useRef(0);
   const go = useRef<(to: number) => void>(undefined);
@@ -145,28 +146,42 @@ export function HeroPlate({ slate }: { slate: boolean }) {
       if (reading.current) reading.current.textContent = `${left < 0.05 ? '0' : left.toFixed(1)} mm`;
       tag.current?.setAttribute('data-safe', String(left < 0.05));
     }
-    put(place.current);
+    put(movedRef.current ? 1 : 0);
 
     // The reading stays pinned to the tower's corner however the plate is turned, and inside the picture.
     const corner = print && farCorner(print);
     tag.current?.setAttribute('visibility', corner ? 'visible' : 'hidden');
     rig.seen = ({ view: m }: Camera) => {
       if (!corner) return;
-      const onScreen = (dx: number, dy: number, up: number) => {
+      const onScreen = (dx: number, dy: number, up: number): [number, number] | null => {
         const [x, y, z] = point(corner[0] + dx, corner[1] + dy, corner[2] + up);
         const w = m[3] * x + m[7] * y + m[11] * z + m[15];
+        if (w <= 1e-3) return null;
         return [
           ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) * (el.clientWidth / 2),
           (1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) * (el.clientHeight / 2),
         ];
       };
       const s = ease(place.current);
-      const [px, py] = onScreen(DX * s, DY * s, LIFT_MM * Math.sin(Math.PI * place.current));
+      const targetScreen = onScreen(DX * s, DY * s, LIFT_MM * Math.sin(Math.PI * place.current));
+      const baseScreen = onScreen(0, 0, 0);
+      if (!targetScreen) {
+        tag.current?.setAttribute('visibility', 'hidden');
+        return;
+      }
+      tag.current?.setAttribute('visibility', 'visible');
+      const [px, py] = targetScreen;
       // The words keep the height they start at, clear of the plate's edge. Only the stem grows.
-      const up = Math.min(0, onScreen(0, 0, 0)[1] - py);
+      const up = Math.min(0, (baseScreen ? baseScreen[1] : py) - py);
       tag.current?.setAttribute('transform', `translate(${px.toFixed(1)} ${py.toFixed(1)})`);
       stem.current?.setAttribute('d', `M0 0V${(up - 60).toFixed(1)}`);
-      const half = (words.current?.getBBox().width ?? 0) / 2 + 16;
+      let boxWidth = 0;
+      try {
+        boxWidth = words.current?.getBBox().width ?? 0;
+      } catch {
+        boxWidth = 0;
+      }
+      const half = boxWidth / 2 + 16;
       const inside = Math.max(half, Math.min(el.clientWidth - half, px)) - px;
       words.current?.setAttribute('transform', `translate(${inside.toFixed(1)} ${up.toFixed(1)})`);
     };
@@ -191,6 +206,7 @@ export function HeroPlate({ slate }: { slate: boolean }) {
           return false;
         }
         const t = Math.min(1, (now - start) / MOVE_MS);
+        if (t === 1) rig.animate = undefined;
         put(from + (to - from) * t);
         rig.updateShadows();
         return t < 1;
@@ -215,6 +231,7 @@ export function HeroPlate({ slate }: { slate: boolean }) {
   }, [print, flat]);
 
   function show(next: boolean) {
+    movedRef.current = next;
     setMoved(next);
     go.current?.(next ? 1 : 0);
   }

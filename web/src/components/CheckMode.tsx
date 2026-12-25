@@ -238,7 +238,8 @@ export function useCheck(
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (!total || e.altKey || e.ctrlKey || e.metaKey) return;
-      if ((e.target as Element).closest?.('input, select, textarea, dialog')) return;
+      if ((e.target as Element).closest?.('input, select, textarea, dialog, button, a, summary, [role="slider"], [tabindex="0"]'))
+        return;
       // The support close-up hides the plate, so the arrows must not move its layer unseen.
       if (document.querySelector('.support-detail')) return;
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -248,7 +249,7 @@ export function useCheck(
     }
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  });
+  }, [total, layer, step]);
 
   const marker =
     !previewing &&

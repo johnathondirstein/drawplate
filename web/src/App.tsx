@@ -137,12 +137,13 @@ export default function App() {
           if (e.button || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey)
             return;
           const link = (e.target as Element).closest('a');
+          const norm = (p: string) => p.replace(/\/+$/, '') || '/';
           if (
             link &&
             !link.target &&
             !link.hasAttribute('download') &&
             link.origin === location.origin &&
-            [base, app, developers, watch].includes(link.pathname)
+            [base, app, developers, watch].map(norm).includes(norm(link.pathname))
           ) {
             e.preventDefault();
             nav.go(link.pathname + link.search + link.hash);

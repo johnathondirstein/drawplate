@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { DevFold } from './DevFold';
 
 /**
@@ -6,7 +6,14 @@ import { DevFold } from './DevFold';
  * scanned there. An address that names the section, or something inside it, opens it.
  */
 export function PhoneFold({ label, section, children }: { label: string; section: string; children: ReactNode }) {
-  const [phone] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)');
+    const sync = () => setPhone(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
   if (!phone) return children;
   return (
     <DevFold name={label} opensWith={section}>

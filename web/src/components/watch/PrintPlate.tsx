@@ -138,24 +138,42 @@ export function PrintPlate({
     rig.add(print.items);
     let tip: ReturnType<typeof print.show>;
     rig.seen = ({ view: m }: Camera) => {
-      tag.current?.setAttribute('visibility', tip ? 'visible' : 'hidden');
-      if (!tip) return;
-      const onScreen = (mmX: number, mmY: number, up: number) => {
+      if (!tip) {
+        tag.current?.setAttribute('visibility', 'hidden');
+        return;
+      }
+      const onScreen = (mmX: number, mmY: number, up: number): readonly [number, number] | null => {
         const [x, y, z] = point(mmX, mmY, up);
         const w = m[3] * x + m[7] * y + m[11] * z + m[15];
+        if (w <= 1e-3) return null;
         return [
           ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) * (el.clientWidth / 2),
           (1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) * (el.clientHeight / 2),
         ] as const;
       };
-      const [px, py] = onScreen(tip[0], tip[1], tip[2] + NOZZLE_TOP);
-      const half = (words.current?.getBBox().width ?? 0) / 2 + 16;
+      const tipScreen = onScreen(tip[0], tip[1], tip[2] + NOZZLE_TOP);
+      if (!tipScreen) {
+        tag.current?.setAttribute('visibility', 'hidden');
+        return;
+      }
+      tag.current?.setAttribute('visibility', 'visible');
+      const [px, py] = tipScreen;
+      let boxWidth = 0;
+      try {
+        boxWidth = words.current?.getBBox().width ?? 0;
+      } catch {
+        boxWidth = 0;
+      }
+      const half = boxWidth / 2 + 16;
       const middle = Math.max(half, Math.min(el.clientWidth - half, px));
       // The words stand clear of the plate, above whichever of its edges is behind them.
       let above = py - 24;
       const rim = CORNERS.map(([x, y]) => onScreen(x, y, 0));
-      rim.forEach(([x0, y0], i) => {
-        const [x1, y1] = rim[(i + 1) % 4];
+      rim.forEach((p0, i) => {
+        const p1 = rim[(i + 1) % 4];
+        if (!p0 || !p1) return;
+        const [x0, y0] = p0;
+        const [x1, y1] = p1;
         for (const x of [middle - half, px, middle + half])
           if (x0 !== x1 && x >= Math.min(x0, x1) && x <= Math.max(x0, x1))
             above = Math.min(above, y0 + ((y1 - y0) * (x - x0)) / (x1 - x0));

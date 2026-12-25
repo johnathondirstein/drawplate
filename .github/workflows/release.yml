@@ -35,8 +35,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: "1.100.1"
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
 
@@ -54,9 +55,81 @@ jobs:
           name: ${{ matrix.asset }}
           path: dist/${{ matrix.asset }}
 
+  build-cockpit:
+    needs: test
+    name: Build pre-packaged Cockpit & Browser Workbench
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag must equal COCKPIT_RELEASE
+        run: |
+          want="$(sed -n "s/^export const COCKPIT_RELEASE = '\(v[0-9.]*\)';$/\1/p" web/src/lib/basics.ts)"
+          test -n "$want" && test "$GITHUB_REF_NAME" = "$want"
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.1"
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pinned wasm-bindgen-cli
+        run: cargo install --locked wasm-bindgen-cli --version 0.2.130
+
+      - name: Build wasm-release with path remapping
+        run: |
+          export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+          RUSTFLAGS="--remap-path-prefix=$HOME=/build --remap-path-prefix=$CARGO_HOME=/cargo --remap-path-prefix=$PWD=/src" \
+            cargo build --locked --target wasm32-unknown-unknown --profile wasm-release -p drawplate-wasm
+          wasm-bindgen --target web --out-dir web/public/pkg \
+            target/wasm32-unknown-unknown/wasm-release/drawplate_wasm.wasm
+
+      - name: Build React web app
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Package and smoke-test standalone cockpit archives
+        run: node scripts/package-cockpit.mjs --out-dir dist --verify
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drawplate-cockpit
+          path: |
+            dist/drawplate-cockpit.tar.gz
+            dist/drawplate-cockpit.zip
+
+  verify-cockpit-compat:
+    needs: build-cockpit
+    name: Smoke-test Cockpit Bundle (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: ubuntu-node-20.11.0
+            os: ubuntu-latest
+            node: "20.11.0"
+          - label: windows-powershell-5.1
+            os: windows-latest
+            node: "20.11.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: drawplate-cockpit
+          path: dist
+      - name: Verify unpacked bundle (CJS-parent ESM guard, Expand-Archive/tar, /v1/verify)
+        run: node scripts/package-cockpit.mjs --verify-only dist
+
   publish:
     name: Publish GitHub Release
-    needs: build
+    needs: [build, build-cockpit, verify-cockpit-compat]
     runs-on: ubuntu-latest
     permissions:
       contents: write

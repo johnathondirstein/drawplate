@@ -5,8 +5,8 @@ One Rust engine sits behind every surface below. It contains no `unsafe` code.
 | Input | CLI | WASM and SDK | Browser workbench | HTTP API | MCP |
 |---|---|---|---|---|---|
 | `.gcode` | verify, audit-run, and the file commands in section 4 | verify, patch, audit-run | yes | verify, patch | verify, patch, audit-run, and the file tools in section 6 |
-| `.3mf` project | convert, split, preview, fit-check (`--project`) | convert, split, move in XY | yes | convert | convert, move in XY |
-| `.gcode.3mf` sliced archive | verify, and the file commands in section 4 | inspect, extract a plate | yes | verify, patch (`plate`) | verify, patch, audit-run (`plate`), and the file tools in section 6 |
+| `.3mf` project | convert, split, preview, fit-check (`--project`) | convert, split, move in XY | yes | convert | convert, move in XY, fit-check (`projectPath`) |
+| `.gcode.3mf` sliced archive | verify, and the file commands in section 4 | inspect, extract and repack a plate | yes | verify, patch (`plate`) | verify, patch, audit-run (`plate`), and the file tools in section 6 |
 | `.stl` (binary or ASCII) | no | convert | yes | convert (`head`, `scale`) | convert (`targetHead`, `unitScale`) |
 
 The CLI `verify` command accepts plain-text `.gcode` and U1 `.gcode.3mf` sliced archives (other
@@ -24,7 +24,7 @@ A small ES module over the WebAssembly build, for browser apps served from the s
 
 ```js
 import { verify, patch, convert, convertStl, split, move, auditRun, inspectUpload,
-  inspectSliced3mf, extractSlicedPlate } from '/sdk/drawplate.js';
+  inspectSliced3mf, extractSlicedPlate, repackSlicedPlate } from '/sdk/drawplate.js';
 
 const { receipt, report } = await verify(gcodeBytes);
 
@@ -110,9 +110,9 @@ conv.free();
 
 | Group | Exports |
 |---|---|
-| Upload inspection | `inspect_upload_kind`, `inspect_sliced_3mf`, `extract_sliced_plate` |
+| Upload & archive plates | `inspect_upload_kind`, `inspect_sliced_3mf`, `extract_sliced_plate`, `repack_sliced_plate`, `sanitize_project_3mf` |
 | Verification | `verify_gcode_bytes`, `verify_gcode_json`, `verify_gcode_receipt_json`, `extract_gcode_preview_bytes`, `suggest_safe_gcode_patch_json` |
-| Conversion & Splitting | `convert_and_inspect_3mf`, `analyze_and_split_3mf_plates`, `prepare_stl_for_u1`, `render_preview_sheet_png` |
+| Conversion & Splitting | `convert_and_inspect_3mf`, `analyze_and_split_3mf_plates`, `prepare_stl_for_u1`, `buildMultibody3mf`, `render_preview_sheet_png` |
 | Closed-loop Run Audit | `audit_print_run_json` |
 | Bed and head solvers | `analyze_bed_topography_json`, `translate_3mf_xy`, `evaluate_head_contract_json` |
 | Samples and self-test | `generate_reference_3mf`, `generate_showcase_3mf`, `generate_showcase_support_3mf`, `sample_peel_test_stl`, `generate_showcase_gcode`, `run_offline_proofs_json`, `api_version` |
@@ -346,9 +346,9 @@ or it answers `403`. With `--pin`, there are two ways in:
 To let a desk display or Home Assistant on your network read telemetry:
 
 ```bash
-export DRAWPLATE_PIN='a-long-pin'
-export DRAWPLATE_RO_TOKEN="$(openssl rand -hex 24)"
-node cockpit/server.mjs --printer <U1_IP> --host 0.0.0.0
+(printf 'PIN, 8 or more characters: '; read -rs DRAWPLATE_PIN; echo; \
+  DRAWPLATE_PIN="$DRAWPLATE_PIN" DRAWPLATE_RO_TOKEN="$(openssl rand -hex 24)" \
+  exec node cockpit/server.mjs --printer <U1_IP> --host 0.0.0.0)
 ```
 
 `--ro-token <token>` does the same as `DRAWPLATE_RO_TOKEN`, but other users of the computer
@@ -356,7 +356,7 @@ can see it in the process list.
 
 - The token needs at least 16 printable ASCII characters without spaces, and must differ from
   the PIN. Otherwise the server does not start.
-- The token does not replace the PIN. A non-loopback `--host` still requires one.
+- The token does not replace the PIN. A non-loopback `--host` still requires a PIN of at least 8 characters.
 - A request that sends the token gets only the token's scope, even if it also sends the PIN
   cookie. Any other route answers `403` with `code: "INSUFFICIENT_SCOPE"`.
 - A token in the URL of an API route is refused with `401` and `code: "TOKEN_IN_QUERY"`.
@@ -392,7 +392,7 @@ can see it in the process list.
 | `/api/recorder` | PIN | Flight recorder state and recorded runs. In demo mode it also has `mode: "RECORDED_DEMO"` |
 | `/api/recorder/{run}/index.json` | PIN | Manifest of one run |
 | `/api/recorder/{run}/{still}` | PIN | One recorded JPEG |
-| `/api/job/sha256` | PIN | SHA-256 of the active job file, only while the printer is not printing. `GET` only |
+| `/api/job/sha256` | PIN | SHA-256 of the active job file, only while the printer is `idle`, `standby` or `complete`. `GET` only |
 | `/v1/link` | PIN | Connection state of the U1 (`disconnectedByUser`), Snapmaker Orca bridge and Sentinel |
 | `/v1/orca/status` | PIN | Snapmaker Orca bridge state (`pairedReady`, `candidates`, `selectionSource`) |
 | `/v1/sentinel/status` | PIN | Sentinel check of the current job: `verdict`, `staticVerdict`, `bedMeshOk`, `headContractOk`, `coldAttached`, `coverageTruncated`, `finalOutcome` |
@@ -494,8 +494,8 @@ curl -N -H "Authorization: Bearer $DRAWPLATE_RO_TOKEN" \
 | `job_name`, `progress_pct`, `layer`, `total_layers` | Current job |
 | `bed_temp_c`, `bed_target_c`, `cavity_temp_c` | Bed and chamber, in °C |
 | `safe_to_peel` | No job is running, and the bed is below 32 °C and not heating |
-| `active_head` | 1 to 4, or 0 |
-| `sentinel_state`, `sentinel_outcome`, `sentinel_coverage_truncated` | Sentinel's live state (`idle`, `checking`, `pass`, `warn`, `fail`, or `unavailable` while the printer is out of reach), final run-audit outcome (`VERIFIED`, `INCOMPLETE`, `FAILED`, or `null`), and whether the telemetry row cap truncated coverage |
+| `active_head` | 1 to 4, or `null` (`0` in recorded demo frames) |
+| `sentinel_state`, `sentinel_outcome`, `sentinel_coverage_truncated` | Sentinel's live state (`idle`, `checking`, `pass`, `warn`, `fail`, `paused`, `error`, or `unavailable` while the printer is out of reach), final run-audit outcome (`VERIFIED`, `INCOMPLETE`, `FAILED`, `CANCELLED`, `ERROR`, or `null`), and whether the telemetry row cap truncated coverage |
 | `corexy_drift_mm` | XY shift since Layer 1 of this job, or `null`. Always `null` without TMC2240 drivers |
 | `dock_healthy` | Whether the tool dock sensors agree with each other, or `null` |
 | `head_N_temp_c`, `head_N_target_c`, `head_N_material`, `head_N_color`, `head_N_feed`, `head_N_error_count` | One set for each head, `N` from 1 to 4 |
@@ -572,11 +572,12 @@ spools loaded now and a fresh reading of the bed mesh. Nothing on the printer ch
 |---|---|---|
 | `400` | `INVALID_NAME` | Not a relative path to a G-code file |
 | `404` | `REQUEST_FAILED` | No such file on the printer |
-| `409` | `VERIFY_BUSY`, `DEMO_MODE` | Another file is being checked, or there is no printer |
+| `409` | `VERIFY_BUSY`, `DEMO_MODE`, `SETUP_CHANGED` | Another file is being checked, there is no printer, or the printer setup changed mid-read |
 | `413` | `REQUEST_FAILED` | Over 16 MiB |
 | `422` | `EMPTY_FILE`, `VERIFY_FAILED` | The file cannot be checked |
 | `502` | `PRINTER_READ_FAILED`, `REQUEST_FAILED` | The printer sent an error or a redirect |
 | `503` | `PRINTER_UNREACHABLE`, `ENGINE_UNAVAILABLE` | No printer connection, or no WebAssembly build |
+| `504` | `REQUEST_FAILED` | The printer read or verification timed out |
 
 ### Processing routes (`POST`)
 
@@ -657,13 +658,13 @@ a PIN is set.
 | `/v1/recorder` | `{ "recording": true }` or `false` | Starts or stops the flight recorder |
 | `/v1/orca/config` | JSON with `enabled` or `sentinelEnabled` (booleans) | Enables or pauses the Orca bridge and Sentinel |
 | `/v1/orca/open?name=...` | `.3mf` bytes, up to 32 MiB (or empty body with `ref=<checkedRefId>`) | Opens a cleaned copy in Snapmaker Orca |
-| `/v1/orca/slice-verify` | `.3mf` bytes, up to 32 MiB | Slices it in Snapmaker Orca and verifies the result (`checkedRefId` on PASS). Accepts `autoPatch=1`, `nozzle=0.4\|0.6` and `polymers` |
+| `/v1/orca/slice-verify` | `.3mf` bytes, up to 32 MiB | Slices it in Snapmaker Orca and verifies the result (`checkedRefId` on PASS). Accepts `autoPatch=1`, `nozzle=0.4\|0.6`, `polymers` and `inferredMaterials=live\|archive` |
 | `/v1/sentinel/retry` | `{}` (`application/json`) | Re-fetches the active job file (GET only) and re-runs Sentinel pre-flight without wiping continuity |
 
 `POST /auth` exists only when a PIN is set.
 
 Errors are `{ ok: false, error }`, and newer routes add a `code`. The status is `400`, `401`,
-`403`, `404`, `405`, `409`, `413`, `415`, `422`, `429`, `500`, `502`, `503`, `504` or `507`.
+`403`, `404`, `405`, `409`, `410`, `413`, `415`, `422`, `429`, `500`, `502`, `503`, `504` or `507`.
 
 ---
 
@@ -701,7 +702,7 @@ printer.
 
 ### File tools
 
-These seven run the matching [CLI command](#4-cli-drawplate) on a private copy of your file. They change
+These eight run the matching [CLI command](#4-cli-drawplate) on a private copy of your file. They change
 no input and never contact a printer.
 
 | Tool | Needs, besides a file | Does |
@@ -710,6 +711,7 @@ no input and never contact a printer.
 | `drawplate_swap_bill` | Nothing more | Shows what the head changes cost, per head |
 | `drawplate_passport` | A `.gcode.3mf` | Checks the package. It cannot repair one: use `passport --fix` in the CLI |
 | `drawplate_asked_vs_got` | Nothing more (`projectPath` is optional) | Finds settings the slicer changed |
+| `drawplate_fit_check` | Nothing more (`projectPath` and `plate` are optional) | Compares sliced paths against a `.3mf` mesh for tight openings, thin walls, lost small detail and shifted paint (**software-proven, not a physical print-fit guarantee**) |
 | `drawplate_my_u1_fit` | `machinePath` or `machineStatus`, a saved Moonraker reply | Checks reach and nozzles for one real U1 |
 | `drawplate_shrink` | `code` | Cuts the file down to the lines that show one finding. Never print the result |
 | `drawplate_finish_part` | `failedHead`, `spools`, and one of `stopLayer`, `stopLine`, `stopZMm` | Plans how to finish a stopped print. **Software-proven, NOT yet physically print-tested** |
@@ -719,7 +721,8 @@ no input and never contact a printer.
 - `drawplate_shrink` and `drawplate_finish_part` save a file only if you give a new `outputPath` ending in
   `.gcode`, inside the workspace.
 - They need the CLI. Build it with `cargo build --locked --release -p drawplate-cli`, or set
-  `DRAWPLATE_CLI` to the program. Without that, the newest build in `target/release` or `target/debug` runs.
+  `DRAWPLATE_CLI` to the program. Without that, the newest build in `target/release` or `target/debug`
+  runs, or `drawplate` (`drawplate.exe` on Windows) in the Drawplate folder.
 - One runs at a time, with a limit of 30 seconds and no shell.
 - An archive whose files together unpack to more than 256 MB is refused. Use the command line for it.
 

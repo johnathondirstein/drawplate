@@ -45,11 +45,17 @@ test('the plate moves the tower exactly as far as Studio does, and shows the mea
   // The second reader, which did not make the copy, agrees that only the tower moved.
   const view = (bytes) => {
     const report = verify(bytes);
-    return { verdict: report.verdict, violations: report.violations, advisories: report.advisories, report };
+    return {
+      verdict: report.verdict,
+      violationCodes: Object.keys(report.violationCountsByCode),
+      advisoryCodes: Object.keys(report.advisoryCountsByCode),
+      violationCountsByCode: report.violationCountsByCode,
+      advisoryCountsByCode: report.advisoryCountsByCode,
+    };
   };
   const proof = verifyRelocation(gcode, move.bytes.slice(), { region: move.region }, view);
   assert.deepEqual([proof.measured.dxMm, proof.measured.dyMm].map((v) => Number(v.toFixed(3))), [...GAUGE.move]);
-  assert.ok(proof.I1.ok && proof.I2.ok, proof.I1.detail + proof.I2.detail);
+  assert.equal(proof.ok, true, JSON.stringify(proof));
 });
 
 test('every bead on the front page is a move in the slice', () => {

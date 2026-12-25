@@ -57,8 +57,15 @@ export function createFlightRecorder({
 
   function writeManifest(target) {
     const file = path.join(target.dir, 'manifest.json');
-    fs.writeFileSync(`${file}.tmp`, JSON.stringify(target.manifest, null, 2));
-    fs.renameSync(`${file}.tmp`, file);
+    try {
+      fs.writeFileSync(`${file}.tmp`, JSON.stringify(target.manifest, null, 2));
+      fs.renameSync(`${file}.tmp`, file);
+    } catch (err) {
+      try {
+        fs.rmSync(`${file}.tmp`, { force: true });
+      } catch {}
+      throw err;
+    }
   }
 
   /** Close the current run with a final state. Existing files are left as they are. */
@@ -75,8 +82,9 @@ export function createFlightRecorder({
     closing.manifest.endedAt = now().toISOString();
     try {
       writeManifest(closing);
-    } catch {
-      health = 'error';
+    } catch (err) {
+      health = state === 'disk-low' || health === 'disk-low' || err?.code === 'ENOSPC' ? 'disk-low' : 'error';
+      armed = false;
     }
   }
 
@@ -204,12 +212,13 @@ export function createFlightRecorder({
     const target = run;
     capture(outcome === 'error' ? 'error' : 'end', layer);
     if (!target || run !== target) return;
+    const endedLow = health === 'disk-low';
     target.closing = true;
     run = null;
-    health = 'idle';
+    if (!endedLow) health = 'idle';
     lastSummary = { run: target.manifest.run, stills: target.manifest.stills.length, missedLayers: target.manifest.missedLayers.length };
     queue = queue.then(() => {
-      target.manifest.state = health === 'disk-low' ? health : outcome;
+      target.manifest.state = endedLow || health === 'disk-low' ? 'disk-low' : outcome;
       target.manifest.endedAt = now().toISOString();
       lastSummary = {
         run: target.manifest.run,
@@ -218,8 +227,9 @@ export function createFlightRecorder({
       };
       try {
         writeManifest(target);
-      } catch {
-        health = 'error';
+      } catch (err) {
+        health = endedLow || health === 'disk-low' || err?.code === 'ENOSPC' ? 'disk-low' : 'error';
+        armed = false;
       }
     });
   }

@@ -18,7 +18,8 @@ import { listZip } from './zip.mjs';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TIMEOUT_MS = 30_000;
 const MAX_OUTPUT_BYTES = 32 * 1024 * 1024;
-const BUILD_HINT = 'Build it with "cargo build --locked --release -p drawplate-cli", or set DRAWPLATE_CLI to the program.';
+const BUILD_HINT =
+  'Unpack a release drawplate binary beside cockpit/, build it with "cargo build --locked --release -p drawplate-cli", or set DRAWPLATE_CLI to the program.';
 /** What the program's exit code says about the answer, so "not enough information" never reads as good. */
 const OUTCOMES = { 0: 'GOOD', 1: 'PROBLEM_FOUND', 2: 'NOT_ENOUGH_INFORMATION' };
 
@@ -169,6 +170,18 @@ const TOOLS = {
     files: (args, { readArtifact }) => (given(args.projectPath) ? { 'asked.3mf': readArtifact(args.projectPath, '.3mf') } : {}),
     words: (args) => (given(args.projectPath) ? ['--project', 'asked.3mf'] : []),
   },
+  drawplate_fit_check: {
+    command: 'fit-check',
+    description:
+      'Compare sliced G-code paths against a 3MF mesh to catch tight holes, thin walls, lost small features and shifted paint before printing. Software-proven path-vs-mesh check, not a physical print-fit guarantee. Reads only.',
+    properties: {
+      ...GCODE_INPUT,
+      plate,
+      projectPath: text('The project .3mf mesh it was sliced from, inside the workspace. A .gcode.3mf that carries its own mesh does not need it.'),
+    },
+    files: (args, { readArtifact }) => (given(args.projectPath) ? { 'project.3mf': readArtifact(args.projectPath, '.3mf') } : {}),
+    words: (args) => [...(given(args.projectPath) ? ['--project', 'project.3mf'] : []), ...onPlate(args)],
+  },
   drawplate_my_u1_fit: {
     command: 'my-u1-fit',
     description:
@@ -271,17 +284,25 @@ export const CLI_TOOL_LIST = Object.entries(TOOLS).map(([name, { description, pr
 }));
 export const isCliTool = (name) => Object.hasOwn(TOOLS, name);
 
-/** The program someone chose, or else the one built last in this folder. */
-function findProgram() {
-  const chosen = (process.env.DRAWPLATE_CLI || '').trim();
-  const file = process.platform === 'win32' ? 'drawplate.exe' : 'drawplate';
-  const candidates = chosen ? [path.resolve(chosen)] : ['release', 'debug'].map((kind) => path.join(REPO, 'target', kind, file));
-  const built = candidates
-    .map((program) => ({ program, stat: fs.statSync(program, { throwIfNoEntry: false }) }))
-    .filter(({ stat }) => stat?.isFile())
-    .sort((a, b) => b.stat.mtimeMs - a.stat.mtimeMs);
-  if (!built.length) throw new Error(`This tool needs the Drawplate command line program, and it is not here. ${BUILD_HINT}`);
-  return built[0].program;
+/** The program someone chose, or the newest local target build, or a pre-built binary beside cockpit/. */
+export function findProgram({ env = process.env, repo = REPO, platform = process.platform } = {}) {
+  const chosen = String(env?.DRAWPLATE_CLI || '').trim();
+  const file = platform === 'win32' ? 'drawplate.exe' : 'drawplate';
+  const live = (candidates) =>
+    candidates
+      .map((program) => ({ program, stat: fs.statSync(program, { throwIfNoEntry: false }) }))
+      .filter(({ stat }) => stat?.isFile() && (platform === 'win32' || (stat.mode & 0o111) !== 0))
+      .sort((a, b) => b.stat.mtimeMs - a.stat.mtimeMs);
+  if (chosen) {
+    const found = live([path.resolve(chosen)]);
+    if (found.length) return found[0].program;
+    throw new Error(`This tool needs the Drawplate command line program, and it is not here. ${BUILD_HINT}`);
+  }
+  const built = live(['release', 'debug'].map((kind) => path.join(repo, 'target', kind, file)));
+  if (built.length) return built[0].program;
+  const bundled = live([path.join(repo, file)]);
+  if (bundled.length) return bundled[0].program;
+  throw new Error(`This tool needs the Drawplate command line program, and it is not here. ${BUILD_HINT}`);
 }
 
 function execute(program, words, cwd) {

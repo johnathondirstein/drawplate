@@ -966,7 +966,7 @@ export function createSentinel({
     const restarted =
       active && Boolean(sample.file) && (!ACTIVE_STATES.has(prevState) || !activeRun || sample.file !== activeRun.file);
 
-    if (restarted && sample.state === 'printing') {
+    if (restarted) {
       startNewRun(sample, liveContext);
       prevState = sample.state;
       return;

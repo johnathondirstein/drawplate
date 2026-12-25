@@ -26,16 +26,17 @@ Open a Pull Request on GitHub, wait for the green **CI** checkmark, and choose *
 ## 2. Cutting a New Release (Automatic Binaries + Notes)
 
 1. Keep `[workspace.package] version = "0.1.0"` in root `Cargo.toml` for releases under receipt ruleset 5 (`drawplate-u1-core` embeds `CARGO_PKG_VERSION` in `FlightCheckClaim`, so changing it changes every published receipt SHA-256). Bump `Cargo.toml` `version` only when introducing a new `RECEIPT_RULESET` and re-sealing published receipt hashes in `spec/facts.json`. Note: if any file under `crates/` changed, measure a fresh sealed accuracy set and update `spec/facts.json` (`accuracy.engineSourceTree`) first so `node scripts/drawplate-truth-gate.mjs --full` passes.
-2. Move items from `[Unreleased]` into `[0.x.y] - YYYY-MM-DD` (for example `[0.2.1] - YYYY-MM-DD`) in `CHANGELOG.md`.
-3. Merge that PR into `main`, then tag and push:
+2. Update `COCKPIT_RELEASE` in `web/src/lib/basics.ts` along with the pinned `/releases/download/v0.x.y/` URLs and `.cockpit-v0.x.y` markers in `README.md` and `JUDGE_60S_PROOF.md` (`.github/workflows/release.yml` refuses to build if the pushed git tag differs from `COCKPIT_RELEASE`), and move items from `[Unreleased]` into `[0.x.y] - YYYY-MM-DD` in `CHANGELOG.md`.
+3. Tag the release commit and push the tag **before** fast-forwarding `main` so GitHub Releases publishes the binaries and `drawplate-cockpit.{tar.gz,zip}` bundles before the live site links to the new release tag (zero 404 window):
 
 ```bash
-git checkout main && git pull
 git tag -a v0.2.1 -m "Release v0.2.1"
 git push origin v0.2.1
+# Wait for the Release workflow to finish and publish assets, then fast-forward main:
+git checkout main && git merge --ff-only feat/your-branch && git push origin main
 ```
 
-GitHub Actions (`.github/workflows/release.yml`) automatically builds macOS (Apple Silicon), Linux (`x86_64`), and Windows (`x86_64`) binaries, packages them with `SHA256SUMS.txt`, and publishes a GitHub Release.
+GitHub Actions (`.github/workflows/release.yml`) automatically builds macOS (Apple Silicon), Linux (`x86_64`), and Windows (`x86_64`) CLI binaries plus the pre-packaged `drawplate-cockpit.tar.gz` and `drawplate-cockpit.zip` bundles, smoke-tests them on Linux and Windows PowerShell, packages them with `SHA256SUMS.txt`, and publishes a GitHub Release.
 
 ## 3. GitHub Pages (Live Browser Workbench)
 

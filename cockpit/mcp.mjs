@@ -17,7 +17,13 @@ const MAX_LINE_BYTES = 16 * 1024 * 1024;
 const WORKER_TIMEOUT_MS = 30_000;
 const VALID_SAMPLES = new Set(['tpu-spike', 'clean-four-head', 'cold-heat']);
 
+if (process.argv.some((a) => a.startsWith('--workspace='))) {
+  throw new Error('Use --workspace <dir>, with a space.');
+}
 const workspaceFlag = process.argv.indexOf('--workspace');
+if (workspaceFlag >= 0 && (!process.argv[workspaceFlag + 1] || process.argv[workspaceFlag + 1].startsWith('--'))) {
+  throw new Error('--workspace requires a directory path.');
+}
 const root = workspaceFlag < 0 ? process.env.DRAWPLATE_MCP_OUT_DIR : process.argv[workspaceFlag + 1];
 const workspace = root && path.resolve(root);
 const workspaceStat = workspace && fs.lstatSync(workspace, { bigint: true });
@@ -42,6 +48,7 @@ function openArtifact(file, suffixes, flags) {
   // while cwd is changed. Recheck identity after entering each directory, so
   // swapping a checked parent for a symlink cannot redirect the final open.
   const cwd = process.cwd();
+  let openedFd = null;
   try {
     for (const dir of [workspace, ...relative.split(path.sep).slice(0, -1)]) {
       const before = dir === workspace ? workspaceStat : fs.lstatSync(dir, { bigint: true });
@@ -50,9 +57,17 @@ function openArtifact(file, suffixes, flags) {
       const after = fs.statSync('.', { bigint: true });
       if (after.dev !== before.dev || after.ino !== before.ino) throw new Error('Workspace directory changed.');
     }
-    return { fd: fs.openSync(path.basename(target), flags, 0o600), target };
+    openedFd = fs.openSync(path.basename(target), flags, 0o600);
+    return { fd: openedFd, target };
   } finally {
-    process.chdir(cwd);
+    try {
+      process.chdir(cwd);
+    } catch (restoreErr) {
+      if (openedFd !== null) {
+        try { fs.closeSync(openedFd); } catch {}
+      }
+      throw restoreErr;
+    }
   }
 }
 

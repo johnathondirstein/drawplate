@@ -21,6 +21,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
@@ -242,7 +243,7 @@ export const OPENAPI_SPEC = {
           required: true,
           content: { 'application/json': {}, 'application/x-www-form-urlencoded': {} },
         },
-        responses: { ...JSON_OK, ...errors(400, 401, 413, 429) },
+        responses: { ...JSON_OK, ...errors(400, 401, 403, 413, 429) },
       },
     },
     '/v1/printer/status': telemetryGet('Read-only Snapmaker U1 thermal, chamber and job status'),
@@ -338,9 +339,12 @@ export const OPENAPI_SPEC = {
     '/api/camera/stream': pinGet('MJPEG fan-out of the single upstream camera, up to 12 viewers', {
       responses: { ...binary('Stream', 'multipart/x-mixed-replace'), ...errors(401, 403, 404, 503) },
     }),
-    '/api/camera/screen': pinGet('Touchscreen capture with the top strip masked; never recorded', {
-      responses: { ...binary('Picture', 'image/png', 'image/jpeg'), ...errors(401, 403, 404, 502, 503) },
-    }),
+    '/api/camera/screen': pinGet(
+      'Touchscreen capture (PNG has the top strip masked; JPEG is sent whole with X-Drawplate-Mask: client; never recorded)',
+      {
+        responses: { ...binary('Picture', 'image/png', 'image/jpeg'), ...errors(401, 403, 404, 502, 503) },
+      }
+    ),
     '/api/recorder': pinGet('Flight recorder state and recorded runs'),
     '/api/recorder/{run}/index.json': pinGet('Manifest of one recorded run', {
       parameters: [pathParam('run', 'A run name from /api/recorder')],
@@ -352,7 +356,7 @@ export const OPENAPI_SPEC = {
     '/v1/recorder': {
       post: localPost('Arm or disarm the flight recorder (loopback only)', 'application/json'),
     },
-    '/api/job/sha256': pinGet('SHA-256 of the active job file; only while the printer is not printing'),
+    '/api/job/sha256': pinGet('SHA-256 of the active job file; only while the printer is idle, standby, or complete'),
     '/v1/link': {
       ...pinGet('Unified local connection state for U1 telemetry, bed mesh, Snapmaker Orca bridge, and Sentinel'),
       post: localPost('Toggle U1 connection, Sentinel, or Orca bridge at runtime (loopback only)', 'application/json'),
@@ -492,6 +496,7 @@ function parseArgs(argv) {
           '  node cockpit/server.mjs --demo [--port 7894]\n' +
           '  node cockpit/server.mjs --printer <U1_IP> [--moonraker-port 7125] [--port 7894] [--pin <PIN>] [--host 127.0.0.1]\n' +
           '      [--ro-token <token>] [--camera-port 80] [--screen-mask 12] [--record <dir>] [--record-dir <dir>]\n' +
+          '      [--no-orca] [--no-sentinel]\n' +
           '  --ro-token <token>  let devices read telemetry with "Authorization: Bearer <token>" (16+ characters;\n' +
           '                      DRAWPLATE_RO_TOKEN keeps it out of the process list)\n' +
           '  --record <dir>      record every print into <dir> from startup\n' +
@@ -512,7 +517,30 @@ function parseArgs(argv) {
       `Refusing to bind non-loopback host '${opts.host}' without --pin (or DRAWPLATE_PIN).`
     );
   }
+  if (!LOOPBACK_HOSTS.has(opts.host) && opts.pin.length < 8) {
+    throw new Error(
+      `Refusing to bind non-loopback host '${opts.host}' with a PIN shorter than 8 characters.`
+    );
+  }
   return opts;
+}
+
+export function listenUrls(host, port, interfaces = os.networkInterfaces()) {
+  if (host !== '0.0.0.0' && host !== '::') {
+    const hostPart = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
+    return { primary: `http://${hostPart}:${port}/watch`, lan: [] };
+  }
+  const lan = [];
+  const seen = new Set();
+  for (const list of Object.values(interfaces || {})) {
+    for (const addr of list || []) {
+      const ipv4 = addr && (addr.family === 'IPv4' || addr.family === 4);
+      if (!ipv4 || addr.internal || !addr.address || seen.has(addr.address)) continue;
+      seen.add(addr.address);
+      lan.push(`http://${addr.address}:${port}/watch`);
+    }
+  }
+  return { primary: `http://127.0.0.1:${port}/watch`, lan };
 }
 
 function safeEqual(a, b) {
@@ -642,6 +670,9 @@ export function createCockpitServer(options = {}) {
   if (!LOOPBACK_HOSTS.has(bindHost) && !pin) {
     throw new Error(`Refusing non-loopback host '${bindHost}' without a PIN.`);
   }
+  if (!LOOPBACK_HOSTS.has(bindHost) && pin.length < 8) {
+    throw new Error(`Refusing non-loopback host '${bindHost}' with a PIN shorter than 8 characters.`);
+  }
   if (!demoMode) {
     if (!isValidPrinterHost(printerHost)) {
       throw new Error(`Invalid --printer host '${printerHost}'.`);
@@ -739,7 +770,10 @@ export function createCockpitServer(options = {}) {
 
   // The PIN and the read-only token share one counter per address, so neither can be guessed faster
   // by alternating. Only a correct PIN clears it: a token holder must not reset PIN attempts.
-  const peerOf = (req) => req.socket?.remoteAddress || 'unknown';
+  const peerOf = (req) => {
+    const raw = req.socket?.remoteAddress || 'unknown';
+    return /^::ffff:\d+\.\d+\.\d+\.\d+$/i.test(raw) ? raw.slice(7) : raw;
+  };
 
   /** Seconds until this address may try again, or 0. */
   function lockoutSeconds(req) {
@@ -1717,6 +1751,20 @@ export function createCockpitServer(options = {}) {
     }
   }
 
+  function isAuthOriginAllowed(req) {
+    const host = req.headers.host;
+    if (LOOPBACK_HOSTS.has(bindHost) && !isLoopbackHost(host)) return false;
+    const origin = req.headers.origin;
+    if (!origin) return true;
+    if (!host || typeof host !== 'string') return false;
+    try {
+      const parsed = new URL(origin);
+      return parsed.host.toLowerCase() === host.trim().toLowerCase();
+    } catch {
+      return false;
+    }
+  }
+
   /** Refuses a misspelled option or choice, against the same list the OpenAPI schema publishes. */
   function checkQuery(url, route) {
     const known = OPENAPI_SPEC.paths[route].post.parameters;
@@ -2068,6 +2116,10 @@ export function createCockpitServer(options = {}) {
 
     // Strictly enforce read-only surface: ONLY GET/HEAD, plus POST /auth when PIN is enabled
     if (req.method === 'POST' && pathname === '/auth' && pin) {
+      if (!isAuthOriginAllowed(req)) {
+        sendJson(res, 403, { ok: false, error: 'Cross-origin login requests are forbidden.' });
+        return;
+      }
       handleLogin(req, res);
       return;
     }
@@ -2288,51 +2340,80 @@ export function createCockpitServer(options = {}) {
     const relPath = engineAsset ? path.basename(pathname) : isAppRoute ? 'index.html' : pathname.replace(/^\/+/, '');
     const resolved = path.resolve(activeWebRoot, relPath);
     const inWebRoot = resolved === activeWebRoot || resolved.startsWith(activeWebRoot + path.sep);
-    if (!inWebRoot || !fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
+    let stat = null;
+    if (inWebRoot) {
+      try {
+        stat = fs.statSync(resolved);
+      } catch {
+        stat = null;
+      }
+    }
+    if (!stat || !stat.isFile()) {
       sendJson(res, 404, { ok: false, error: 'Not found' });
       return;
     }
     const ext = path.extname(resolved).toLowerCase();
     const mime = LICENSE_FILES.includes(pathname) ? MIME_TYPES['.md'] : MIME_TYPES[ext] || 'application/octet-stream';
-    const data = fs.readFileSync(resolved);
     const cacheHeader =
       ext === '.woff2' || pathname.startsWith('/assets/') ? 'public, max-age=3600' : 'no-cache';
     const rangeHeader = req.headers.range;
-    if (rangeHeader && /^bytes=\d*-\d*$/i.test(rangeHeader) && data.length > 0) {
+    if (req.method === 'GET' && !req.headers['if-range'] && rangeHeader && /^bytes=\d*-\d*$/i.test(rangeHeader) && stat.size > 0) {
       const [rawStart, rawEnd] = rangeHeader.replace(/^bytes=/i, '').split('-');
-      let start = rawStart ? Number(rawStart) : Math.max(0, data.length - Number(rawEnd || 0));
-      let end = rawStart && rawEnd ? Number(rawEnd) : data.length - 1;
-      if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end >= data.length || start > end) {
-        res.writeHead(416, baseHeaders({ 'Content-Range': `bytes */${data.length}` }));
+      let start = -1;
+      let end = -1;
+      if (rawStart === '' && rawEnd !== '') {
+        const suffix = Number(rawEnd);
+        if (Number.isInteger(suffix) && suffix > 0) {
+          start = Math.max(0, stat.size - suffix);
+          end = stat.size - 1;
+        }
+      } else if (rawStart !== '') {
+        start = Number(rawStart);
+        end = rawEnd !== '' ? Math.min(Number(rawEnd), stat.size - 1) : stat.size - 1;
+      }
+      if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start >= stat.size || start > end) {
+        res.writeHead(416, baseHeaders({ 'Content-Range': `bytes */${stat.size}` }));
         res.end();
         return;
       }
-      const slice = data.subarray(start, end + 1);
+      const chunkLength = end - start + 1;
       res.writeHead(
         206,
         baseHeaders({
           'Content-Type': mime,
-          'Content-Length': String(slice.length),
-          'Content-Range': `bytes ${start}-${end}/${data.length}`,
+          'Content-Length': String(chunkLength),
+          'Content-Range': `bytes ${start}-${end}/${stat.size}`,
           'Accept-Ranges': 'bytes',
           'Cache-Control': cacheHeader,
         })
       );
-      if (req.method === 'HEAD') res.end();
-      else res.end(slice);
+      if (req.method === 'HEAD') {
+        res.end();
+        return;
+      }
+      const stream = fs.createReadStream(resolved, { start, end });
+      res.on('close', () => stream.destroy());
+      stream.on('error', () => res.destroy());
+      stream.pipe(res);
       return;
     }
     res.writeHead(
       200,
       baseHeaders({
         'Content-Type': mime,
-        'Content-Length': String(data.length),
+        'Content-Length': String(stat.size),
         'Accept-Ranges': 'bytes',
         'Cache-Control': cacheHeader,
       })
     );
-    if (req.method === 'HEAD') res.end();
-    else res.end(data);
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+    const stream = fs.createReadStream(resolved);
+    res.on('close', () => stream.destroy());
+    stream.on('error', () => res.destroy());
+    stream.pipe(res);
   });
 
   server.pollMoonrakerOnce = pollMoonrakerOnce;
@@ -2420,7 +2501,15 @@ if (startedDirectly()) {
       `  Auth: ${opts.pin ? 'PIN protected (HttpOnly cookie)' : 'Localhost open (pass --pin to require auth)'}`
     );
     if (opts.roToken) console.log('  Devices: read-only telemetry with "Authorization: Bearer <token>"');
-    console.log(`  Open: http://${opts.host}:${opts.port}/watch`);
+    const urls = listenUrls(opts.host, opts.port);
+    console.log(`  Open: ${urls.primary}`);
+    if (opts.host === '0.0.0.0' || opts.host === '::') {
+      if (urls.lan.length > 0) {
+        for (const url of urls.lan) console.log(`  On your phone: ${url}`);
+      } else {
+        console.log(`  On your phone: http://<this-computer-LAN-IP>:${opts.port}/watch`);
+      }
+    }
   });
   // Flush the recorder and release the camera before exiting.
   for (const signal of ['SIGINT', 'SIGTERM']) {

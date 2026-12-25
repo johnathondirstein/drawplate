@@ -291,7 +291,7 @@ export function packOffline(dist) {
     const type = TYPES[path.extname(rel)];
     if (!type) throw new Error(`No known type for ${rel}.`);
     const body = clean(file(rel));
-    if (/\/Users\/|\/home\/[a-z]/.test(body.toString('latin1'))) {
+    if (/\/Users\/|\/home\/[A-Za-z0-9_-]|[A-Za-z]:\\Users\\/.test(body.toString('latin1'))) {
       throw new Error(
         `A personal folder path is in ${rel}. If this is the engine, rebuild it with ` +
           'RUSTFLAGS="--remap-path-prefix=$HOME=/build" and then rebuild the web app.',
@@ -366,7 +366,7 @@ ${block('dp-files', files)}
   const loads = outsideLoads(html);
   if (loads.length) throw new Error(`The page would load ${loads.join(', ')}.`);
   if (/https?:|wss?:|\*/.test(policy)) throw new Error('The security policy names a web address.');
-  if (/\/Users\/|\/home\/[a-z]|[A-Z]:\\\\Users/.test(html)) throw new Error('A personal folder path is in the build.');
+  if (/\/Users\/|\/home\/[A-Za-z0-9_-]|[A-Za-z]:\\+Users/.test(html)) throw new Error('A personal folder path is in the build.');
   const addresses = {};
   for (const [, host] of html.matchAll(/(?:https?|wss?):\/\/([a-zA-Z0-9.-]+)/g)) addresses[host] = (addresses[host] ?? 0) + 1;
   const unknown = Object.keys(addresses).filter((host) => !KNOWN_TEXT.some((k) => k.host === host));

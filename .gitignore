@@ -31,6 +31,7 @@
 /dist/
 /cockpit/test/workspace-*/
 /HANDOFF_STATE.json
+/sensitivity-results.csv
 
 # Editor and OS files
 __pycache__/

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { crc32 } from 'node:zlib';
+import { crc32 } from '../zip.mjs';
 import { engineDirectory } from '../engine-directory.mjs';
 import { createEngineRunner } from '../engine-runner.mjs';
 import { createSentinel, deriveLivePolicyHint } from '../sentinel.mjs';

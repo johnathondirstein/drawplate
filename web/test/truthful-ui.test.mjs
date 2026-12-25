@@ -386,10 +386,61 @@ test('S-11: each kind of receipt is recognised and pointed the right way', async
   );
 });
 
-test('S-20: the command to copy never carries a PIN', () => {
+test('S-20: the command to copy never carries a PIN, isolates shell env, and pins versioned upgrade markers', async () => {
   const page = source('src/pages/Tools.tsx');
-  assert.doesNotMatch(page, /my8charpin|--pin \$\{/);
-  assert.match(page, /read -rs DRAWPLATE_PIN/);
+  const basicsSrc = source('src/lib/basics.ts');
+  assert.doesNotMatch(page + basicsSrc, /my8charpin|--pin \$\{|Build Drawplate once|export DRAWPLATE_PIN/);
+  const { COCKPIT_MARKER, COCKPIT_MARKER_WIN, COCKPIT_RELEASE, isPrinterAddress, watchCommand } =
+    await import('../src/lib/basics.ts');
+  assert.match(COCKPIT_RELEASE, /^v\d+\.\d+\.\d+$/);
+  for (const os of ['mac', 'linux']) {
+    const localCmd = watchCommand(os, '192.168.1.50', false);
+    assert.ok(localCmd.includes(`[ -f ${COCKPIT_MARKER} ]`), localCmd);
+    assert.ok(
+      localCmd.includes(
+        `curl -fLo .cockpit.tgz https://github.com/johnathondirstein/drawplate/releases/download/${COCKPIT_RELEASE}/drawplate-cockpit.tar.gz && tar -xzf .cockpit.tgz && rm -f .cockpit.tgz`,
+      ),
+      localCmd,
+    );
+    assert.doesNotMatch(localCmd, /\|\s*tar\b/, 'must not pipe curl into bsdtar without pipefail');
+    const sharedCmd = watchCommand(os, '192.168.1.50', true);
+    assert.match(sharedCmd, /&& \[ -f web\/dist\/\.cockpit-v\d+\.\d+\.\d+ \] && \(printf .*read -rs DRAWPLATE_PIN; echo; DRAWPLATE_PIN="\$DRAWPLATE_PIN" exec node /);
+    assert.doesNotMatch(sharedCmd, /--pin\b/);
+    // Invalid or placeholder printer strings are quoted so < and > never act as shell redirects.
+    assert.match(watchCommand(os, '<printer-address>', false), /--printer '<printer-address>'$/);
+  }
+  const winLocal = watchCommand('windows', '192.168.1.50', false);
+  assert.ok(winLocal.includes(`Set-Location -ErrorAction Stop "$HOME\\drawplate"`), winLocal);
+  assert.ok(winLocal.includes(`Test-Path "${COCKPIT_MARKER_WIN}"`), winLocal);
+  assert.ok(winLocal.includes(`/releases/download/${COCKPIT_RELEASE}/drawplate-cockpit.zip`), winLocal);
+  assert.match(watchCommand('windows', '192.168.1.50', true), /Read-Host -AsSecureString[\s\S]*finally \{ Remove-Item Env:DRAWPLATE_PIN/);
+  assert.doesNotMatch(watchCommand('windows', '192.168.1.50', true), /--pin\b/);
+  assert.equal(isPrinterAddress('192.168.1.50'), true);
+  assert.equal(isPrinterAddress('printer.local'), true);
+  assert.equal(isPrinterAddress('drawplate-test.local'), true);
+  assert.equal(isPrinterAddress('192.168.01.50'), false);
+  assert.equal(isPrinterAddress('0.0.0.0'), false);
+  assert.equal(isPrinterAddress('192.168.1.256'), false);
+  assert.equal(isPrinterAddress('--port' + '.local'), false);
+  assert.equal(isPrinterAddress('printer-' + '.local'), false);
+});
+
+test('S-20b: detectPairSystem preselects Windows, desktop Linux, and macOS accurately', async () => {
+  const { detectPairSystem } = await import('../src/lib/basics.ts');
+  assert.equal(detectPairSystem('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), 'windows');
+  assert.equal(detectPairSystem('Mozilla/5.0 (X11; Ubuntu; Linux x86_64)'), 'linux');
+  assert.equal(detectPairSystem('Mozilla/5.0 (Linux; Android 14; Pixel 8)'), 'mac');
+  assert.equal(detectPairSystem('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5)'), 'mac');
+  assert.equal(detectPairSystem(''), 'mac');
+});
+
+test('S-20c: Connect marks invalid inputs for screen readers and shows <printer-address> instead of a live IP', () => {
+  const page = source('src/pages/Tools.tsx');
+  assert.match(page, /aria-invalid=\{hasInvalidInput \|\| undefined\}/);
+  assert.match(page, /role=\{hasInvalidInput \? 'alert' : undefined\}/);
+  assert.match(page, /Remove extra leading zeros/);
+  assert.match(page, /hasInvalidInput \? '<printer-address>' : EXAMPLE_IP/);
+  assert.match(page, /path="#3-lan-cockpit-optional"/);
 });
 
 /* P0-06: the browser pre-flight */

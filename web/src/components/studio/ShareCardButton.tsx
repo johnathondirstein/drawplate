@@ -278,11 +278,15 @@ export function ShareCardButton({ card }: { card: Card }) {
 export function PhotoCardLink({ card }: { card: Card }) {
   const [problem, setProblem] = useState('');
   async function make(file: File) {
+    let bitmap: ImageBitmap | undefined;
     try {
-      download(await draw(card, await createImageBitmap(file)), fileName(card));
+      bitmap = await createImageBitmap(file);
+      download(await draw(card, bitmap), fileName(card));
       setProblem('');
     } catch {
       setProblem('That photo could not be used. Try a JPG or PNG.');
+    } finally {
+      bitmap?.close();
     }
   }
   return (

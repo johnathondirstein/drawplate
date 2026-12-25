@@ -22,8 +22,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Refuse to link to an unpublished cockpit release
+        run: |
+          repo="$(sed -n "s/^export const REPO_URL = '\(.*\)';$/\1/p" web/src/lib/basics.ts)"
+          rel="$(sed -n "s/^export const COCKPIT_RELEASE = '\(v[0-9.]*\)';$/\1/p" web/src/lib/basics.ts)"
+          test -n "$repo" && test -n "$rel"
+          for ext in tar.gz zip; do
+            curl -fsSL -r 0-0 -o /dev/null "$repo/releases/download/$rel/drawplate-cockpit.$ext"
+          done
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: "1.100.1"
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v4

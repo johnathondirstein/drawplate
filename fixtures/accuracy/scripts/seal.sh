@@ -17,8 +17,12 @@ export ACCURACY_SET=$2 ACCURACY_SEED=$3
 export SNAPMAKER_ORCA SNAPMAKER_ORCA_PROFILES
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
+orca_pids() {
+  { pgrep -x Snapmaker_Orca || true; pgrep -x "Snapmaker Orca" || true; pgrep -x snapmaker-orca || true; } 2>/dev/null | sort -u
+}
+
 [ ! -e "$ACCURACY_SET/manifest.sha256" ] || { echo "Already sealed: $ACCURACY_SET"; exit 1; }
-before=$(pgrep -x Snapmaker_Orca | sort || true)
+before=$(orca_pids)
 for step in draw audit bad verify_bad finalize; do
   echo "== $step $(date +%T)"
   "$PY" "$HERE/$step.py"
@@ -27,7 +31,7 @@ if [ $# -ge 4 ]; then
   echo "== sensitivity $(date +%T)"
   "$PY" "$HERE/sensitivity.py" --build "$4"
 fi
-after=$(pgrep -x Snapmaker_Orca | sort || true)
+after=$(orca_pids)
 left=$("$PY" -c 'import sys; b,a=sys.argv[1].split(),sys.argv[2].split(); print(" ".join(sorted(set(a)-set(b))))' "$before" "$after")
 echo "== done $(date +%T). Slicer processes left behind by this run: ${left:-none}"
 df -h "$ACCURACY_SET"

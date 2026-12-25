@@ -18,8 +18,9 @@ From a `git clone` (or `main`-branch ZIP download) of this repository, unpack th
 
 ```powershell
 New-Item -ItemType Directory -Force scratch\bin | Out-Null
+Remove-Item scratch\bin\drawplate.exe -ErrorAction SilentlyContinue
 curl.exe -fLo scratch\bin\drawplate.zip https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-windows-x86_64.zip
-Expand-Archive -Force scratch\bin\drawplate.zip scratch\bin; Remove-Item scratch\bin\drawplate.zip
+if ($LASTEXITCODE -eq 0) { Expand-Archive -Force scratch\bin\drawplate.zip scratch\bin; Remove-Item scratch\bin\drawplate.zip }
 .\scratch\bin\drawplate.exe verify fixtures/gcode/stock-pla-cube-pass.gcode
 .\scratch\bin\drawplate.exe verify fixtures/gcode/tpu-spike-06.gcode
 .\scratch\bin\drawplate.exe passport fixtures/judge_kit/bushing_clean.gcode.3mf
@@ -29,7 +30,7 @@ Expand-Archive -Force scratch\bin\drawplate.zip scratch\bin; Remove-Item scratch
 **macOS (Apple Silicon):**
 
 ```bash
-mkdir -p scratch/bin && curl -fL https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-macos-arm64.tar.gz | tar xz -C scratch/bin
+mkdir -p scratch/bin && rm -f scratch/bin/drawplate && curl -fLo scratch/bin/drawplate.tgz https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-macos-arm64.tar.gz && tar -xzf scratch/bin/drawplate.tgz -C scratch/bin && rm -f scratch/bin/drawplate.tgz
 ./scratch/bin/drawplate verify fixtures/gcode/stock-pla-cube-pass.gcode
 ./scratch/bin/drawplate verify fixtures/gcode/tpu-spike-06.gcode
 ./scratch/bin/drawplate passport fixtures/judge_kit/bushing_clean.gcode.3mf
@@ -39,7 +40,7 @@ mkdir -p scratch/bin && curl -fL https://github.com/johnathondirstein/drawplate/
 **Linux (`x86_64`):**
 
 ```bash
-mkdir -p scratch/bin && curl -fL https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-linux-x86_64.tar.gz | tar xz -C scratch/bin
+mkdir -p scratch/bin && rm -f scratch/bin/drawplate && curl -fLo scratch/bin/drawplate.tgz https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-linux-x86_64.tar.gz && tar -xzf scratch/bin/drawplate.tgz -C scratch/bin && rm -f scratch/bin/drawplate.tgz
 ./scratch/bin/drawplate verify fixtures/gcode/stock-pla-cube-pass.gcode
 ./scratch/bin/drawplate verify fixtures/gcode/tpu-spike-06.gcode
 ./scratch/bin/drawplate passport fixtures/judge_kit/bushing_clean.gcode.3mf
@@ -50,7 +51,7 @@ Expected exit codes in order (`echo $?` in bash/zsh, `$LASTEXITCODE` in PowerShe
 
 ## Step 0. Set up a fresh clone (only for the local steps below)
 
-*(Skip Step 0 if you only want the browser app or the pre-built CLI binary above. Use Step 0 to compile everything from source and run the full `769` Rust + `366` Cockpit + `341` Web test suites.)*
+*(Skip Step 0 if you only want the browser app or the pre-built CLI binary above. Use Step 0 to compile everything from source and run the full `769` Rust + `374` Cockpit + `348` Web test suites.)*
 
 A fresh clone holds no build output, and the first Rust build compiles every dependency. That takes minutes, not seconds, and depends on your computer. Later runs are much faster.
 
@@ -79,7 +80,7 @@ You should see cargo end with `Finished` for the `wasm-release` profile, and the
 - `wasm-bindgen`: ``the `target_features` custom section is missing, likely due to `strip = true` ``
 - newer npm (version 11): `npm warn allow-scripts` lines
 
-Steps 1 and 3 need only Rust. Steps 4 and 5 need everything above.
+Steps 1 and 3 need only Rust. Step 4 and the from-source option in Step 5 need everything above (Step 5 also has a zero-build option that downloads the pre-packaged release bundle).
 
 **Your printer:** the browser, CLI, converter and splitter work with any stock Snapmaker U1 and change nothing on it. Live camera (`/webcam/*`) and touchscreen (`/screen/snapshot`) capture were verified on a U1 running **Extended Firmware (`2.1.2-paxx12-25`)** and may be unavailable on unmodified stock firmware. CoreXY drift monitoring needs TMC2240 stepper telemetry, which `mclib` v2 hardware does not have.
 
@@ -132,10 +133,10 @@ cargo run --locked -p drawplate-cli -- verify fixtures/gcode/stock-pla-cube-pass
 
 Expected result: exit code `0`, a first line starting `[PASS] stock-pla-cube-pass.gcode` and ending `violations=0`. [How the file was made](fixtures/gcode/README.md#how-the-passing-file-was-made).
 
-A file made to be bad:
+A file made to be bad (`mkdir -p scratch` on macOS/Linux or `New-Item -ItemType Directory -Force scratch | Out-Null` in Windows PowerShell if `scratch/` does not exist yet):
 
 ```bash
-cargo run --locked -p drawplate-cli -- verify fixtures/gcode/tpu-spike-06.gcode --receipt /tmp/fail.json
+cargo run --locked -p drawplate-cli -- verify fixtures/gcode/tpu-spike-06.gcode --receipt scratch/fail.json
 ```
 
 Expected result:
@@ -168,11 +169,22 @@ cargo build --locked -p drawplate-cli   # two Cockpit parity tests run the debug
 node --test cockpit/test/*.test.mjs
 ```
 
-Expected result: `366/366` passing, covering read-only HTTP (`405` on mutating methods), DNS-rebinding `403` protection, LAN PIN lock, scoped `--ro-token` Bearer auth, ESP32/WLED Totem, SSE event stream, Home Assistant flat telemetry, live SVG badges, staged U1 file verification, native CLI vs WASM vs HTTP vs MCP receipt parity (including all four solver MCP tools), the seven file tools for assistants, nozzle size kept on conversion, unchecked plates named by `/v1/verify` and `/v1/patch`, `.gcode.3mf` inspection, local Snapmaker Orca bridge handoff/slice-verify, Direct-Send Auto-Sentinel, CoreXY recovery registration drift (`SENTINEL_RECOVERY_REGISTRATION_DRIFT`), `/v1/link` runtime disconnect/reconnect, dual-stack `.local` IPv4/IPv6 failover, camera lock token enforcement, telemetry and flight-recorder behavior against a mock U1, plus real captured Snapmaker U1 RFID/sensor wire-schema parsing.
+Expected result: `374/374` passing, covering read-only HTTP (`405` on mutating methods), DNS-rebinding `403` protection, LAN PIN lock, scoped `--ro-token` Bearer auth, ESP32/WLED Totem, SSE event stream, Home Assistant flat telemetry, live SVG badges, staged U1 file verification, native CLI vs WASM vs HTTP vs MCP receipt parity (including all four solver MCP tools), the eight file tools for assistants, nozzle size kept on conversion, unchecked plates named by `/v1/verify` and `/v1/patch`, `.gcode.3mf` inspection, local Snapmaker Orca bridge handoff/slice-verify, Direct-Send Auto-Sentinel, CoreXY recovery registration drift (`SENTINEL_RECOVERY_REGISTRATION_DRIFT`), `/v1/link` runtime disconnect/reconnect, dual-stack `.local` IPv4/IPv6 failover, camera lock token enforcement, telemetry and flight-recorder behavior against a mock U1, plus real captured Snapmaker U1 RFID/sensor wire-schema parsing.
 
 ## 5. Run the browser app locally (zero install for end users)
 
-After Step 0:
+**No-build option (Node.js 20+ only — downloads pre-built `drawplate-cockpit` once into `~/drawplate` or `$HOME\drawplate`; a newer command from this page upgrades it in place):**
+
+- **macOS or Linux:**
+  ```bash
+  mkdir -p ~/drawplate && cd ~/drawplate && ([ -f web/dist/.cockpit-v0.2.1 ] || (curl -fLo .cockpit.tgz https://github.com/johnathondirstein/drawplate/releases/download/v0.2.1/drawplate-cockpit.tar.gz && tar -xzf .cockpit.tgz && rm -f .cockpit.tgz)) && [ -f web/dist/.cockpit-v0.2.1 ] && node cockpit/server.mjs --demo --port 7896
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  New-Item -ItemType Directory -Force "$HOME\drawplate" | Out-Null; Set-Location -ErrorAction Stop "$HOME\drawplate"; if (-not (Test-Path "web\dist\.cockpit-v0.2.1")) { curl.exe -fLo drawplate-cockpit.zip https://github.com/johnathondirstein/drawplate/releases/download/v0.2.1/drawplate-cockpit.zip; if ($LASTEXITCODE -eq 0) { Expand-Archive -Force drawplate-cockpit.zip .; Remove-Item drawplate-cockpit.zip } }; if (Test-Path "web\dist\.cockpit-v0.2.1") { node cockpit/server.mjs --demo --port 7896 }
+  ```
+
+Or from a built clone (after Step 0):
 
 ```bash
 node cockpit/server.mjs --demo --port 7896
@@ -188,7 +200,7 @@ The web app has its own tests, which need no browser. Run them in a second termi
 npm --prefix web test
 ```
 
-Expected result: `341/341` passing.
+Expected result: `348/348` passing.
 
 To carry the whole app on a USB stick, after the build:
 

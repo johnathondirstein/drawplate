@@ -371,7 +371,7 @@
   }
 }
 
-@container (max-width: 299px) {
+@container (max-width: 322px) {
   .echart-svg text.echart-tick,
   .echart-svg text.echart-val,
   .echart-svg text.echart-val-alert,

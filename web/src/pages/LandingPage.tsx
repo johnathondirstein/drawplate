@@ -4,7 +4,7 @@ import { Measured } from '../components/landing/Measured';
 import { Copy } from '../components/Copy';
 import { app, base, DropZone, RepoLink, SiteFooter, SiteHeader, type Navigation } from '../components/Navigation';
 import { SWAPS } from '../data/measured';
-import { PAIR_COMMANDS, REPO_PUBLIC, type PairSystem } from '../lib/basics';
+import { detectPairSystem, PAIR_COMMANDS, REPO_PUBLIC, type PairSystem } from '../lib/basics';
 import { later } from '../lib/later';
 import './landing.css';
 
@@ -14,7 +14,7 @@ const HeroPlate = later(() => import('../components/landing/HeroPlate').then((m)
 
 export default function LandingPage({ nav }: { nav: Navigation }) {
   const fileInput = useRef<HTMLInputElement>(null);
-  const [pairOs, setPairOs] = useState<PairSystem>('mac');
+  const [pairOs, setPairOs] = useState<PairSystem>(() => detectPairSystem());
   const pair = PAIR_COMMANDS.find((item) => item.id === pairOs) ?? PAIR_COMMANDS[0];
   const open = (file: File) => nav.go(app, file);
 

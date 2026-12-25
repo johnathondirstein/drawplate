@@ -238,19 +238,22 @@ function Camera({ camera, shows }: { camera: CameraStatusMeta | null | undefined
 
 /** The printer's own touchscreen in a corner of the picture. */
 function Touchscreen() {
+  const visible = useTabVisible();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [state, set] = useState<'waiting' | 'shown' | 'failed'>('waiting');
   useEffect(() => {
+    if (!visible) return;
     const controller = new AbortController();
     let timer = 0;
     async function next() {
+      let picture: ImageBitmap | undefined;
       try {
         const res = await fetch(PICTURES.screen, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]) });
         if (!res.ok) throw new Error('No screen');
-        const picture = await createImageBitmap(await res.blob());
+        picture = await createImageBitmap(await res.blob());
         const el = canvas.current,
           c = el?.getContext('2d');
-        if (controller.signal.aborted || !el || !c) return picture.close();
+        if (controller.signal.aborted || !el || !c) return;
         // The server masks the address strip itself, or asks for it to be cut off here.
         const cut =
           res.headers.get('X-Drawplate-Mask') === 'client'
@@ -259,11 +262,15 @@ function Touchscreen() {
         el.width = picture.width;
         el.height = picture.height - cut;
         c.drawImage(picture, 0, -cut);
-        picture.close();
         set('shown');
         timer = window.setTimeout(next, STILL_MS);
       } catch {
-        if (!controller.signal.aborted) set('failed');
+        if (!controller.signal.aborted) {
+          set('failed');
+          timer = window.setTimeout(next, RETRY_MS);
+        }
+      } finally {
+        picture?.close();
       }
     }
     void next();
@@ -271,7 +278,7 @@ function Touchscreen() {
       controller.abort();
       clearTimeout(timer);
     };
-  }, []);
+  }, [visible]);
   return (
     <div className="monitor-screen" data-state={state}>
       {state === 'waiting' && <U1Activity compact label="Reading the U1 screen" />}
@@ -323,8 +330,7 @@ export function Monitor({
   const twin = live && !still && view === TWIN;
   const chamber = live && !still && hasCamera && view === CHAMBER;
   const ghost = useCameraGhost();
-  /** Someone who left the drawing on finds its controls open. */
-  const [ghostedBefore] = useState(ghost.wanted);
+  const [toolsOpen, setToolsOpen] = useState(() => ghost.wanted);
   const [picture, shows] = useState(false);
   const ghosting = chamber && ghost.wanted;
   const mine = useFilePrint(twin || ghosting ? print?.gcode : undefined);
@@ -389,7 +395,11 @@ export function Monitor({
       )}
       {live && (
         // It stays mounted while it is closed, because the drawing over the camera needs it.
-        <details className="watch-fold" open={ghostedBefore}>
+        <details
+          className="watch-fold"
+          open={toolsOpen}
+          onToggle={(e) => setToolsOpen((e.currentTarget as HTMLDetailsElement).open)}
+        >
           <summary className="btn btn-raised">Picture tools</summary>
           <div className="stack">
             {chamber && <CameraGhostControls ghost={ghost} print={ghostPrint} hasFile={!!print} failed={mine.failed} />}

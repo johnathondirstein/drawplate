@@ -77,12 +77,12 @@ const loaded = (h: LiveHeadState) =>
       h.feedState !== 'moving'));
 
 function compatible(h: LiveHeadState, req: SlicedHeadRequirement) {
-  const temps = [req.firstLayerTempC, req.minTempC, req.maxTempC].filter((t) => t !== undefined);
+  const temps = [req.firstLayerTempC, req.minTempC, req.maxTempC].filter((t): t is number => t != null);
   return (
     loaded(h) &&
     headFamily(h) !== null &&
     headFamily(h) === family(req.material) &&
-    (h.nozzleMm == null || req.nozzleMm === undefined || Math.abs(h.nozzleMm - req.nozzleMm) < 1e-6) &&
+    (h.nozzleMm == null || req.nozzleMm == null || Math.abs(h.nozzleMm - req.nozzleMm) < 1e-6) &&
     (!h.rfidPresent ||
       temps.every(
         (t) =>
@@ -105,11 +105,17 @@ export function solveHeads(
   live: LiveHeadState[],
 ): AssignmentSolver {
   const heads = [...live].sort((a, b) => a.head - b.head);
+  const byHead = new Map(heads.map((h) => [h.head, h]));
   const tools = requirements.filter((r) => r.used);
   const all = permutations([1, 2, 3, 4]);
   const changes = (m: number[]) => m.filter((head, tool) => head !== tool + 1).length;
   const feasible = all
-    .filter((m) => tools.every((req) => compatible(heads[m[req.toolIndex] - 1], req)))
+    .filter((m) =>
+      tools.every((req) => {
+        const candidate = byHead.get(m[req.toolIndex]);
+        return candidate !== undefined && compatible(candidate, req);
+      }),
+    )
     .sort((a, b) => changes(a) - changes(b) || a.join('').localeCompare(b.join('')));
 
   const demand = new Map<string, number>();

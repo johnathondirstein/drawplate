@@ -40,6 +40,13 @@ import {
 import { CAPTURED_BAYS } from '../data/u1CapturedHardware';
 import { archiveSettings } from '../lib/archiveSettings';
 import {
+  detectPairSystem,
+  isPrinterAddress,
+  PAIR_COMMANDS,
+  type PairSystem,
+  watchCommand,
+} from '../lib/basics';
+import {
   drawplateWorker,
   isEngineFailure,
   LARGE_FILE,
@@ -874,30 +881,31 @@ function Temperatures({
 const EXAMPLE_IP = '192.168.1.50';
 const REACH = ['This computer', 'Home Wi-Fi'] as const;
 
-/** A full IPv4 address, or a .local name. Nothing else goes into a command someone will paste. */
-function isPrinterAddress(value: string) {
-  return /^(\d{1,3}\.){3}\d{1,3}$/.test(value)
-    ? value.split('.').every((part) => Number(part) <= 255)
-    : /^[a-z0-9-]+(\.[a-z0-9-]+)*\.local$/i.test(value);
+function hasLeadingZeroOctet(value: string): boolean {
+  return /^(\d{1,3}\.){3}\d{1,3}$/.test(value) && value.split('.').some((p) => p.length > 1 && p.startsWith('0'));
 }
 
 function Connect() {
   const [ip, setIp] = useState(''),
-    [reach, setReach] = useState<(typeof REACH)[number]>(REACH[0]);
+    [reach, setReach] = useState<(typeof REACH)[number]>(REACH[0]),
+    [watchOs, setWatchOs] = useState<PairSystem>(() => detectPairSystem());
   const shared = reach === REACH[1];
+  const system = PAIR_COMMANDS.find((item) => item.id === watchOs) ?? PAIR_COMMANDS[0];
+  const shellLabel = system.id === 'linux' ? 'Terminal (bash or zsh)' : system.shell;
+  const folder = system.id === 'windows' ? '$HOME\\drawplate' : '~/drawplate';
   const address = ip.trim();
   const ipReady = isPrinterAddress(address);
+  const hasInvalidInput = Boolean(address && !ipReady);
   // Why the command cannot be copied yet. Empty once it can.
   const blocker = ipReady
     ? ''
-    : address
-      ? 'Enter the whole IP address, like ' + EXAMPLE_IP + ', to enable copy.'
+    : hasInvalidInput
+      ? hasLeadingZeroOctet(address)
+        ? 'Remove extra leading zeros, like ' + EXAMPLE_IP + ', to enable copy.'
+        : 'Enter the whole IP address (like ' + EXAMPLE_IP + ') or .local name to enable copy.'
       : "Enter your printer's IP address to enable copy.";
-  const run = `node cockpit/server.mjs --printer ${ipReady ? address : EXAMPLE_IP}`;
-  // The command asks for the PIN, so none is ever written into it or into the shell history.
-  const command = shared
-    ? `printf 'PIN, 8 or more characters: '; read -rs DRAWPLATE_PIN; echo; export DRAWPLATE_PIN; ${run} --host 0.0.0.0`
-    : run;
+  const commandTarget = ipReady ? address : hasInvalidInput ? '<printer-address>' : EXAMPLE_IP;
+  const command = watchCommand(system.id, commandTarget, shared);
   return (
     <section className="wrap watch-idea connect" id="connect" aria-labelledby="connect-title">
       <h2 id="connect-title" tabIndex={-1}>
@@ -917,36 +925,52 @@ function Connect() {
               placeholder={EXAMPLE_IP}
               spellCheck={false}
               autoComplete="off"
+              aria-invalid={hasInvalidInput || undefined}
+              aria-describedby="copy-blocker"
               value={ip}
               onChange={(e) => setIp(e.target.value)}
             />
           </label>
-          <p id="copy-blocker">
-            {address && !ipReady ? blocker : "It is on your printer's screen, under network settings."}
+          <p id="copy-blocker" role={hasInvalidInput ? 'alert' : undefined}>
+            {hasInvalidInput ? blocker : "It is on your printer's screen under network settings (an IP address or .local name)."}
           </p>
           <Segments label="Who can watch" visibleLabel="Who can watch" items={REACH} value={reach} set={setReach} />
         </li>
         <li>
-          <h3>Run this on a computer that stays on</h3>
+          <h3>Run this in {shellLabel} on a computer that stays on</h3>
+          <div className="seg" role="group" aria-label="Operating system">
+            {PAIR_COMMANDS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={item.id === system.id}
+                onClick={() => setWatchOs(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
           <div className="copy-line">
             <code>{command}</code>
             {!blocker ? (
               <Copy key={command} className="btn btn-raised" value={command} label="Copy command" />
             ) : (
-              <button type="button" className="btn btn-raised" disabled aria-describedby="copy-blocker">
+              <button type="button" className="btn btn-raised" disabled>
                 {address ? 'Copy command' : 'Type the address first'}
               </button>
             )}
           </div>
-          <p>It needs Node.js 20. Build Drawplate once, then run this in its folder.</p>
+          <p>
+            Needs Node.js 20 or newer (nodejs.org). The first run downloads Drawplate into <code>{folder}</code>;
+            later runs start right away.
+          </p>
           {shared && (
             <p>
-              The command asks for a PIN when it runs. Use at least 8 characters and keep it private. It is
-              written for macOS and Linux. On Windows, set DRAWPLATE_PIN first.
+              The command asks for a PIN when it runs. Use at least 8 characters and keep it private.
             </p>
           )}
           {REPO_PUBLIC && (
-            <RepoLink className="page-link" path="#readme">
+            <RepoLink className="page-link" path="#3-lan-cockpit-optional">
               Steps on GitHub
             </RepoLink>
           )}
@@ -955,7 +979,7 @@ function Connect() {
           <h3>Open the address it prints</h3>
           <p>
             {shared
-              ? "On your phone, open port 7894 at that computer's own address and add /watch. It uses plain HTTP, so only do this on a network you trust."
+              ? 'Open the "On your phone" address it prints (allow Node.js on private networks if your firewall asks). It uses plain HTTP, so only do this on Wi-Fi you trust.'
               : 'This page then shows your own printer.'}
           </p>
         </li>
@@ -1489,7 +1513,9 @@ export function WatchView({
           <h2 id="finer-title">The finer readings</h2>
           {readings.length > 0 && (
             <details className="watch-fold">
-              <summary className="btn btn-raised">Temperatures and events</summary>
+              <summary className="btn btn-raised">
+                {example ? 'Demo temperatures and events' : 'Temperatures and events'}
+              </summary>
               <Temperatures
                 swaps={example ? undefined : swapWords(status?.swaps)}
                 history={
@@ -1501,7 +1527,7 @@ export function WatchView({
               />
             </details>
           )}
-          <HeadFacts bays={rackBays} />
+          <HeadFacts bays={rackBays} demo={example && !captured} captured={example && captured} />
           <HardwareTelemetryStack health={health} example={example} />
         </section>
       )}

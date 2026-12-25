@@ -106,7 +106,16 @@ function useBedMesh(open: boolean, footprint: Footprint | undefined) {
   const { mesh, live, label, staleAdaptive } = useMesh(open);
   const part = footprint ?? EXAMPLE_FOOTPRINT;
   const { minX, maxX, minY, maxY } = part;
-  const [state, set] = useState<{ part: Footprint; report?: BedReport; problem?: boolean }>({
+  const spotKey = `${minX},${maxX},${minY},${maxY}`;
+  const [state, set] = useState<{
+    mesh: BedMesh;
+    spotKey: string;
+    part: Footprint;
+    report?: BedReport;
+    problem?: boolean;
+  }>({
+    mesh,
+    spotKey,
     part,
   });
   useEffect(() => {
@@ -124,21 +133,24 @@ function useBedMesh(open: boolean, footprint: Footprint | undefined) {
           : analyzeBedTopography(mesh, spot),
       )
       .then(
-        (report) => !stale && set({ part: spot, report }),
-        () => !stale && set({ part: spot, problem: true }),
+        (report) => !stale && set({ mesh, spotKey, part: spot, report }),
+        () => !stale && set({ mesh, spotKey, part: spot, problem: true }),
       );
     return () => {
       stale = true;
     };
-  }, [open, mesh, minX, maxX, minY, maxY]);
+  }, [open, mesh, spotKey, minX, maxX, minY, maxY]);
 
-  const { report, problem } = state;
+  const current = state.mesh === mesh && state.spotKey === spotKey ? state : undefined;
+  const report = current?.report;
+  const problem = current?.problem;
+  const activePart = current?.part ?? { minX, maxX, minY, maxY };
   const at = report?.optimalPlacement;
   const worth =
     !!at && at.warpReductionFactor >= WORTH_TIMES && Math.hypot(at.dxMm, at.dyMm) >= WORTH_MM;
   const overlay = useMemo(() => {
     if (!open || !report) return undefined;
-    const { part: f } = state;
+    const f = activePart;
     const moved =
       worth && at
         ? {
@@ -150,7 +162,7 @@ function useBedMesh(open: boolean, footprint: Footprint | undefined) {
         : undefined;
     const { minX, maxX, minY, maxY } = report.heatmapGrid;
     return { image: drawMesh(report, f, moved), minX, maxX, minY, maxY };
-  }, [open, report]);
+  }, [open, report, activePart, worth, at]);
 
   return {
     live,
@@ -159,7 +171,7 @@ function useBedMesh(open: boolean, footprint: Footprint | undefined) {
     report,
     problem,
     /** The part the report is about. */
-    part: state.part,
+    part: activePart,
     example: !footprint,
     worth,
     overlay,

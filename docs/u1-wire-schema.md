@@ -4,6 +4,8 @@ Clean-room reference of public HTTP GET JSON objects observed directly from a li
 
 ## Verified Moonraker Objects (`GET /printer/objects/query`)
 
+Core U1 hardware sensor and spool objects (see [Every Field the Cockpit Reads](#every-field-the-cockpit-reads) below for the complete per-field polling inventory including `bed_mesh`, `tmc2240 stepper_x`/`stepper_y`, `homing_precise_corexy`, `toolhead`, `print_stats`, `virtual_sdcard`, `heater_bed`, `configfile`, and `gcode_move`):
+
 | Object | Verified Fields | Notes |
 |---|---|---|
 | `extruder`, `extruder1`, `extruder2`, `extruder3` | `temperature`, `target`, `nozzle_diameter`, `nozzle_volume_type`, `state` (`PARKED`/`ACTIVATE`), `park_pin`, `active_pin`, `grab_valid_pin`, `activating_move`, `extruder_offset`, `switch_count`, `retry_count`, `error_count`, `pressure_advance` | Nozzle size (`0.4` / `0.6`) and hardware dock pins live directly on each extruder object. |
@@ -38,7 +40,7 @@ The cockpit only reads. It asks `GET /printer/objects/query` for the objects bel
 | `temperature_sensor cavity` | `temperature` |
 | `led cavity_led` | `color_data` |
 | `exclude_object` | `current_object`, `excluded_objects` |
-| `tmc2240 stepper_x`, `tmc2240 stepper_y` | `mcu_phase_offset`, `phase_offset_position`, `temperature` |
+| `tmc2240 stepper_x`, `tmc2240 stepper_y` | `mcu_phase_offset`, `phase_offset_position`, `temperature`, `drv_status.sg_result` |
 | `homing_precise_corexy` | `c_a_full_phase`, `c_b_full_phase`, `calibrated_origin` |
 | `bed_mesh` | `profile_name`, `mesh_min`, `mesh_max`, `probed_matrix`, `mesh_matrix`, and in `profiles.default`: `points` and `mesh_params` |
 | `configfile` | In `settings`: `nozzle_diameter` of each extruder, and `bed_mesh.fade_end` |

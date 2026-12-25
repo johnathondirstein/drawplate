@@ -8,9 +8,11 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { findProgram } from '../cli-tools.mjs';
 import { BADGE_KINDS, buildBadge, buildTotem, buildWled } from '../ecosystem.mjs';
-import { createCockpitServer } from '../server.mjs';
+import { createCockpitServer, listenUrls } from '../server.mjs';
 import { statusQuery } from '../u1-telemetry.mjs';
+import { crc32 } from '../zip.mjs';
 
 const COCKPIT_DIR = fileURLToPath(new URL('..', import.meta.url));
 const fixture = (...name) => fs.readFileSync(path.join(COCKPIT_DIR, '..', 'fixtures', ...name));
@@ -571,4 +573,34 @@ test('patch: a file for an 0.8 mm nozzle says it was not checked, and why', asyn
     .replace(/^; nozzle_diameter = .*$/m, '; nozzle_diameter = 0.8,0.8,0.8,0.8');
   const body = await (await post(base, '/v1/patch', wide)).json();
   assert.match(body.notFixed, /Drawplate checks 0\.4 and 0\.6 mm nozzles.*0\.8 mm nozzle, so it was not checked/);
+});
+
+test('findProgram falls back to a pre-built root binary beside cockpit/ when target/ is absent', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drawplate-find-cli-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const exe = process.platform === 'win32' ? 'drawplate.exe' : 'drawplate';
+  const rootBin = path.join(tmp, exe);
+  fs.writeFileSync(rootBin, '#!/bin/sh\n', { mode: 0o755 });
+  assert.equal(findProgram({ env: {}, repo: tmp }), rootBin);
+
+  const targetBin = path.join(tmp, 'target', 'release', exe);
+  fs.mkdirSync(path.dirname(targetBin), { recursive: true });
+  fs.writeFileSync(targetBin, '#!/bin/sh\n', { mode: 0o755 });
+  assert.equal(findProgram({ env: {}, repo: tmp }), targetBin);
+});
+
+test('start-up: non-loopback --host enforces 8-character PIN floor, prints phone LAN URLs, and crc32 matches IEEE 802.3', async () => {
+  assertPlainRefusal(await startCli(['--demo', '--host', '0.0.0.0', '--pin', 'short77']), /shorter than 8 characters/);
+  assert.throws(() => createCockpitServer({ demo: true, host: '0.0.0.0', pin: '1234567' }), /shorter than 8 characters/);
+  const urls = listenUrls('0.0.0.0', 7894, {
+    lo0: [{ family: 'IPv4', internal: true, address: '127.0.0.1' }],
+    en0: [
+      { family: 'IPv4', internal: false, address: '192.168.1.42' },
+      { family: 'IPv6', internal: false, address: 'fe80::1' },
+    ],
+  });
+  assert.equal(urls.primary, 'http://127.0.0.1:7894/watch');
+  assert.deepEqual(urls.lan, ['http://192.168.1.42:7894/watch']);
+  assert.deepEqual(listenUrls('127.0.0.1', 7894, {}), { primary: 'http://127.0.0.1:7894/watch', lan: [] });
+  assert.equal(crc32(Buffer.from('123456789', 'ascii')), 0xcbf43926);
 });

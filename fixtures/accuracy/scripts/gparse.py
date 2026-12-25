@@ -77,7 +77,7 @@ class Parsed:
                 if a:
                     accel = float(a.group(1))
         self.e_rel = e_rel
-        self.first_tool = next((int(l[1]) for l in self.L if re.fullmatch(r'T[0-3]', l)), 0)
+        self.first_tool = next((int(l.strip()[1]) for l in self.L if re.fullmatch(r'T[0-3]', l.strip())), 0)
 
     def nlayers(self):
         return len(self.layer_start)
