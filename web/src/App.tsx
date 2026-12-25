@@ -117,7 +117,10 @@ export default function App() {
         flushSync(() => setRoute(next));
         if (scrollAndFocus) window.scrollTo(0, 0);
       });
-      vt.finished.finally(focusMain);
+      const settle = () => {
+        if (pathRef.current === next.path) focusMain();
+      };
+      vt.finished.then(settle, settle);
     } else {
       setRoute(next);
       if (scrollAndFocus) {

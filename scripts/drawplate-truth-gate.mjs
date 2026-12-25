@@ -587,6 +587,10 @@ check('Real hardware proof assets and facts.json physicalPrintStatus agree', () 
       `Duplicate or unreferenced raster ${staleMedia} must not bloat web/public/media`,
     );
   }
+  const serverMjs = read('cockpit/server.mjs');
+  for (const ext of ['.webp', '.jpg', '.png', '.svg', '.mp4', '.woff2', '.wasm']) {
+    assert(serverMjs.includes(`'${ext}':`), `cockpit/server.mjs MIME_TYPES must map ${ext} under nosniff`);
+  }
   const empTs = read('web/src/data/empiricalProof.ts');
   assert(
     empTs.includes('mean: 5.79') && empTs.includes('mean: 3.22') && empTs.includes("resVal: '1.80x'"),
