@@ -5,7 +5,7 @@ One Rust engine sits behind every surface below. It contains no `unsafe` code.
 | Input | CLI | WASM and SDK | Browser workbench | HTTP API | MCP |
 |---|---|---|---|---|---|
 | `.gcode` | verify, audit-run, and the file commands in section 4 | verify, patch, audit-run | yes | verify, patch | verify, patch, audit-run, and the file tools in section 6 |
-| `.3mf` project | convert, split, preview | convert, split, move in XY | yes | convert | convert, move in XY |
+| `.3mf` project | convert, split, preview, fit-check (`--project`) | convert, split, move in XY | yes | convert | convert, move in XY |
 | `.gcode.3mf` sliced archive | verify, and the file commands in section 4 | inspect, extract a plate | yes | verify, patch (`plate`) | verify, patch, audit-run (`plate`), and the file tools in section 6 |
 | `.stl` (binary or ASCII) | no | convert | yes | convert (`head`, `scale`) | convert (`targetHead`, `unitScale`) |
 
@@ -215,8 +215,11 @@ drawplate receipt verify print.gcode receipt.json
 drawplate convert input.3mf --out u1.3mf [--nozzle 0.4|0.6] [--enable-supports] [--promote-support]
 drawplate split input.3mf --out-dir split_plates --nozzle 0.6 [--polymers PETG-CF,PETG,PLA,TPU]
 drawplate audit-run print.gcode --telemetry telemetry.jsonl [--peel-receipt peel.json] --json
+drawplate pair-orca [--status|--unpair] [--profile-dir <abs-path>] [--hook <path>] [--json]
 drawplate peel-test --out-dir scratch/peel-test --nozzle 0.6 --polymers PLA,PETG,PLA,TPU
 drawplate preview u1.3mf --out xray.png
+drawplate reference-3mf --out reference.3mf
+drawplate ripcord-test-plate --out-dir scratch/ripcord
 drawplate prove --offline
 
 drawplate surface-promise plate.gcode.3mf --interface PETG [--forbid PLA] [--layer 41] [--support-heads 2]
@@ -254,6 +257,10 @@ Swap time in `swap-bill` is an estimate unless you pass a measured `--swap-secon
 
 `my-u1-fit` reads a saved reply from
 `GET /printer/objects/query?extruder&extruder1&extruder2&extruder3&toolhead&print_task_config`. It never contacts a printer.
+
+### Snapmaker Orca Pairing (`drawplate pair-orca`)
+
+Installs, inspects (`--status`), or removes (`--unpair`) two U1 process presets (`Drawplate Safe 0.6mm U1.json` and `Drawplate Safe 0.4mm U1.json`) wired to Drawplate's post-processing hook script. Automatically resolves the active signed-in Snapmaker Orca user profile (`app.preset_folder` in `Snapmaker_Orca.conf`) before falling back to `default`, tracks preset SHA-256 digests in `.drawplate-pair.json`, and preserves user-modified presets on `--unpair`. Pass `--json` for the structured readiness report (`paired`, `hookReady`, `verifierReady`, `activeAccount`, `pairedReady`).
 
 ### Fit Check (`drawplate fit-check`)
 

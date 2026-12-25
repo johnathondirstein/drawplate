@@ -139,6 +139,9 @@ mkdir -p scratch
 # See what causes the head changes
 ./target/release/drawplate swap-bill fixtures/gcode/mixed-06.gcode
 
+# Install or check Snapmaker Orca U1 presets + post-slice verification hook
+./target/release/drawplate pair-orca --status
+
 # Run all 18 offline proofs
 ./target/release/drawplate prove --offline
 ```

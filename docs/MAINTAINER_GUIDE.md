@@ -25,14 +25,14 @@ Open a Pull Request on GitHub, wait for the green **CI** checkmark, and choose *
 
 ## 2. Cutting a New Release (Automatic Binaries + Notes)
 
-1. Keep `[workspace.package] version = "0.1.0"` in root `Cargo.toml` for patch releases under receipt ruleset 5 (`drawplate-u1-core` embeds `CARGO_PKG_VERSION` in `FlightCheckClaim`, so changing it changes every published receipt SHA-256). Bump `Cargo.toml` `version` only when introducing a new `RECEIPT_RULESET` and re-sealing published receipt hashes in `spec/facts.json`.
-2. Move items from `[Unreleased]` into `[0.1.2] - YYYY-MM-DD` in `CHANGELOG.md`.
+1. Keep `[workspace.package] version = "0.1.0"` in root `Cargo.toml` for releases under receipt ruleset 5 (`drawplate-u1-core` embeds `CARGO_PKG_VERSION` in `FlightCheckClaim`, so changing it changes every published receipt SHA-256). Bump `Cargo.toml` `version` only when introducing a new `RECEIPT_RULESET` and re-sealing published receipt hashes in `spec/facts.json`. Note: if any file under `crates/` changed, measure a fresh sealed accuracy set and update `spec/facts.json` (`accuracy.engineSourceTree`) first so `node scripts/drawplate-truth-gate.mjs --full` passes.
+2. Move items from `[Unreleased]` into `[0.x.y] - YYYY-MM-DD` (for example `[0.2.1] - YYYY-MM-DD`) in `CHANGELOG.md`.
 3. Merge that PR into `main`, then tag and push:
 
 ```bash
 git checkout main && git pull
-git tag -a v0.1.2 -m "Release v0.1.2"
-git push origin v0.1.2
+git tag -a v0.2.1 -m "Release v0.2.1"
+git push origin v0.2.1
 ```
 
 GitHub Actions (`.github/workflows/release.yml`) automatically builds macOS (Apple Silicon), Linux (`x86_64`), and Windows (`x86_64`) binaries, packages them with `SHA256SUMS.txt`, and publishes a GitHub Release.

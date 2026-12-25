@@ -18,7 +18,7 @@ Before writing code, UI copy, or documentation, read `spec/facts.json` and `AGEN
 - If a real build, slice, or live Snapmaker U1 run changes a fact, update `spec/facts.json` first, then update the referencing code/docs/fixtures in the same turn.
 
 ### 2. Enforce the Ratchet Law (Never Let an Audit Bug Happen Twice)
-Whenever ANY audit (Opus 5.6, Sonnet 5.6, Astra 6.3, Gemini, or live U1 hardware test) discovers an issue:
+Whenever ANY audit (Claude Opus 5.6, Claude Sonnet 5.6, GPT-6.3 Astra, Gemini 4, or live U1 hardware test) discovers an issue:
 1. Fix the root cause (not a symptom).
 2. Add a permanent automated check:
    - Doc / number / copy / CSP / security mismatch -> add an assertion to `scripts/drawplate-truth-gate.mjs`.
@@ -45,12 +45,12 @@ Whenever ANY audit (Opus 5.6, Sonnet 5.6, Astra 6.3, Gemini, or live U1 hardware
 
 ### 4. Multi-Agent Board Agreement
 - **Single-writer per lane:** Lead owns `spec/facts.json` and shared contracts; parallel workers take disjoint file scopes.
-- **Cross-family disproof:** The author model never certifies its own milestone. Have a second model family inspect raw diffs, test stdout, and screenshots before sign-off.
+- **Cross-family disproof:** The authoring model family never certifies its own milestone. Have a second model family inspect raw diffs, test stdout, and screenshots before sign-off.
 - **Hardware pre-flight (live U1):** Before anyone uploads or starts ANY print, confirm each of these. A step you could not do counts as failed:
   1. The printer is idle and reports no exception.
   2. Every head the file uses is loaded, and its material, nozzle and RFID limits fit the file. The tag's first-layer temperature counts too.
-  3. `drawplate verify` says `PASS`, and you have read its notes.
-  4. `drawplate my-u1-fit` says the moves and nozzles fit this machine.
+  3. `drawplate verify` says `PASS`, and you have read its notes (`drawplate pair-orca --status` confirms `paired_ready: true` when slicing through paired Orca presets).
+  4. `drawplate my-u1-fit` says the moves and nozzles fit this machine, and when a `.3mf` mesh is available for dimensional/opening/thin-wall/painted-detail parts, `drawplate fit-check` reports no `problem` (remembering `fit-check` is a software-proven path-vs-mesh check, not a physical print-fit guarantee).
   5. Layer 1, with its brim and prime tower, stays inside `[22..248] x [24..248]` and inside the probed `bed_mesh`.
   6. The materials on Layer 1 share a bed temperature. If they do not, use `drawplate split`.
   7. On Textured PEI the first-layer line width is at least 119% of the nozzle, and no elephant-foot or brim-gap note is open.

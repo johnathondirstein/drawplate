@@ -16,6 +16,7 @@ body:
       options:
         - Browser Workbench (WASM)
         - G-Code Verifier (CLI / Core)
+        - Path-vs-Mesh Fit Check & Orca Pairing (CLI)
         - .3mf / .stl Converter & 6-Panel X-Ray
         - Read-Only LAN Cockpit
         - Local HTTP API or MCP Server
@@ -25,7 +26,7 @@ body:
     id: setup
     attributes:
       label: Snapmaker U1 Setup
-      placeholder: "e.g., 4x 0.6 mm Hardened Steel, PLA / PETG / PLA / TPU, Snapmaker Orca 2.4.2"
+      placeholder: "e.g., 4x 0.6 mm Hardened Steel, PLA / PETG / PLA / TPU, Snapmaker Orca 2.4.3"
     validations:
       required: true
   - type: textarea

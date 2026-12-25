@@ -4,6 +4,7 @@
 
 | Version | Supported |
 |---|---|
+| `0.2.x` | Yes |
 | `0.1.x` | Yes |
 
 ## Reporting a Vulnerability
@@ -22,7 +23,8 @@ reports within 72 hours.
   - 256 MB of G-code in one plate in the browser, the local server and the assistant tools
   - 2 GB in all on the command line
   - 256 MB in all in the seven assistant file tools
-- `.3mf` geometry: at most 4,096 expanded instances and 2,000,000 triangles.
+- `.3mf` geometry: at most 4,096 expanded instances, 2,000,000 triangles, and 32 MiB of expanded split-paint data.
+- Path-vs-mesh fit check (`drawplate fit-check`): at most 1,500,000 G-code lines in WebAssembly (6,000,000 on the command line), bounded spatial-grid coarsening, 4,096 split-paint pieces per face (1,000,000 in WebAssembly / 4,000,000 native per plate), and 300,000 / 500,000 outline samples per layer. Inputs exceeding a rule cap report `notChecked` (exit `2`) rather than truncating silently.
 - `.stl`: at most 64 MiB and 500,000 triangles.
 - G-code: bounded grid traversal, arc radius (10,000 mm) and arc chords (16,384).
   Archives and binary files passed as G-code are rejected.

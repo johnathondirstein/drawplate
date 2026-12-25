@@ -9,6 +9,8 @@
 - [ ] `cargo test --workspace --locked`
 - [ ] `cargo run -p drawplate-cli -- prove --offline` (18/18)
 - [ ] `cargo build -p drawplate-cli && node --test cockpit/test/*.test.mjs` (after the WASM build)
+- [ ] `npm --prefix web test`
+- [ ] `node scripts/drawplate-truth-gate.mjs --full` (includes `--artifacts` and sealed accuracy recount)
 - [ ] WASM build tested (if `drawplate-wasm` or `web/` changed)
 
 ## Invariants Checked
