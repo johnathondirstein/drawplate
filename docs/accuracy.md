@@ -59,7 +59,7 @@ Our U1 reports a Y range up to 335 mm ([saved reading](../fixtures/u1/u1_hardwar
 
 **4 of the 14 stacked misses also failed with `VOLUMETRIC_OVERFLOW`.** Allowing the travel would therefore fix 10 of them, not all 14.
 
-- In 3 files with TPU on PETG, the slicer pushes TPU out at 20 mm³/s on the prime tower at a head change. Drawplate allows at most 15 there.
+- In 3 files with TPU on PETG, the slicer pushes TPU out at 18 to 20 mm³/s on the prime tower at a head change. Drawplate allows at most 15 there.
 - In 1 file with PETG-CF on PLA, prime tower lines run at 12.73 mm³/s where the PLA preset allows 12. Our labels let a stock tower line go 10% over. Drawplate allows 3%.
 
 **The other 3 wrong answers are side-by-side plates of PLA with TPU (31 of 34 passed) that failed with `VOLUMETRIC_OVERFLOW`.** At each head change on the prime tower, Snapmaker Orca 2.4.3 rams `Snapmaker TPU @U1 0.4 nozzle` at 20 to 30 mm³/s (its preset's stock ramming speed), while every part and ordinary tower move stays at or below the preset's 10.5 mm³/s limit. Our label rules treat stock tool-change ramming on the prime tower as healthy; Drawplate allows at most 15 mm³/s for TPU there.

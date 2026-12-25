@@ -86,9 +86,9 @@ export function Measured({ limits, children }: { limits?: ReactNode; children?: 
     unsureFailed,
   } = ACCURACY;
   const wrongDetail =
-    missedSideBySideFlow > 0
-      ? `The ${missed} wrong answers are false alarms on plates that mix two materials: ${missedStacked} with one material stacked on another, where the nozzle travels past the back edge of the area Drawplate allows without printing there (${missedStackedOverFlowLimit} of those also ${missedStackedOverFlowLimit === 1 ? 'goes' : 'go'} over a flow limit), and ${missedSideBySideFlow} with PLA beside TPU, where stock prime-tower ramming goes over Drawplate’s TPU flow limit.`
-      : `The ${missed} wrong answers are false alarms on plates with one material stacked on another: the nozzle travels past the back edge of the area Drawplate allows, without printing there. ${missedOverFlowLimit} of them also ${missedOverFlowLimit === 1 ? 'goes' : 'go'} over a flow limit.`;
+    Number(missedSideBySideFlow) > 0
+      ? `The ${missed} wrong answers are false alarms on plates that mix two materials: ${missedStacked} with one material stacked on another, where the nozzle travels past the back edge of the area Drawplate allows without printing there (${missedStackedOverFlowLimit} of those also ${Number(missedStackedOverFlowLimit) === 1 ? 'goes' : 'go'} over a flow limit), and ${missedSideBySideFlow} with PLA beside TPU, where stock prime-tower ramming goes over Drawplate’s TPU flow limit.`
+      : `The ${missed} wrong answers are false alarms on plates with one material stacked on another: the nozzle travels past the back edge of the area Drawplate allows, without printing there. ${missedOverFlowLimit} of them also ${Number(missedOverFlowLimit) === 1 ? 'goes' : 'go'} over a flow limit.`;
   return (
     <section className="wrap dev-score" id="accuracy" aria-labelledby="accuracy-title">
       <div className="dev-words">

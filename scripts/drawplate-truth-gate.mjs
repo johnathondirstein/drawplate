@@ -493,6 +493,24 @@ check('Accuracy: README, judge guide, docs and page say what spec/facts.json say
   );
   // Every other score in the document is one of the recorded ones.
   const table = readCsv(read(a.tablePath));
+  const tpuRammingPhrase = (filterFn) => {
+    const rates = [];
+    for (const r of table.filter((row) => row.label === 'must pass' && row.failures.split(' ').includes('VOLUMETRIC_OVERFLOW') && filterFn(row))) {
+      const tpuHeads = new Set([...r.how_made.matchAll(/\b(T\d) "[^"]*TPU[^"]*"/g)].map((m) => m[1]));
+      for (const [, head, rateStr] of r.how_made.matchAll(/\b(T\d) limit [\d.]+, tool-change ramming ([\d.]+)/g)) {
+        const rate = Number(rateStr);
+        if (tpuHeads.has(head) && rate > 15.001) rates.push(Math.round(rate));
+      }
+    }
+    if (!rates.length) return null;
+    const lo = Math.min(...rates);
+    const hi = Math.max(...rates);
+    return lo === hi ? `at ${lo} mm³/s` : `at ${lo} to ${hi} mm³/s`;
+  };
+  const stackedTpuSpan = tpuRammingPhrase((r) => /-base-.*tpu/.test(r.id));
+  const sideTpuSpan = tpuRammingPhrase((r) => !/-base-/.test(r.id) && /tpu/.test(r.id));
+  if (stackedTpuSpan) says(a.docPath, `pushes TPU out ${stackedTpuSpan} on the prime tower`);
+  if (sideTpuSpan) says(a.docPath, `${sideTpuSpan} (its preset's stock ramming speed)`);
   const group = (test) => {
     const rows = table.filter((r) => r.label !== 'unsure' && test(r));
     return `${rows.filter((r) => (r.label === 'must pass') === (r.verdict === 'PASS')).length} of ${rows.length}`;
