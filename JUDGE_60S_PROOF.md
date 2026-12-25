@@ -20,7 +20,7 @@ From a `git clone` (or `main`-branch ZIP download) of this repository, unpack th
 New-Item -ItemType Directory -Force scratch\bin | Out-Null
 Remove-Item scratch\bin\drawplate.exe -ErrorAction SilentlyContinue
 curl.exe -fLo scratch\bin\drawplate.zip https://github.com/johnathondirstein/drawplate/releases/latest/download/drawplate-windows-x86_64.zip
-if ($LASTEXITCODE -eq 0) { Expand-Archive -Force scratch\bin\drawplate.zip scratch\bin; Remove-Item scratch\bin\drawplate.zip }
+if ($LASTEXITCODE -eq 0) { $ProgressPreference = 'SilentlyContinue'; Expand-Archive -Force scratch\bin\drawplate.zip scratch\bin; Remove-Item scratch\bin\drawplate.zip }
 .\scratch\bin\drawplate.exe verify fixtures/gcode/stock-pla-cube-pass.gcode
 .\scratch\bin\drawplate.exe verify fixtures/gcode/tpu-spike-06.gcode
 .\scratch\bin\drawplate.exe passport fixtures/judge_kit/bushing_clean.gcode.3mf
@@ -181,7 +181,7 @@ Expected result: `375/375` passing, covering read-only HTTP (`405` on mutating m
   ```
 - **Windows (PowerShell):**
   ```powershell
-  New-Item -ItemType Directory -Force "$HOME\drawplate" | Out-Null; Set-Location -ErrorAction Stop "$HOME\drawplate"; if (-not (Test-Path "web\dist\.cockpit-v0.3.0")) { curl.exe -fLo drawplate-cockpit.zip https://github.com/johnathondirstein/drawplate/releases/download/v0.3.0/drawplate-cockpit.zip; if ($LASTEXITCODE -eq 0) { Expand-Archive -Force drawplate-cockpit.zip .; Remove-Item drawplate-cockpit.zip } }; if (Test-Path "web\dist\.cockpit-v0.3.0") { node cockpit/server.mjs --demo --port 7896 }
+  New-Item -ItemType Directory -Force "$HOME\drawplate" | Out-Null; Set-Location -ErrorAction Stop "$HOME\drawplate"; if (-not (Test-Path "web\dist\.cockpit-v0.3.0")) { curl.exe -fLo drawplate-cockpit.zip https://github.com/johnathondirstein/drawplate/releases/download/v0.3.0/drawplate-cockpit.zip; if ($LASTEXITCODE -eq 0) { $ProgressPreference = 'SilentlyContinue'; Expand-Archive -Force drawplate-cockpit.zip .; Remove-Item drawplate-cockpit.zip } }; if (Test-Path "web\dist\.cockpit-v0.3.0") { node cockpit/server.mjs --demo --port 7896 }
   ```
 
 Or from a built clone (after Step 0):

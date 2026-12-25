@@ -420,13 +420,39 @@ export async function verifyPackedCockpit(tarGzPath, zipPath, root = ROOT) {
   fs.mkdirSync(tmpDir, { recursive: true });
 
   let child = null;
+  const sysRoot = process.env.SystemRoot || process.env.SYSTEMROOT || 'C:\\Windows';
+  const progFiles = process.env.ProgramFiles || 'C:\\Program Files';
   try {
     if (process.platform === 'win32') {
-      execFileSync(
-        'powershell.exe',
-        ['-NoProfile', '-Command', `Expand-Archive -Force -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${tmpDir.replace(/'/g, "''")}'`],
-        { stdio: 'pipe' },
+      // Strip PowerShell 7 PSModulePath entries (e.g. when invoked from pwsh on GitHub Actions)
+      // so Windows PowerShell 5.1 (.NET Framework 4.8) loads its built-in 2-arg ExtractToDirectory
+      // Microsoft.PowerShell.Archive module instead of PowerShell 7's 3-arg .NET Core module.
+      const psEnv = Object.fromEntries(
+        Object.entries(process.env).filter(([k]) => k.toLowerCase() !== 'psmodulepath'),
       );
+      psEnv.PSModulePath = [
+        `${sysRoot}\\System32\\WindowsPowerShell\\v1.0\\Modules`,
+        `${progFiles}\\WindowsPowerShell\\Modules`,
+      ].join(';');
+      try {
+        execFileSync(
+          'powershell.exe',
+          [
+            '-NoProfile',
+            '-NonInteractive',
+            '-Command',
+            [
+              "$ProgressPreference = 'SilentlyContinue'",
+              "$ErrorActionPreference = 'Stop'",
+              `Expand-Archive -Force -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${tmpDir.replace(/'/g, "''")}'`,
+            ].join('; '),
+          ],
+          { stdio: 'pipe', env: psEnv },
+        );
+      } catch (err) {
+        const detail = err?.stderr?.toString('utf8')?.trim() || err?.stdout?.toString('utf8')?.trim() || err.message;
+        throw new Error(`PowerShell Expand-Archive failed: ${detail}`);
+      }
     } else {
       execFileSync('tar', ['-xzf', tarGzPath, '-C', tmpDir], { stdio: 'pipe' });
     }
@@ -444,12 +470,25 @@ export async function verifyPackedCockpit(tarGzPath, zipPath, root = ROOT) {
       });
     });
 
+    const childEnv =
+      process.platform === 'win32'
+        ? {
+            PATH: process.env.PATH || process.env.Path || '',
+            SystemRoot: sysRoot,
+            SYSTEMROOT: sysRoot,
+            WINDIR: process.env.WINDIR || sysRoot,
+            TEMP: os.tmpdir(),
+            TMP: os.tmpdir(),
+            PATHEXT: process.env.PATHEXT || '.COM;.EXE;.BAT;.CMD',
+          }
+        : { PATH: process.env.PATH || '' };
+
     const baseUrl = await new Promise((resolve, reject) => {
       let stdout = '';
       let stderr = '';
       child = spawn(process.execPath, [path.join(tmpDir, 'cockpit', 'server.mjs'), '--demo', '--port', String(freePort)], {
         cwd: tmpDir,
-        env: { PATH: process.env.PATH || '' },
+        env: childEnv,
         stdio: ['ignore', 'pipe', 'pipe'],
       });
       const timer = setTimeout(() => reject(new Error(`Timed out booting unpacked cockpit.\n${stdout}\n${stderr}`)), 10_000);
@@ -535,8 +574,11 @@ export async function verifyPackedCockpit(tarGzPath, zipPath, root = ROOT) {
     if (child.exitCode !== null || child.signalCode !== null) {
       throw new Error(`Unpacked cockpit crashed after /v1/verify (${child.exitCode ?? child.signalCode})`);
     }
-    child.kill('SIGTERM');
     await new Promise((resolve) => {
+      if (child.exitCode !== null || child.signalCode !== null) {
+        resolve();
+        return;
+      }
       const killTimer = setTimeout(() => {
         try {
           child.kill('SIGKILL');
@@ -547,14 +589,18 @@ export async function verifyPackedCockpit(tarGzPath, zipPath, root = ROOT) {
         clearTimeout(killTimer);
         resolve();
       });
+      child.kill('SIGTERM');
     });
     if (process.platform !== 'win32' && (child.exitCode !== 0 || child.signalCode !== null)) {
       throw new Error(`Unpacked cockpit did not exit cleanly on SIGTERM (code=${child.exitCode}, signal=${child.signalCode})`);
     }
   } finally {
     if (child && child.exitCode === null && child.signalCode === null) {
-      child.kill('SIGTERM');
       await new Promise((resolve) => {
+        if (child.exitCode !== null || child.signalCode !== null) {
+          resolve();
+          return;
+        }
         const killTimer = setTimeout(() => {
           try {
             child.kill('SIGKILL');
@@ -565,6 +611,7 @@ export async function verifyPackedCockpit(tarGzPath, zipPath, root = ROOT) {
           clearTimeout(killTimer);
           resolve();
         });
+        child.kill('SIGTERM');
       });
     }
     fs.rmSync(parentTmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

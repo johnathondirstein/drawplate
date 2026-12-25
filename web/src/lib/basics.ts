@@ -10,7 +10,7 @@ export const REPO_PUBLIC = true;
  */
 export const PAIR_ON_A_MAC = `mkdir -p ~/drawplate && cd ~/drawplate && curl -fLo drawplate.tgz ${REPO_URL}/releases/latest/download/drawplate-macos-arm64.tar.gz && tar -xzf drawplate.tgz && rm -f drawplate.tgz && ./drawplate pair-orca`;
 /** Downloads the 64-bit Windows CLI archive with built-in `curl.exe` (`-f` stops on HTTP errors), unpacks into `$HOME\drawplate`, and pairs Snapmaker Orca. */
-export const PAIR_ON_WINDOWS = `New-Item -ItemType Directory -Force "$HOME\\drawplate" | Out-Null; Set-Location -ErrorAction Stop "$HOME\\drawplate"; curl.exe -fLo drawplate.zip ${REPO_URL}/releases/latest/download/drawplate-windows-x86_64.zip; if ($LASTEXITCODE -eq 0) { Expand-Archive -Force drawplate.zip .; Remove-Item drawplate.zip; .\\drawplate.exe pair-orca }`;
+export const PAIR_ON_WINDOWS = `New-Item -ItemType Directory -Force "$HOME\\drawplate" | Out-Null; Set-Location -ErrorAction Stop "$HOME\\drawplate"; curl.exe -fLo drawplate.zip ${REPO_URL}/releases/latest/download/drawplate-windows-x86_64.zip; if ($LASTEXITCODE -eq 0) { $ProgressPreference = 'SilentlyContinue'; Expand-Archive -Force drawplate.zip .; Remove-Item drawplate.zip; .\\drawplate.exe pair-orca }`;
 /** Downloads the 64-bit Linux (`x86_64`) CLI archive into `~/drawplate` and pairs Snapmaker Orca. */
 export const PAIR_ON_LINUX = `mkdir -p ~/drawplate && cd ~/drawplate && curl -fLo drawplate.tgz ${REPO_URL}/releases/latest/download/drawplate-linux-x86_64.tar.gz && tar -xzf drawplate.tgz && rm -f drawplate.tgz && ./drawplate pair-orca`;
 
@@ -61,7 +61,7 @@ export function isPrinterAddress(value: string): boolean {
 export function watchCommand(system: PairSystem, printer: string, shared: boolean): string {
   const target = isPrinterAddress(printer) ? printer : "'<printer-address>'";
   if (system === 'windows') {
-    const setup = `New-Item -ItemType Directory -Force "$HOME\\drawplate" | Out-Null; Set-Location -ErrorAction Stop "$HOME\\drawplate"; if (-not (Test-Path "${COCKPIT_MARKER_WIN}")) { curl.exe -fLo drawplate-cockpit.zip ${COCKPIT_ZIP_URL}; if ($LASTEXITCODE -eq 0) { Expand-Archive -Force drawplate-cockpit.zip .; Remove-Item drawplate-cockpit.zip } }; if (Test-Path "${COCKPIT_MARKER_WIN}")`;
+    const setup = `New-Item -ItemType Directory -Force "$HOME\\drawplate" | Out-Null; Set-Location -ErrorAction Stop "$HOME\\drawplate"; if (-not (Test-Path "${COCKPIT_MARKER_WIN}")) { curl.exe -fLo drawplate-cockpit.zip ${COCKPIT_ZIP_URL}; if ($LASTEXITCODE -eq 0) { $ProgressPreference = 'SilentlyContinue'; Expand-Archive -Force drawplate-cockpit.zip .; Remove-Item drawplate-cockpit.zip } }; if (Test-Path "${COCKPIT_MARKER_WIN}")`;
     return shared
       ? `${setup} { $s = Read-Host -AsSecureString 'PIN, 8 or more characters'; $env:DRAWPLATE_PIN = [Net.NetworkCredential]::new('', $s).Password; try { node cockpit/server.mjs --printer ${target} --host 0.0.0.0 } finally { Remove-Item Env:DRAWPLATE_PIN -ErrorAction SilentlyContinue } }`
       : `${setup} { node cockpit/server.mjs --printer ${target} }`;

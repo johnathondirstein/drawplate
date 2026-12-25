@@ -1163,6 +1163,14 @@ check('Judge kit & cross-platform pairing: clean-room .3mf/.gcode.3mf fixtures a
   assert(/PAIR_ON_WINDOWS = `[^`]*\/releases\/latest\/download\/drawplate-windows-x86_64\.zip; if \(\$LASTEXITCODE -eq 0\) \{[^`]*pair-orca \}`/.test(basics), 'PAIR_ON_WINDOWS mismatch');
   assert(/PAIR_ON_LINUX = `[^`]*curl -fLo drawplate\.tgz [^`]*\/releases\/latest\/download\/drawplate-linux-x86_64\.tar\.gz && tar -xzf drawplate\.tgz && rm -f drawplate\.tgz && \.\/drawplate pair-orca`/.test(basics), 'PAIR_ON_LINUX mismatch');
   assert(basics.includes('drawplate-cockpit.tar.gz') && basics.includes('drawplate-cockpit.zip'), 'basics.ts must export drawplate-cockpit archive URLs');
+  assert(
+    basics.includes("$ProgressPreference = 'SilentlyContinue'") &&
+      read('scripts/package-cockpit.mjs').includes("$ProgressPreference = 'SilentlyContinue'") &&
+      read('scripts/package-cockpit.mjs').includes("$ErrorActionPreference = 'Stop'") &&
+      read('scripts/package-cockpit.mjs').includes('psEnv.PSModulePath') &&
+      read('scripts/package-cockpit.mjs').includes('SystemRoot: sysRoot'),
+    'package-cockpit.mjs must disable Write-Progress, isolate Windows PowerShell 5.1 PSModulePath from pwsh 7, and pass SystemRoot for Winsock',
+  );
   assert(/export function watchCommand\(/.test(basics) && /export function isPrinterAddress\(/.test(basics), 'basics.ts must export watchCommand and isPrinterAddress');
   assert(!read('web/src/pages/Tools.tsx').includes('Build Drawplate once'), 'Tools.tsx must not require compiling Drawplate for /watch');
   const indexHtml = read('web/index.html');
