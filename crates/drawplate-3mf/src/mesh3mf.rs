@@ -98,9 +98,10 @@ pub fn load_3mf_scene_from_bytes(bytes: &[u8]) -> Result<Scene3mf, String> {
 }
 
 const ROOT_MODEL_PATH: &str = "3d/3dmodel.model";
-const MAX_TOTAL_TRIANGLES: usize = 2_000_000;
+/// The most triangles a project may hold, with every copy of a part counted.
+pub const MAX_TOTAL_TRIANGLES: usize = 2_000_000;
 /// Three separate points per triangle, the most a mesh without shared points needs.
-const MAX_TOTAL_POINTS: usize = 3 * MAX_TOTAL_TRIANGLES;
+pub const MAX_TOTAL_POINTS: usize = 3 * MAX_TOTAL_TRIANGLES;
 
 pub(crate) fn normalize_model_path(raw: &str) -> String {
     raw.trim().trim_start_matches('/').to_ascii_lowercase()

@@ -313,6 +313,10 @@ pub(crate) fn paint_samples(
             let spot: Point = std::array::from_fn(|k| {
                 p[0][k] + u * (p[1][k] - p[0][k]) + v * (p[2][k] - p[0][k])
             });
+            // Nothing below the bed is printed.
+            if spot[2] < -1e-6 {
+                continue;
+            }
             let body = &bodies[leaf.body as usize];
             let n = cross(corners(body, leaf.face as usize)).0;
             let outside: Point = std::array::from_fn(|k| spot[k] + OUTSIDE_MM * n[k]);
@@ -435,6 +439,9 @@ fn patches_of(bodies: &[Body], notes: &mut Vec<NotChecked>) -> (Vec<Leaf>, Vec<u
             // The corners in the file's order, which paint strings count by.
             let order = [a, b, c];
             let p = order.map(|v| body.verts[v as usize]);
+            if p.iter().all(|c| c[2] < -1e-6) {
+                continue;
+            }
             let area = cross(p).1;
             if area <= 0.0 {
                 continue;

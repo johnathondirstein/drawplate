@@ -83,8 +83,12 @@ pub(crate) struct Walker {
     pub frame: Frame,
     saved: BTreeMap<String, Frame>,
     pub tool: Option<u32>,
-    /// Zero-based print layer. `None` until the first layer marker.
+    /// Zero-based print layer. `None` until the first layer marker. A plate printed object by
+    /// object starts again at 0 with each object.
     pub layer: Option<u32>,
+    /// Current object's first `;Z:` height, plus the previous `;Z:` to detect step-downs to the bed.
+    first_z: Option<f64>,
+    last_z: Option<f64>,
     pub feature: String,
     pub feed_mm_s: Option<f64>,
 }
@@ -103,6 +107,8 @@ impl Default for Walker {
             saved: BTreeMap::new(),
             tool: None,
             layer: None,
+            first_z: None,
+            last_z: None,
             feature: String::new(),
             feed_mm_s: None,
         }
@@ -202,6 +208,23 @@ impl Walker {
                 self.layer = Some(self.layer.map_or(0, |n| n + 1));
             } else if let Some(role) = text.strip_prefix("TYPE:") {
                 self.feature = role.trim().to_owned();
+            } else if let Some(z) = text
+                .strip_prefix("Z:")
+                .and_then(|z| z.trim().parse::<f64>().ok())
+                .filter(|z| z.is_finite() && *z > 0.0)
+                && let Some(layer) = &mut self.layer
+            {
+                // Stepping back down to the bed starts a new object with its own first-layer Z.
+                let stepped_down_to_bed =
+                    self.last_z.is_some_and(|prev| z + 1e-4 < prev && z <= 1.0);
+                if stepped_down_to_bed {
+                    self.first_z = Some(z);
+                }
+                let obj_first = *self.first_z.get_or_insert(z);
+                if stepped_down_to_bed || (z - obj_first).abs() <= 1e-4 {
+                    *layer = 0;
+                }
+                self.last_z = Some(z);
             }
             return Step::Comment(comment);
         }
@@ -1181,6 +1204,23 @@ mod tests {
             materials("\"PLA, matte\";\"PETG;CF\""),
             ["PLA, matte", "PETG;CF"]
         );
+    }
+
+    /// ENGINE-P1-7: printed object by object, the second one has a first layer too.
+    #[test]
+    fn a_later_object_has_a_first_layer_temperature_of_its_own() {
+        let layer = |z: f64| format!(";LAYER_CHANGE\n;Z:{z}\nG1 X50 Y50 F9000\nG1 X90 E2\n");
+        let gcode = format!(
+            "G28\nM83\nM104 S215 T0\nM104 S240 T1\nT0\n{}{}M104 S200 T0\n{}T1\n{}M104 S230 T1\n{}",
+            layer(0.2),
+            layer(0.4),
+            layer(0.6),
+            layer(0.2),
+            layer(0.4),
+        );
+        let motion = FileMotion::from_gcode(&gcode);
+        assert_eq!(motion.tools[&0].first_layer_temp_c, Some(215.0));
+        assert_eq!(motion.tools[&1].first_layer_temp_c, Some(240.0));
     }
 
     /// Rule C: PLA started at 215 C on a spool whose tag asks for 230 C.

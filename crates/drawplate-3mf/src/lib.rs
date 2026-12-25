@@ -26,7 +26,9 @@ pub use stl::generate_showcase_support_3mf;
 mod insert_park;
 pub use insert_park::{insert_park, needs_park};
 mod project_settings;
-pub use project_settings::{SettingChange, adhesion_category};
+pub use project_settings::{
+    SettingChange, adhesion_category, convert_nozzle_mm, project_u1_nozzle_mm,
+};
 mod tool_caps;
 mod tool_parts;
 mod translate;

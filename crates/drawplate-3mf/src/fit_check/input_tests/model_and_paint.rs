@@ -89,6 +89,87 @@ fn other_volumes_are_noted_and_never_become_bodies() {
     }
 }
 
+/// ENGINE-P0-5: a point that no triangle uses is not part of the shape.
+#[test]
+fn spare_points_do_not_move_a_part_or_its_paint() {
+    let block = block_at(100.0, 100.0, 0.0).painted("8", |_, n| n[2] > 0.9);
+    for z in [-50.0, 80.0] {
+        // One spare point before the real ones, so that every corner number shifts, and one after.
+        let mut mesh = block.clone();
+        mesh.verts.insert(0, [0.0, 0.0, z]);
+        mesh.verts.push([200.0, 200.0, z]);
+        for t in &mut mesh.tris {
+            *t = t.map(|i| i + 1);
+        }
+        let one = thing("Pad", 1, mesh, 1);
+        let model = plate_bodies(&pack(&project(&[one], 1, serde_json::json!({}), true)), 1);
+        let body = &model.bodies[0];
+        assert_eq!(body.verts.len(), block.verts.len());
+        assert_eq!(body.tris, block.tris);
+        assert_eq!(body.paint, block.body(0, 1).paint);
+        for (got, want) in low(body).into_iter().zip([100.0, 100.0, 0.0]) {
+            near(got, want, 1e-9);
+        }
+        let top = body.verts.iter().map(|v| v[2]).fold(0.0, f64::max);
+        near(top, 2.0, 1e-9);
+    }
+}
+
+/// ENGINE-P0-5: each item stands on the bed by itself, unless it was pushed into it.
+#[test]
+fn sunk_items_keep_their_height_and_the_others_are_set_down() {
+    let bottoms = |bytes: &[u8]| -> Vec<f64> {
+        let model = plate_bodies(bytes, 1);
+        assert_eq!(model.bodies.len(), 5);
+        model.bodies.iter().map(|body| low(body)[2]).collect()
+    };
+    let mut stacked = thing("Stacked", 1, block_at(150.0, 50.0, 0.5), 1);
+    stacked.volumes.push(Volume {
+        mesh: block_at(150.0, 50.0, 3.0),
+        subtype: "normal_part",
+        head: 2,
+    });
+    let things = [
+        thing("Sunk", 1, block_at(50.0, 50.0, -1.25), 1),
+        thing("Floating", 1, block_at(100.0, 50.0, 0.7), 1),
+        // Off by a rounding error, not pushed in.
+        thing("Rounded", 1, block_at(100.0, 100.0, -0.0004), 1),
+        stacked,
+    ];
+    let mut files = project(&things, 1, serde_json::json!({}), true);
+    for (got, want) in bottoms(&pack(&files))
+        .into_iter()
+        .zip([-1.25, 0.0, 0.0, 0.0, 2.5])
+    {
+        near(got, want, 1e-9);
+    }
+    // Without a slicer's settings this is a drawing, often centred on its origin.
+    files.retain(|(name, _)| name != "Metadata/project_settings.config");
+    for (got, want) in bottoms(&pack(&files))
+        .into_iter()
+        .zip([0.0, 0.0, 0.0, 0.0, 2.5])
+    {
+        near(got, want, 1e-9);
+    }
+}
+
+#[test]
+fn paint_below_the_bed_is_not_looked_for() {
+    let body = Mesh::block([10.0, 10.0, -1.0], [16.0, 16.0, 1.0])
+        .painted("8", |_, n| n[2].abs() < 0.5)
+        .body(0, 1);
+    let (samples, patches, _) = paint_samples(&[body], &layers(5, 0.2), 0.62);
+    assert!(samples.iter().all(|s| s.p[2] >= -1e-6));
+    // The top, and the upper half of the four sides. The bottom is under the bed.
+    assert_eq!(patches.len(), 2, "{patches:?}");
+    let area = |head: u8| {
+        let mine = patches.iter().filter(|p| p.head == head);
+        mine.map(|p| p.area).sum::<f64>()
+    };
+    near(area(1), 36.0, 1e-6);
+    near(area(2), 24.0, 2.0);
+}
+
 #[test]
 fn mirrored_and_inside_out_parts_face_outward_and_say_how() {
     let mirrored = |mesh: Mesh| {

@@ -4,7 +4,7 @@
 
 use super::model::plate_bodies as load;
 use super::paths::{read_paths, read_paths_capped};
-use super::settings::read_settings;
+use super::settings::{MAX_LINE_BYTES, read_settings};
 use super::testkit::Plan;
 use super::types::{LineKind, Model, NotChecked, Paths, Settings, SettingsSource};
 use std::f64::consts::{PI, TAU};
@@ -408,6 +408,61 @@ fn the_footer_gives_every_setting() {
     assert_eq!(got.raft_layers, 3);
     assert_eq!(got.colours, ["#FF0000", "#00FF00"]);
     assert!(got.notes.is_empty(), "{:?}", got.notes);
+}
+
+/// ENGINE-P1-8: some slicers part every list with `;`. Read as one entry, such a list is not a
+/// number, and the flow and diameter would quietly fall back to 1.00 and 1.75.
+#[test]
+fn number_lists_may_be_parted_with_semicolons() {
+    let footer = FOOTER
+        .replace("0.4,0.4", "0.4;0.6")
+        .replace("0.98,0.97", "0.98;0.97; 0.95")
+        .replace("1.75,1.75", "1.75;2.85,1.75");
+    let got = from(&SettingsSource::default(), &footer);
+    assert_eq!(got.nozzle_mm, [0.4, 0.6]);
+    assert_eq!(got.flow_ratio, [0.98, 0.97, 0.95]);
+    assert_eq!(got.filament_diameter, [1.75, 2.85, 1.75]);
+    assert_eq!(got.colours, ["#FF0000", "#00FF00"]);
+    assert!(got.notes.is_empty(), "{:?}", got.notes);
+    // One string in the project settings follows the same rule.
+    let source = SettingsSource {
+        project: Some(r#"{"filament_flow_ratio":"0.9;0.8"}"#),
+        ..SettingsSource::default()
+    };
+    assert_eq!(from(&source, "").flow_ratio, [0.9, 0.8]);
+}
+
+/// ENGINE-P1-9: a file without line ends is refused instead of being held in memory whole.
+#[test]
+fn a_line_without_an_end_is_an_error() {
+    let read_both = |gcode: &[u8]| {
+        let own = read_settings(&SettingsSource::default(), &mut { gcode }).map(|_| ());
+        (own, read_paths(gcode, &settings()).map(|_| ()))
+    };
+    let mut plan = Plan::new();
+    plan.layer(0.2, 0.2)
+        .label(LineKind::Outer)
+        .run(&[[10.0, 10.0], [20.0, 10.0]]);
+    let gcode = plan.gcode();
+    // The longest line that is read, with and without a line end after it, and one byte more.
+    let filled = |bytes: usize| format!("{gcode};{}", "x".repeat(bytes - 1));
+    for fine in [
+        filled(MAX_LINE_BYTES),
+        filled(MAX_LINE_BYTES - 1) + "\nG28",
+        String::new(),
+    ] {
+        assert_eq!(read_both(fine.as_bytes()), (Ok(()), Ok(())));
+    }
+    for long in [
+        filled(MAX_LINE_BYTES + 1),
+        filled(MAX_LINE_BYTES) + "\nG28\n",
+        "G1 X1 ".repeat(MAX_LINE_BYTES),
+    ] {
+        let (settings, paths) = read_both(long.as_bytes());
+        for error in [settings.unwrap_err(), paths.unwrap_err()] {
+            assert!(error.contains("more than 256 KB"), "{error}");
+        }
+    }
 }
 
 #[test]
