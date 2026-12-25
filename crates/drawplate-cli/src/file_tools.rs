@@ -8,6 +8,7 @@
 use crate::{ParsedFlags, heads_from_one, is_same_file, one_plate_gcode, parse_flags, parse_plate};
 use drawplate_3mf::asked_vs_got::{Asked, compare_project_to_gcode, compare_sliced_archive};
 use drawplate_3mf::bug_shrinker::{same_finding, shrink};
+use drawplate_3mf::fit_check::{FitOptions, FitReport, check_fit};
 use drawplate_3mf::my_u1_fit::{FitVerdict, MachineProfile, check_gcode_on_my_u1};
 use drawplate_3mf::passport::{PassportVerdict, check_passport, ensure_plate_md5};
 use drawplate_u1_core::finish_the_part::path_matcher::{
@@ -49,6 +50,7 @@ drawplate surface-promise <file.gcode|file.gcode.3mf> [--interface PETG [--forbi
 drawplate swap-bill <file.gcode|file.gcode.3mf> [--materials PLA,PETG,-,-] [--swap-seconds <measured>] [--plate 1] [--json]
 drawplate passport <file.gcode.3mf> [--fix <output.gcode.3mf>] [--json]
 drawplate asked-vs-got <file.gcode|file.gcode.3mf> [--project <asked.3mf>] [--json]
+drawplate fit-check <file.gcode|file.gcode.3mf> [--project <model.3mf>] [--plate 1] [--json]
 drawplate my-u1-fit <file.gcode|file.gcode.3mf> --machine <moonraker-status.json> [--head-map 1,2,3,4] [--plate 1] [--json]
 drawplate shrink <file.gcode|file.gcode.3mf> --code <FINDING_CODE> --out <small.gcode> [--plate 1] [--json]
 drawplate finish-part <file.gcode|file.gcode.3mf> --failed-head 1..4 --stop-layer N|--stop-line N|--stop-z MM
@@ -62,6 +64,7 @@ pub(crate) fn run(cmd: &str, args: &[String]) -> Option<ExitCode> {
         "swap-bill" => swap_bill,
         "passport" => passport,
         "asked-vs-got" => asked_vs_got,
+        "fit-check" => fit_check,
         "my-u1-fit" => my_u1_fit,
         "shrink" => shrink_file,
         "finish-part" => finish_part,
@@ -479,6 +482,47 @@ fn asked_vs_got(args: &[String]) -> Answer {
         }
     }
     Ok(ExitCode::from(if empty.is_empty() { 0 } else { 2 }))
+}
+
+/// Compares the sliced paths with the model: openings, thin walls, lost details and brim.
+fn fit_check(args: &[String]) -> Answer {
+    #[derive(serde::Serialize)]
+    struct Timed<'a> {
+        #[serde(flatten)]
+        report: &'a FitReport,
+        seconds: f64,
+    }
+    let start = std::time::Instant::now();
+    let (path, (_, vals, bools)) = one_file(args, &["--project", "--plate"], &["--json"])?;
+    let plate = parse_plate(vals.get("--plate")).map_err(bad)?;
+    let file = read(path)?;
+    let project = vals.get("--project").map(|p| read(p)).transpose()?;
+    {
+        // Says which plates there are, and that this holds commands. Dropped before the check,
+        // which reads the file piece by piece.
+        let (gcode, _) = one_plate_gcode(&file, plate, path).map_err(bad)?;
+        commands_in(&gcode, path)?;
+    }
+    let options = FitOptions {
+        plate,
+        project: project.as_deref(),
+    };
+    let report = check_fit(&file, &options)
+        .map_err(|e| bad(e.replace("Name the plate.", "Add --plate N.")))?;
+    if bools.contains("--json") {
+        let seconds = (start.elapsed().as_secs_f64() * 100.0).round() / 100.0;
+        let timed = Timed {
+            report: &report,
+            seconds,
+        };
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&timed).map_err(|e| bad(e.to_string()))?
+        );
+    } else {
+        print!("{}", report.text());
+    }
+    Ok(ExitCode::from(report.exit_code()))
 }
 
 fn my_u1_fit(args: &[String]) -> Answer {

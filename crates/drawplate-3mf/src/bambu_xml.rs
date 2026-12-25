@@ -1007,6 +1007,34 @@ pub(crate) fn rebase_build_items(
     })
 }
 
+/// The plate under every build item, in `<item>` order.
+#[derive(Debug, Default)]
+pub(crate) struct ItemPlaces {
+    /// Zero-based plate and the plate's offset in millimetres.
+    pub items: Vec<(usize, [f64; 2])>,
+    /// Plates in the project, at least one.
+    pub plates: usize,
+}
+
+/// Finds each build item's plate. The project's own instance list decides, and position stands
+/// in for an item it does not name.
+pub(crate) fn build_item_places(
+    model_xml: &str,
+    model_settings: &str,
+    project_settings: &str,
+) -> ItemPlaces {
+    let ps: Map<String, Value> = serde_json::from_str(project_settings).unwrap_or_default();
+    let bed = SourceBed::from_settings(&ps);
+    let layout = parse_project_layout(model_settings);
+    ItemPlaces {
+        items: item_plates(model_xml, &layout, bed)
+            .into_iter()
+            .map(|plate| (plate, plate_offset(bed.size, plate, layout.plate_count)))
+            .collect(),
+        plates: layout.plate_count,
+    }
+}
+
 /// Millimetre offset of the plate under each build item, in `<item>` order. Subtract it to get
 /// coordinates local to that plate. Single-plate projects are all zero.
 pub fn build_item_plate_offsets_mm(
@@ -1014,12 +1042,10 @@ pub fn build_item_plate_offsets_mm(
     model_settings: &str,
     project_settings: &str,
 ) -> Vec<[f64; 2]> {
-    let ps: Map<String, Value> = serde_json::from_str(project_settings).unwrap_or_default();
-    let bed = SourceBed::from_settings(&ps);
-    let layout = parse_project_layout(model_settings);
-    item_plates(model_xml, &layout, bed)
+    build_item_places(model_xml, model_settings, project_settings)
+        .items
         .into_iter()
-        .map(|plate| plate_offset(bed.size, plate, layout.plate_count))
+        .map(|(_, offset)| offset)
         .collect()
 }
 

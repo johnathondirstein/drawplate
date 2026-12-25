@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
+### Added
+
+- `drawplate fit-check` (`drawplate.fit-check/v1`, exit codes `0`/`1`/`2`/`3`): compares sliced G-code paths against a 3MF mesh before printing to flag narrowed or closed openings (`OPENING_TIGHT`), overfilled thin walls (`THIN_WALL_OVERFILLED`), lost geometry or painted details (`DETAIL_LOST`), and brim laid inside openings (`BRIM_IN_OPENING`). Software-proven path-vs-mesh check only, not physically print-tested, and does not claim physical print fit.
+
+### Changed
+
+- `docs/accuracy.md`: one measurement on a sealed set of 544 test files (seed `exam-v3-20261224`), right on 501 of 511 counted (98.04%). All 140 planted defects were found; 361 of 371 healthy slices passed, with 33 unclear files left out. Sensitivity measured on 96 files.
+
+### Fixed
+
+- `drawplate pair-orca`: resolves the active signed-in Snapmaker Orca cloud-account profile (`preset_folder` in `Snapmaker_Orca.conf`) so presets install into and verify against the active user folder instead of assuming `default`.
+
 ## [0.1.2] - 2026-12-24
 
 ### Added

@@ -23,6 +23,9 @@ pub struct ObjectDef3mf {
     pub tris: Vec<[u32; 3]>,
     pub tri_ext: Option<u8>,
     pub triangle_paint: Vec<u8>,
+    /// Paint strings of the faces marked 255 in `triangle_paint`, by triangle number. Only
+    /// filled for a loader that asks for them.
+    pub split_paint: Vec<(u32, Box<str>)>,
     pub components: Vec<ComponentRef3mf>,
     /// False when the 3MF object `type` says it is not a printed solid, such as `other`.
     pub is_model: bool,
@@ -65,6 +68,8 @@ impl PartSubtype3mf {
 /// because part ids can repeat between objects.
 #[derive(Debug, Clone, Default)]
 pub struct PartConfig3mf {
+    /// The name the slicer shows for an object.
+    pub object_name: HashMap<u32, String>,
     pub object_ext: HashMap<u32, u8>,
     pub part_ext: HashMap<(u32, u32), u8>,
     pub part_subtype: HashMap<(u32, u32), PartSubtype3mf>,

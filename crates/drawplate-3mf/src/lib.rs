@@ -11,6 +11,7 @@ pub mod bambu_color;
 pub mod bambu_transpiler;
 pub mod bambu_xml;
 pub mod bug_shrinker;
+pub mod fit_check;
 pub mod inflate;
 pub mod mesh3mf;
 pub mod mesh3mf_xform;

@@ -23,7 +23,10 @@ function makeTmpDir(t) {
 async function withServer(t, opts) {
   const server = createCockpitServer(opts);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise((resolve) => server.close(resolve)));
+  t.after(() => {
+    server.closeAllConnections?.();
+    return new Promise((resolve) => server.close(resolve));
+  });
   return { server, base: `http://127.0.0.1:${server.address().port}` };
 }
 

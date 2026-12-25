@@ -20,6 +20,7 @@ async function withServer(opts, fn) {
   try {
     await fn(base, server);
   } finally {
+    server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
   }
 }
@@ -206,6 +207,7 @@ test('live Moonraker poll transitions LIVE -> DISCONNECTED cleanly without subst
         assert.notEqual(r2.mode, 'RECORDED_DEMO');
 
         // Shut down Moonraker completely -> stays DISCONNECTED + stale
+        mockMoonraker.closeAllConnections?.();
         await new Promise((resolve) => mockMoonraker.close(resolve));
         await srv.pollMoonrakerOnce();
         const r3 = await (await fetch(`${base}/api/status`)).json();
@@ -215,6 +217,7 @@ test('live Moonraker poll transitions LIVE -> DISCONNECTED cleanly without subst
     );
   } finally {
     if (mockMoonraker.listening) {
+      mockMoonraker.closeAllConnections?.();
       await new Promise((resolve) => mockMoonraker.close(resolve));
     }
   }

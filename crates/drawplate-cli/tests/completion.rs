@@ -457,6 +457,7 @@ fn every_command_answers_help() {
         "swap-bill",
         "passport",
         "asked-vs-got",
+        "fit-check",
         "my-u1-fit",
         "shrink",
         "finish-part",

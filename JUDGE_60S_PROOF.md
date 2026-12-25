@@ -2,7 +2,7 @@
 
 Core verification claims are backed by runnable local code and deterministic fixtures, alongside documented live Snapmaker U1 hardware runs. No cloud account, Docker container, or file upload is required.
 
-**Measured once on a sealed set of our own:** right on `504 of 520` counted test files (380 healthy, 140 with a planted defect), with 24 unclear files left out. It found all 140 defects. The 16 wrong answers are false alarms on good plates with one material stacked on another. The files are not in the repository, but the [result table](fixtures/accuracy/README.md) is. [How it was measured, and what it does not show](docs/accuracy.md).
+**Measured once on a sealed set of our own:** right on `501 of 511` counted test files (371 healthy, 140 with a planted defect), with 33 unclear files left out. It found all 140 defects. The 10 wrong answers are false alarms on good plates with one material stacked on another. The files are not in the repository, but the [result table](fixtures/accuracy/README.md) is. [How it was measured, and what it does not show](docs/accuracy.md).
 
 ## Fastest proof: your browser, nothing to install
 
@@ -51,7 +51,7 @@ cargo run --locked -p drawplate-cli -- prove --offline
 ```
 
 Expected result (every `test result:` line says `ok` with `0 failed`):
-- All workspace unit and integration tests pass (`642` tests across `drawplate-contracts`, `drawplate-3mf`, `drawplate-u1-core`, `drawplate-wasm`, and `drawplate-cli`, `1` ignored benchmark).
+- All workspace unit and integration tests pass (`769` tests across `drawplate-contracts`, `drawplate-3mf`, `drawplate-u1-core`, `drawplate-wasm`, and `drawplate-cli`, `1` ignored benchmark).
 - `Drawplate Offline Proof Suite: 18/18 passed` (including Proof #17 thermodynamic Layer-1 bed-window solver & 1-click `.3mf` plate splitter and Proof #18 Closed-Loop Proof-of-Print auditor & empirical swap-time calibrator).
 
 ## 2. Read the archived Snapmaker Orca 2.4.2 easy-peel results (`697.3 mm³` interface, `0.0 mm³` model)

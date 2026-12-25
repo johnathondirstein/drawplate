@@ -223,16 +223,17 @@ drawplate surface-promise plate.gcode.3mf --interface PETG [--forbid PLA] [--lay
 drawplate swap-bill plate.gcode.3mf [--materials PLA,PETG,-,-] [--swap-seconds 11.3]
 drawplate passport plate.gcode.3mf [--fix fixed.gcode.3mf]
 drawplate asked-vs-got plate.gcode.3mf [--project original.3mf]
+drawplate fit-check plate.gcode.3mf [--project model.3mf] [--plate 1] [--json]
 drawplate my-u1-fit plate.gcode.3mf --machine moonraker-status.json [--head-map 1,2,3,4]
 drawplate shrink print.gcode --code VOLUMETRIC_OVERFLOW --out small.gcode
 drawplate finish-part print.gcode --failed-head 2 --stop-layer 24 --spools spools.json --out finish.gcode
 ```
 
 `drawplate --help` lists every flag, and `drawplate <command> --help` shows one command. The last
-seven commands take `--json`, read `.gcode` or `.gcode.3mf` (`passport` needs the archive), and never write over an input.
+eight commands take `--json`, read `.gcode` or `.gcode.3mf` (`passport` needs the archive), and never write over an input.
 
 **Plates.** `verify` checks every plate of a `.gcode.3mf`, and the worst plate decides the answer. `--plate N`
-checks that one only. `surface-promise`, `swap-bill`, `my-u1-fit`, `shrink`, `finish-part` and `audit-run` answer
+checks that one only. `surface-promise`, `swap-bill`, `fit-check`, `my-u1-fit`, `shrink`, `finish-part` and `audit-run` answer
 about one plate, so they need `--plate` when the file holds more than one.
 
 **File names.** `peel-test` names its two files for the materials in them, such as `peel_test_A_pla_supports.3mf` and
@@ -244,6 +245,7 @@ about one plate, so they need `--plate` when the file holds more than one.
 | `swap-bill` | Which head, material, part or height causes the head changes? | done / - / bad input |
 | `passport` | Does the package follow 21 rules from Snapmaker's public draft and our own safety list? | follows them / refuse it / not fully checked |
 | `asked-vs-got` | Did the slicer change a setting or drop a head? | no serious change / serious change / bad input |
+| `fit-check` | Do the sliced paths narrow openings, overfill thin walls, drop details, or lay brim inside openings relative to the 3MF mesh? | `clear` or `caution` / `problem` / `notChecked` or bad input |
 | `my-u1-fit` | Do the moves and nozzles fit this machine? X and Y only. | fits / does not / not enough data |
 | `shrink` | Which few lines still show this finding? Names and paths are removed first. | done / - / finding not in the file |
 | `finish-part` | Can the working heads finish this print? | plan written / refused / bad input, or a check that could not finish |
@@ -252,6 +254,28 @@ Swap time in `swap-bill` is an estimate unless you pass a measured `--swap-secon
 
 `my-u1-fit` reads a saved reply from
 `GET /printer/objects/query?extruder&extruder1&extruder2&extruder3&toolhead&print_task_config`. It never contacts a printer.
+
+### Fit Check (`drawplate fit-check`)
+
+**Software-proven path-vs-mesh check, NOT physically print-tested; never claims physical print fit.**
+Compares sliced toolpaths (`.gcode` or `.gcode.3mf`) against the 3MF mesh (`--project <model.3mf>`, or the mesh embedded in the `.gcode.3mf`).
+Without a mesh, loose `.gcode` runs in `pathsOnly` mode and reports `notChecked` entries for checks that need a model.
+
+```bash
+drawplate fit-check <file.gcode|file.gcode.3mf> [--project <model.3mf>] [--plate 1] [--json]
+```
+
+- Exit codes: `0` for `clear` or `caution`, `1` for `problem`, `2` for `notChecked` (or bad flags, missing `--plate` on a multi-plate file, or non-G-code input), and `3` when a file cannot be read.
+- JSON output uses schema `drawplate.fit-check/v1` (plus `seconds` from the CLI):
+  - `plate`: 1-based plate number or `null`
+  - `mode`: `"model"` or `"pathsOnly"`
+  - `verdict`: `"clear"`, `"caution"`, `"problem"`, or `"notChecked"`
+  - `lineWidthMm`: median labelled outer-wall line width in mm
+  - `flowRatio`: array of per-filament flow ratios from the file settings
+  - `findings`: array sorted worst first (`code`: `OPENING_TIGHT`, `THIN_WALL_OVERFILLED`, `DETAIL_LOST`, `BRIM_IN_OPENING`; `kind`: `narrowed`, `closed`, `hairline`, `wall`, `shortBand`, `corner`, `shape`, `skin`, `openingWall`, `colour`, `sideOpen`; `severity`: `problem` or `caution`; `xMm`, `yMm`, `zFromMm`, `zToMm`, `head`, `measured`, `limit`, `unit`, `places`, `opening`, `message`, `fix`)
+  - `notChecked`: array of `{ what, why, count, xMm, yMm, zMm }` regions or rules skipped (non-empty sets `verdict: "notChecked"` and exit `2`)
+  - `skippedSmall`: array of small edge or paint features left out without changing the exit code
+  - `scope`: list of boundaries this check never covers on any file
 
 ### Finish the Part
 

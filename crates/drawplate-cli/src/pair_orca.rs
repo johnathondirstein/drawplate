@@ -87,17 +87,30 @@ fn default_orca_profile_root() -> Option<PathBuf> {
     }
 }
 
-fn resolve_process_dir(explicit: Option<&str>) -> Result<PathBuf, String> {
-    if let Some(raw) = explicit {
-        let p = PathBuf::from(raw);
-        if !p.is_absolute() {
-            return Err("--profile-dir must be an absolute path.".to_owned());
+fn configured_account(root: &Path) -> Option<String> {
+    let raw = fs::read_to_string(root.join("Snapmaker_Orca.conf")).ok()?;
+    let conf: serde_json::Value = serde_json::from_str(&raw[..=raw.rfind('}')?]).ok()?;
+    match conf["app"]["preset_folder"].as_str().map(str::trim) {
+        None | Some("") => Some("default".to_owned()),
+        Some(folder)
+            if folder == "."
+                || folder == ".."
+                || folder.contains('/')
+                || folder.contains('\\')
+                || folder.contains(':')
+                || folder.bytes().any(|b| b < 0x20) =>
+        {
+            None
         }
-        return Ok(p);
+        Some(folder) => Some(folder.to_owned()),
     }
-    let root = default_orca_profile_root()
-        .ok_or_else(|| "Could not determine user home directory for Snapmaker Orca.".to_owned())?;
+}
+
+fn resolve_process_dir_in(root: &Path) -> Result<PathBuf, String> {
     let user_dir = root.join("user");
+    if let Some(account) = configured_account(root) {
+        return Ok(user_dir.join(account).join("process"));
+    }
     let default_proc = user_dir.join("default").join("process");
     if default_proc.is_dir() {
         return Ok(default_proc);
@@ -123,6 +136,19 @@ fn resolve_process_dir(explicit: Option<&str>) -> Result<PathBuf, String> {
         }
     }
     Ok(default_proc)
+}
+
+fn resolve_process_dir(explicit: Option<&str>) -> Result<PathBuf, String> {
+    if let Some(raw) = explicit {
+        let p = PathBuf::from(raw);
+        if !p.is_absolute() {
+            return Err("--profile-dir must be an absolute path.".to_owned());
+        }
+        return Ok(p);
+    }
+    let root = default_orca_profile_root()
+        .ok_or_else(|| "Could not determine user home directory for Snapmaker Orca.".to_owned())?;
+    resolve_process_dir_in(&root)
 }
 
 /// A regular file, also behind a symlink, that the system can start.
@@ -187,12 +213,7 @@ fn resolve_verifier(
 /// Orca keeps the active user folder in `Snapmaker_Orca.conf`, JSON followed by a checksum line.
 fn active_account(process_dir: &Path) -> Option<String> {
     let root = process_dir.ancestors().nth(3)?;
-    let raw = fs::read_to_string(root.join("Snapmaker_Orca.conf")).ok()?;
-    let conf: serde_json::Value = serde_json::from_str(&raw[..=raw.rfind('}')?]).ok()?;
-    match conf["app"]["preset_folder"].as_str().map(str::trim) {
-        None | Some("") => Some("default".to_owned()),
-        Some(folder) => Some(folder.to_owned()),
-    }
+    configured_account(root)
 }
 
 /// Orca hands `post_process` to a shell, so a path with spaces needs quotes.
@@ -777,6 +798,36 @@ mod tests {
         assert_eq!(un.presets[0].state, "modified");
         assert!(proc_dir.join(PRESET_06_FILE).exists());
         assert!(!proc_dir.join(PRESET_04_FILE).exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn resolve_process_dir_prefers_signed_in_orca_account_over_default_folder() {
+        let dir = temp_dir("signed-in-account");
+        let hook = program(&dir.join("scripts"), "hook");
+        program(&dir, "drawplate");
+        fs::create_dir_all(dir.join("user/default/process")).unwrap();
+        fs::write(
+            dir.join("Snapmaker_Orca.conf"),
+            "{\"app\":{\"preset_folder\":\"12345\"}}\n# MD5 checksum 00\n",
+        )
+        .unwrap();
+
+        let resolved = resolve_process_dir_in(&dir).unwrap();
+        assert_eq!(resolved, dir.join("user/12345/process"));
+        let rep = pair_orca_in_dir(&resolved, &hook).unwrap();
+        assert!(rep.paired && rep.paired_ready);
+        assert_eq!(rep.active_account.as_deref(), Some("12345"));
+
+        fs::write(
+            dir.join("Snapmaker_Orca.conf"),
+            "{\"app\":{\"preset_folder\":\"../outside\"}}\n",
+        )
+        .unwrap();
+        assert_eq!(
+            resolve_process_dir_in(&dir).unwrap(),
+            dir.join("user/default/process")
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 }

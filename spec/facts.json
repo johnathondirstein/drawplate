@@ -7,16 +7,19 @@
     "liveVerifiedVersion": "Snapmaker Orca 2.4.3",
     "machineProfile": "Snapmaker U1 (0.6 nozzle)",
     "baseProcessProfile": "0.24mm Standard @Snapmaker U1 (0.6 nozzle)",
-    "effectiveLayerHeightMm": 0.20,
+    "effectiveLayerHeightMm": 0.2,
     "primeTowerBrimMm": 8,
     "partAPrimeTowerBrimMm": 3,
     "partBPrimeTowerBrimMm": 8,
     "archivedPartBPetgTempC": 237,
     "releaseInterfaceMinPetgTempC": 240,
-    "genericPetgTempRangeC": [220, 270]
+    "genericPetgTempRangeC": [
+      220,
+      270
+    ]
   },
   "verification": {
-    "workspacePassingTests": 642,
+    "workspacePassingTests": 769,
     "workspaceIgnoredTests": 1,
     "offlineProofCount": 18,
     "cockpitTestCount": 366,
@@ -27,35 +30,63 @@
     "replayableFromCheckout": false,
     "date": "2026-12-24",
     "slicerVersion": "Snapmaker Orca 2.4.3",
-    "seed": "exam-v2-20261224",
-    "engineSourceTree": "9409b72cf4dc8d7d31da760d428cc9e0451d248e",
-    "checkerSha256": "deb6d42af66c1a7638bfec3d0c77312be60001906d2e8f9b53674ffcfd056a6b",
+    "seed": "exam-v3-20261224",
+    "engineSourceTree": "f75a7d255f766480dd33db179117c42339d0ccd1",
+    "checkerSha256": "6fd949e20467b380f9d440b1f82aaada46b7da1f81152531c536a46b268bc2f4",
     "files": 544,
-    "counted": 520,
-    "right": 504,
-    "pct": "96.92%",
-    "mustPass": 380,
-    "mustPassRight": 364,
+    "counted": 511,
+    "right": 501,
+    "pct": "98.04%",
+    "mustPass": 371,
+    "mustPassRight": 361,
     "mustFail": 140,
     "mustFailRight": 140,
+    "mustFailFreshReason": 139,
     "defectKinds": 14,
-    "missed": 16,
-    "missedOverFlowLimit": 5,
-    "missedNote": "All 16 are good stacked E_mixed plates that failed with OUT_OF_ENVELOPE, over a move that prints nothing, to Y 275.2..288.4 mm. 5 of them failed with VOLUMETRIC_OVERFLOW too.",
-    "stackedCounted": 27,
-    "stackedRight": 11,
-    "unsure": 24,
-    "unsureFailed": 23,
-    "rightIfNothingLeftOut": 505,
+    "missed": 10,
+    "missedOverFlowLimit": 1,
+    "missedNote": "All 10 are good stacked E_mixed plates that failed with OUT_OF_ENVELOPE, over a move that prints nothing, to Y 275.2..278.2 mm. 1 of them failed with VOLUMETRIC_OVERFLOW too.",
+    "stackedCounted": 20,
+    "stackedRight": 10,
+    "unsure": 33,
+    "unsureFailed": 30,
+    "rightIfNothingLeftOut": 504,
     "practiceSetFirstScores": [
-      { "set": "practice 1", "right": 233, "counted": 234 },
-      { "set": "practice 2", "right": 351, "counted": 355 },
-      { "set": "practice 3", "right": 395, "counted": 396 },
-      { "set": "first sealed exam, no mixed materials", "seed": "exam-20261224", "files": 400, "right": 392, "counted": 392, "engineSourceTree": "58c01a02df56305f59252ce08168262416c4c279" }
+      {
+        "set": "practice 1",
+        "right": 233,
+        "counted": 234
+      },
+      {
+        "set": "practice 2",
+        "right": 351,
+        "counted": 355
+      },
+      {
+        "set": "practice 3",
+        "right": 395,
+        "counted": 396
+      },
+      {
+        "set": "first sealed exam, no mixed materials",
+        "seed": "exam-20261224",
+        "files": 400,
+        "right": 392,
+        "counted": 392,
+        "engineSourceTree": "58c01a02df56305f59252ce08168262416c4c279"
+      },
+      {
+        "set": "second sealed exam, with mixed materials",
+        "seed": "exam-v2-20261224",
+        "files": 544,
+        "right": 504,
+        "counted": 520,
+        "engineSourceTree": "9409b72cf4dc8d7d31da760d428cc9e0451d248e"
+      }
     ],
     "fourHeadTowerPastPrintableArea": {
-      "examSlices": 20,
-      "examPast": 2,
+      "examSlices": 17,
+      "examPast": 3,
       "firstExamSlices": 19,
       "firstExamPast": 6,
       "practiceSlices": 80,
@@ -176,7 +207,7 @@
         "lightingAngleCaveat": true,
         "stockReliefPct": 5.79,
         "drawplateReliefPct": 3.22,
-        "reliefRatio": 1.80,
+        "reliefRatio": 1.8,
         "stockEdgesPct": 65.94,
         "drawplateEdgesPct": 7.16,
         "edgeReductionPct": 89.1,
@@ -225,7 +256,9 @@
       "verdict": "INCOMPLETE",
       "checksPassed": 10,
       "checksTotal": 11,
-      "unconfirmed": ["registration_integrity"],
+      "unconfirmed": [
+        "registration_integrity"
+      ],
       "unconfirmedReason": "The log holds no XY drift measurement.",
       "telemetryRows": 3173,
       "layersCompleted": 46,
@@ -270,7 +303,7 @@
       "sourceFilesInRepo": false,
       "replayableFromCheckout": false,
       "normalSettleMm": 0.08,
-      "warningThresholdMm": 0.50,
+      "warningThresholdMm": 0.5,
       "run3DetachShiftMm": 8.41,
       "motorCyclesA": 10,
       "motorCyclesB": -11

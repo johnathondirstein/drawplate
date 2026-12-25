@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-use crate::bambu_xml::build_item_plate_offsets_mm;
+use crate::bambu_xml::{ItemPlaces, build_item_places};
 use crate::inspect_3mf_zip_binary;
 pub use crate::mesh3mf_xform::PartSubtype3mf;
 use crate::mesh3mf_xform::{
@@ -33,6 +33,8 @@ pub struct PartMeta3mf {
     pub subtype: PartSubtype3mf,
     /// The build item's `printable` flag.
     pub printable: bool,
+    /// The part's plate, counted from zero. Plate 1 in the slicer is 0 here.
+    pub plate: usize,
     /// Offset of the part's plate. Subtract it for coordinates on that plate's own bed.
     pub plate_offset_mm: [f64; 2],
 }
@@ -43,6 +45,7 @@ impl Default for PartMeta3mf {
             build_item: 0,
             subtype: PartSubtype3mf::Normal,
             printable: true,
+            plate: 0,
             plate_offset_mm: [0.0; 2],
         }
     }
@@ -80,7 +83,9 @@ pub fn load_3mf_embedded_entry(path: &Path, entry_name: &str) -> Result<Option<V
         .cloned())
 }
 
+mod plate_scene;
 mod transform;
+pub(crate) use plate_scene::{PlateScene, holds_model, load_plate_scene, plate_count};
 pub use transform::{rotate_mesh_part_around_axis, translate_mesh_part};
 
 pub fn load_3mf_parts_from_bytes(bytes: &[u8]) -> Result<Vec<MeshPart3mf>, String> {
@@ -120,8 +125,9 @@ pub(crate) fn parse_scene(
             .unwrap_or("")
     };
     let model_settings = metadata("metadata/model_settings.config");
-    let config = parse_part_config(model_settings);
-    let plate_offsets = build_item_plate_offsets_mm(
+    // What was read before a damaged spot still counts here. `load_plate_scene` refuses it.
+    let (config, _) = parse_part_config(model_settings);
+    let places = build_item_places(
         model_xml,
         model_settings,
         metadata("metadata/project_settings.config"),
@@ -138,14 +144,15 @@ pub(crate) fn parse_scene(
         }
     }
 
-    parse_3dmodel_objects(model_xml, &extra_models, &config, &plate_offsets)
+    parse_3dmodel_objects(model_xml, &extra_models, &config, &places)
 }
 
-fn parse_part_config(xml: &str) -> PartConfig3mf {
+/// The settings, and whether they could be read to the end.
+fn parse_part_config(xml: &str) -> (PartConfig3mf, Result<(), String>) {
     let mut out = PartConfig3mf::default();
     let mut cur_obj_id: Option<u32> = None;
     let mut cur_part_id: Option<u32> = None;
-    let _ = scan_xml_events(xml, |path, ev| {
+    let whole = scan_xml_events(xml, |path, ev| {
         match ev {
             XmlEvent::Start { name, attrs, .. } => {
                 let lname = local_xml_name(name);
@@ -159,6 +166,14 @@ fn parse_part_config(xml: &str) -> PartConfig3mf {
                         out.part_subtype
                             .insert((oid, pid), PartSubtype3mf::from_config(subtype));
                     }
+                } else if lname == "metadata"
+                    && attr_val(attrs, "key") == Some("name")
+                    && cur_part_id.is_none()
+                    && let (Some(oid), Some(name)) = (cur_obj_id, attr_val(attrs, "value"))
+                {
+                    out.object_name
+                        .entry(oid)
+                        .or_insert_with(|| unescape_xml(name));
                 } else if lname == "metadata"
                     && attr_val(attrs, "key") == Some("extruder")
                     && let Some(oid) = cur_obj_id
@@ -185,14 +200,17 @@ fn parse_part_config(xml: &str) -> PartConfig3mf {
         }
         Ok(())
     });
-    out
+    (out, whole)
 }
 
+/// Reads one model file. An error can leave its earlier objects in `objs`, so a caller that
+/// carries on after one must not treat the file as read.
 fn parse_model_resources_into(
     model_path: &str,
     xml: &str,
     objs: &mut HashMap<(String, u32), ObjectDef3mf>,
     require_build: bool,
+    keep_split_paint: bool,
 ) -> Result<(f64, Vec<BuildItem3mf>), String> {
     let mut unit_scale = 1.0_f64;
     let mut root_seen = false;
@@ -261,6 +279,7 @@ fn parse_model_resources_into(
                         tris: Vec::new(),
                         tri_ext: None,
                         triangle_paint: Vec::new(),
+                        split_paint: Vec::new(),
                         components: Vec::new(),
                         is_model: attr_val(attrs, "type").is_none_or(|t| t == "model"),
                     });
@@ -313,7 +332,8 @@ fn parse_model_resources_into(
                     let paint = attr_val(attrs, "paint_color")
                         .or_else(|| attr_val(attrs, "mmu_segmentation"));
                     // Output from the U1 paint transcoder uses reversed hexadecimal nibbles.
-                    let head = match paint.unwrap_or("").trim() {
+                    let paint = paint.unwrap_or("").trim();
+                    let head = match paint {
                         "" | "0" => 0,
                         "4" => 1,
                         "8" => 2,
@@ -321,6 +341,9 @@ fn parse_model_resources_into(
                         "1C" | "1c" => 4,
                         _ => u8::MAX,
                     };
+                    if keep_split_paint && head == u8::MAX {
+                        obj.split_paint.push((obj.tris.len() as u32, paint.into()));
+                    }
                     obj.triangle_paint.push(head);
                     obj.tris.push([v1, v2, v3]);
                 } else if path.len() == 4
@@ -386,86 +409,176 @@ fn parse_3dmodel_objects(
     xml: &str,
     extra_models: &HashMap<String, &str>,
     config: &PartConfig3mf,
-    plate_offsets: &[[f64; 2]],
+    places: &ItemPlaces,
 ) -> Result<Scene3mf, String> {
-    let mut objs = HashMap::<(String, u32), ObjectDef3mf>::new();
-    let mut model_scales = HashMap::<String, f64>::new();
-    let (root_scale, build_items) =
-        parse_model_resources_into(ROOT_MODEL_PATH, xml, &mut objs, true)?;
-    model_scales.insert(ROOT_MODEL_PATH.to_owned(), root_scale);
-
+    let mut models = Models::default();
+    let build_items = models.read_root(xml, false)?;
     for (path, sub_xml) in extra_models {
-        if let Ok((sub_scale, _)) = parse_model_resources_into(path, sub_xml, &mut objs, false) {
-            model_scales.insert(path.clone(), sub_scale);
-        }
+        // A file this project may not even use must not stop the others from loading.
+        let _ = models.read(path, sub_xml, false);
+    }
+    Ok(models.place(&build_items, config, places, None)?.scene)
+}
+
+/// Every object read so far, by model file and id, with the unit of each file.
+#[derive(Default)]
+struct Models {
+    objs: HashMap<(String, u32), ObjectDef3mf>,
+    scales: HashMap<String, f64>,
+}
+
+impl Models {
+    fn read_root(&mut self, xml: &str, keep_split: bool) -> Result<Vec<BuildItem3mf>, String> {
+        let (scale, items) =
+            parse_model_resources_into(ROOT_MODEL_PATH, xml, &mut self.objs, true, keep_split)?;
+        self.scales.insert(ROOT_MODEL_PATH.to_owned(), scale);
+        Ok(items)
     }
 
-    let mut resolver = LeafResolver3mf::new(ROOT_MODEL_PATH, &objs, config);
-    for (index, item) in build_items.iter().enumerate() {
-        resolver.add_item(index, item)?;
+    fn read(&mut self, path: &str, xml: &str, keep_split: bool) -> Result<(), String> {
+        let (scale, _) = parse_model_resources_into(path, xml, &mut self.objs, false, keep_split)?;
+        self.scales.insert(path.to_owned(), scale);
+        Ok(())
     }
 
-    let mut total_tris = 0usize;
-    let mut total_points = 0usize;
-    let mut scene = Scene3mf::default();
-    for leaf in resolver.into_leaves() {
-        let xform = leaf.transform;
-        let key = (leaf.model_path, leaf.object_id);
-        let Some(o) = objs.get(&key) else { continue };
-        total_tris = total_tris.saturating_add(o.tris.len());
-        if total_tris > MAX_TOTAL_TRIANGLES {
-            return Err(format!(
-                "3MF total expanded triangles exceeded safety cap of {MAX_TOTAL_TRIANGLES}"
-            ));
-        }
-        // Every copy of a part gets its own points, used by a triangle or not.
-        total_points = total_points.saturating_add(o.verts.len());
-        if total_points > MAX_TOTAL_POINTS {
-            return Err(format!(
-                "3MF total expanded points exceeded safety cap of {MAX_TOTAL_POINTS}"
-            ));
-        }
-        let unit_scale = model_scales.get(&key.0).copied().unwrap_or(root_scale);
-        let verts: Vec<[f64; 3]> = o
-            .verts
+    /// A model file that these build items use and that was not read yet.
+    fn unread_file(&self, items: &[&BuildItem3mf]) -> Option<String> {
+        let mut seen = HashSet::new();
+        let mut next: Vec<(String, u32)> = items
             .iter()
-            .map(|&v| apply_3x4_scaled(v, xform, unit_scale))
+            .map(|item| (ROOT_MODEL_PATH.to_owned(), item.object_id))
             .collect();
-        let mut tris = o.tris.clone();
-        if det_linear_3x4(xform) < 0.0 {
-            for t in &mut tris {
-                t.swap(1, 2);
+        while let Some(key) = next.pop() {
+            if !self.scales.contains_key(&key.0) {
+                return Some(key.0);
+            }
+            if let Some(obj) = self.objs.get(&key) {
+                for c in &obj.components {
+                    let path = c.path.as_ref().unwrap_or(&key.0).clone();
+                    if seen.insert((path.clone(), c.object_id)) {
+                        next.push((path, c.object_id));
+                    }
+                }
             }
         }
-        let (aabb_min, aabb_max) = compute_aabb(&verts);
-        let (volume_cm3, surface_area_mm2) = mesh_vol_area(&verts, &tris);
-        scene.meta.push(PartMeta3mf {
-            build_item: leaf.build_item,
-            subtype: leaf.subtype,
-            printable: build_items[leaf.build_item].printable,
-            plate_offset_mm: plate_offsets
-                .get(leaf.build_item)
-                .copied()
-                .unwrap_or_default(),
-        });
-        scene.triangle_paint.push(o.triangle_paint.clone());
-        scene.parts.push(MeshPart3mf {
-            id: leaf.object_id,
-            name: leaf.name,
-            extruder: leaf.extruder.unwrap_or(1).clamp(1, 4),
-            verts,
-            tris,
-            aabb_min,
-            aabb_max,
-            volume_cm3,
-            surface_area_mm2,
-        });
+        None
     }
 
-    if scene.parts.is_empty() {
-        return Err("no mesh objects found in 3D/3dmodel.model".to_string());
+    /// Puts the build items on their plates. With `only`, leaves out every other plate.
+    fn place(
+        &self,
+        build_items: &[BuildItem3mf],
+        config: &PartConfig3mf,
+        places: &ItemPlaces,
+        only: Option<usize>,
+    ) -> Result<Placed, String> {
+        let place_of = |item: usize| places.items.get(item).copied().unwrap_or_default();
+        let mut resolver = LeafResolver3mf::new(ROOT_MODEL_PATH, &self.objs, config);
+        for (index, item) in build_items.iter().enumerate() {
+            if only.is_none_or(|plate| plate == place_of(index).0) {
+                resolver.add_item(index, item)?;
+            }
+        }
+
+        const MAX_TOTAL_PAINT_BYTES: usize = 32 * 1024 * 1024;
+        let obj_paint_bytes: HashMap<(String, u32), usize> = self
+            .objs
+            .iter()
+            .map(|(k, o)| {
+                let bytes = o
+                    .split_paint
+                    .iter()
+                    .fold(0usize, |acc, (_, s)| acc.saturating_add(s.len()));
+                (k.clone(), bytes)
+            })
+            .collect();
+        let mut total_tris = 0usize;
+        let mut total_points = 0usize;
+        let mut total_paint_bytes = 0usize;
+        let mut out = Placed::default();
+        for leaf in resolver.into_leaves() {
+            let xform = leaf.transform;
+            let key = (leaf.model_path, leaf.object_id);
+            let Some(o) = self.objs.get(&key) else {
+                continue;
+            };
+            total_tris = total_tris.saturating_add(o.tris.len());
+            if total_tris > MAX_TOTAL_TRIANGLES {
+                return Err(format!(
+                    "3MF total expanded triangles exceeded safety cap of {MAX_TOTAL_TRIANGLES}"
+                ));
+            }
+            // Every copy of a part gets its own points, used by a triangle or not.
+            total_points = total_points.saturating_add(o.verts.len());
+            if total_points > MAX_TOTAL_POINTS {
+                return Err(format!(
+                    "3MF total expanded points exceeded safety cap of {MAX_TOTAL_POINTS}"
+                ));
+            }
+            total_paint_bytes =
+                total_paint_bytes.saturating_add(obj_paint_bytes.get(&key).copied().unwrap_or(0));
+            if total_paint_bytes > MAX_TOTAL_PAINT_BYTES {
+                return Err(format!(
+                    "3MF total expanded paint data exceeded safety cap of {MAX_TOTAL_PAINT_BYTES} bytes"
+                ));
+            }
+            let unit_scale = self
+                .scales
+                .get(&key.0)
+                .or_else(|| self.scales.get(ROOT_MODEL_PATH))
+                .copied()
+                .unwrap_or(1.0);
+            let verts: Vec<[f64; 3]> = o
+                .verts
+                .iter()
+                .map(|&v| apply_3x4_scaled(v, xform, unit_scale))
+                .collect();
+            let mut tris = o.tris.clone();
+            let mirrored = det_linear_3x4(xform) < 0.0;
+            if mirrored {
+                for t in &mut tris {
+                    t.swap(1, 2);
+                }
+            }
+            let (aabb_min, aabb_max) = compute_aabb(&verts);
+            let (volume_cm3, surface_area_mm2) = mesh_vol_area(&verts, &tris);
+            let (plate, plate_offset_mm) = place_of(leaf.build_item);
+            out.scene.meta.push(PartMeta3mf {
+                build_item: leaf.build_item,
+                subtype: leaf.subtype,
+                printable: build_items[leaf.build_item].printable,
+                plate,
+                plate_offset_mm,
+            });
+            out.scene.triangle_paint.push(o.triangle_paint.clone());
+            out.split_paint.push(o.split_paint.clone());
+            out.mirrored.push(mirrored);
+            out.scene.parts.push(MeshPart3mf {
+                id: leaf.object_id,
+                name: leaf.name,
+                extruder: leaf.extruder.unwrap_or(1).clamp(1, 4),
+                verts,
+                tris,
+                aabb_min,
+                aabb_max,
+                volume_cm3,
+                surface_area_mm2,
+            });
+        }
+
+        if out.scene.parts.is_empty() {
+            return Err("no mesh objects found in 3D/3dmodel.model".to_string());
+        }
+        Ok(out)
     }
-    Ok(scene)
+}
+
+/// Parts with the paint detail that only [`load_plate_scene`] passes on. All lists run in step.
+#[derive(Default)]
+struct Placed {
+    scene: Scene3mf,
+    split_paint: Vec<Vec<(u32, Box<str>)>>,
+    mirrored: Vec<bool>,
 }
 
 /// `&amp;` goes last. Otherwise `&amp;lt;` would be decoded twice, into `<`.

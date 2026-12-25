@@ -33,7 +33,10 @@ async function mockMoonraker(t, handler) {
 async function cockpit(t, moonrakerPort, options = {}) {
   const server = createCockpitServer({ printer: '127.0.0.1', moonrakerPort, pollIntervalMs: 60_000, ...options });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise((resolve) => server.close(() => resolve())));
+  t.after(() => {
+    server.closeAllConnections?.();
+    return new Promise((resolve) => server.close(() => resolve()));
+  });
   return { server, base: `http://127.0.0.1:${server.address().port}` };
 }
 
@@ -123,7 +126,10 @@ test('live status matches the status/v2 fixture contract and keeps the v1 fields
 test('demo status carries the v2 blocks from the recorded file', async (t) => {
   const server = createCockpitServer({ demo: true });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise((resolve) => server.close(resolve)));
+  t.after(() => {
+    server.closeAllConnections?.();
+    return new Promise((resolve) => server.close(resolve));
+  });
   const body = await (await fetch(`http://127.0.0.1:${server.address().port}/api/status`)).json();
   assert.equal(body.schema, 'drawplate.status/v2');
   assert.equal(body.mode, 'RECORDED_DEMO');

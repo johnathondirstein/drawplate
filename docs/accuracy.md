@@ -2,22 +2,22 @@
 
 ## The number
 
-On 24 December 2026 Drawplate gave the right answer on **504 of 520** counted files, or 96.92%, in one measurement.
+On 24 December 2026 Drawplate gave the right answer on **501 of 511** counted files, or 98.04%, in one measurement.
 
-- **380 files had to pass, and 364 passed.** They are Snapmaker Orca slices nobody planted a fault in: 200 with one filament, 60 with one slicer feature switched on, 58 for two to four heads with one type of filament, and 62 that mix two materials.
+- **371 files had to pass, and 361 passed.** They are Snapmaker Orca slices nobody planted a fault in: 200 with one filament, 60 with one slicer feature switched on, 57 for two to four heads with one type of filament, and 54 that mix two materials.
 - **140 files had to fail, and all 140 failed.** Each has one planted defect.
-- **24 more files were not counted.** They are described [below](#the-24-files-not-counted).
+- **33 more files were not counted.** They are described [below](#the-33-files-not-counted).
 
-All 16 wrong answers are false alarms on good files, and all 16 are plates with one material stacked on another. [What went wrong there](#the-16-wrong-answers).
+All 10 wrong answers are false alarms on good files, and all 10 are plates with one material stacked on another. [What went wrong there](#the-10-wrong-answers).
 
-The set holds 544 files. The number belongs to one version of the engine source, the folder `crates/`. If anything in it changes, a new set has to be measured. To see whether your copy has the same source, run `git rev-parse HEAD:crates`. For the measured engine it prints `9409b72cf4dc8d7d31da760d428cc9e0451d248e`. The project's own check compares the two, and fails while they differ.
+The set holds 544 files. The number belongs to one version of the engine source, the folder `crates/`. If anything in it changes, a new set has to be measured. To see whether your copy has the same source, run `git rev-parse HEAD:crates`. For the measured engine it prints `f75a7d255f766480dd33db179117c42339d0ccd1`. The project's own check compares the two, and fails while they differ.
 
 This is a result on this set. It is not a promise about your file.
 
 ## What "right" means
 
-- A healthy file is right when Drawplate says `PASS`. A pass with notes counts, and 294 of the 364 carried at least one note.
-- A defect file is right when Drawplate says `FAIL`. All 140 also failed for the planted reason: the report names this code as a failure, and the healthy file it was made from did not have it.
+- A healthy file is right when Drawplate says `PASS`. A pass with notes counts, and 265 of the 361 carried at least one note.
+- A defect file is right when Drawplate says `FAIL`. All 140 named the planted defect's code as a failure, and in 139 of 140 the healthy file it was made from did not already have that code (the remaining one, `E_bad_033_offbed`, was planted in `E_mixed_pla-base-petg-top_05`, one of the stacked plates that had already failed with `OUT_OF_ENVELOPE`).
 
 | Planted defect | Files | Code in every one |
 |---|---:|---|
@@ -44,31 +44,30 @@ This is a result on this set. It is not a promise about your file.
 |---|---:|---|
 | One filament | 200 of 200 | Stock presets, 12 simple shapes |
 | One slicer feature | 60 of 60 | Six each of supports, brim, skirt, raft, ironing, vase mode, fuzzy skin, wall generator, infill and wall count |
-| Two to four heads, one type of filament | 58 of 58 | One block per head |
-| Two materials side by side | 35 of 35 | PLA with TPU, PLA with PVA, PETG with PETG-CF, ABS with ASA |
-| One material stacked on another | 11 of 27 | PETG or PETG-CF on PLA, TPU on PETG |
+| Two to four heads, one type of filament | 57 of 57 | One block per head |
+| Two materials side by side | 34 of 34 | PLA with TPU, PLA with PVA, PETG with PETG-CF, ABS with ASA |
+| One material stacked on another | 10 of 20 | PETG or PETG-CF on PLA, TPU on PETG |
 | Planted defects | 140 of 140 | The 14 kinds above |
 
-## The 16 wrong answers
+## The 10 wrong answers
 
-In the stacked plates one head prints a 2 mm slab and the other heads print blocks on top of it. We set `wipe_tower_filament = 1`, so the prime tower's first layers come from the slab's head too. Drawplate failed 16 of the 27 counted ones: 3 with PETG on PLA, 7 with PETG-CF on PLA and 6 with TPU on PETG.
+In the stacked plates one head prints a 2 mm slab and the other heads print blocks on top of it. We set `wipe_tower_filament = 1`, so the prime tower's first layers come from the slab's head too. Drawplate failed 10 of the 20 counted ones: 4 with PETG on PLA, 4 with PETG-CF on PLA and 2 with TPU on PETG.
 
-**All 16 failed with `OUT_OF_ENVELOPE`, over a move that prints nothing.** On four layers, Snapmaker Orca 2.4.3 sends the nozzle behind the prime tower before it starts the tower's next line. That point lies at Y = 275.2 to 288.4 mm. Drawplate allows travel up to Y = 271 mm, the back edge of the printable area, so it fails the file. At that point the nozzle only pushes back the filament it had just pulled in. The printed lines themselves stay inside, at Y = 270.9 mm or less. The 11 stacked plates that passed never travel past 271.
+**All 10 failed with `OUT_OF_ENVELOPE`, over a move that prints nothing.** On four layers, Snapmaker Orca 2.4.3 sends the nozzle behind the prime tower before it starts the tower's next line. That point lies at Y = 275.2 to 278.2 mm. Drawplate allows travel up to Y = 271 mm, the back edge of the printable area, so it fails the file. At that point the nozzle only pushes back the filament it had just pulled in. The printed lines themselves stay inside, at Y = 270.9 mm or less. The 10 stacked plates that passed never travel past 271.
 
 Our U1 reports a Y range up to 335 mm ([saved reading](../fixtures/u1/u1_hardware_snapshot_real.json)), so it should be able to make this move. That is why we count these answers as wrong. We have not printed such a file to be sure.
 
-**5 of the 16 also failed with `VOLUMETRIC_OVERFLOW`.** Allowing the travel would therefore fix 11 of them, not all 16.
+**1 of the 10 also failed with `VOLUMETRIC_OVERFLOW`.** Allowing the travel would therefore fix 9 of them, not all 10.
 
-- In 4 files with TPU on PETG, the slicer pushes TPU out at 20 mm³/s on the prime tower at a head change. Drawplate allows at most 15 there.
-- In 1 file with PETG on PLA, prime tower lines run at 8.23 mm³/s where the PLA preset allows 7.5. Our labels let a stock tower line go 10% over. Drawplate allows 3%.
+- In 1 file with PETG-CF on PLA, prime tower lines run at 8.23 mm³/s where the PLA preset allows 7.5. Our labels let a stock tower line go 10% over. Drawplate allows 3%.
 
 The engine was not changed after this result. If you get this failure on a stacked plate, moving the prime tower toward the front in Snapmaker Orca should clear the travel. We have not tested that.
 
 ## How the set was made and sealed
 
 - **The slicer:** the installed Snapmaker Orca 2.4.3, run without its window, on the author's computer.
-- **The draw:** a script picked each nozzle (0.4 or 0.6 mm), filament preset, print preset, shape and size at random from a fixed seed, `exam-v2-20261224`. The 200 single-filament files use 78 filament presets, 11 print presets and 12 simple shapes, up to 120 mm.
-- **The mixed plates:** 84 files, 12 each of 7 recipes, for two to four heads. In 69 of them we set one bed temperature for all heads. The other 15 keep the stock ones.
+- **The draw:** a script picked each nozzle (0.4 or 0.6 mm), filament preset, print preset, shape and size at random from a fixed seed, `exam-v3-20261224`. The 200 single-filament files use 80 filament presets, 11 print presets and 12 simple shapes, up to 120 mm.
+- **The mixed plates:** 84 files, 12 each of 7 recipes, for two to four heads. In 66 of them we set one bed temperature for all heads. The other 18 keep the stock ones.
 - **The defects:** 130 were each planted in a different healthy file from this set. The 10 plates without a shared bed temperature were sliced that way. A second script checked every one.
 - **The labels:** set by rules in a script, from how each file was made and what a separate small G-code reader found. Drawplate was not used.
 - **The seal:** a SHA-256 was written for every file before Drawplate ran on the set. The scoring script checked all hashes first. No label was changed after the seal.
@@ -79,17 +78,17 @@ Three things you should know:
 
 - **Nobody else saw the seal.** It is a list on our own computer, with no outside witness to the time.
 - **The recipes were chosen with Drawplate's bed rule in mind.** The bed temperatures that decide whether two materials clash are the same in our labels and in Drawplate. So a right answer there shows that Drawplate reads the plate correctly. It does not prove the temperatures.
-- **The measured program was built before the seal.** Its SHA-256 is `deb6d42af66c1a7638bfec3d0c77312be60001906d2e8f9b53674ffcfd056a6b`. We later built the program again from the source named above. That build has another hash, and it gave the same answer and the same codes on all 544 files.
+- **The measured program was built before the seal.** Its SHA-256 is `6fd949e20467b380f9d440b1f82aaada46b7da1f81152531c536a46b268bc2f4`. We later built the program again from the source named above. That build has another hash, and it gave the same answer and the same codes on all 544 files.
 
-## The 24 files not counted
+## The 33 files not counted
 
-Our label check could not call these clearly good or clearly bad. None has a planted defect. Drawplate said `FAIL` to 23 and `PASS` to 1.
+Our label check could not call these clearly good or clearly bad. None has a planted defect. Drawplate said `FAIL` to 30 and `PASS` to 3.
 
-- **19 print past the printable area** that the file itself declares, at the back, by 0.1 to 6.1 mm. It is always the prime tower. **2 of them are untouched four-head slices** with one type of filament. The one that passed is here: its tower goes 1.3 mm past, and Drawplate allows up to 2.5 mm for the tower.
+- **25 print past the printable area** that the file itself declares, at the back, by 0.1 to 7.1 mm. It is always the prime tower. **3 of them are untouched four-head slices** with one type of filament. The 3 that passed are here: their towers go 0.5 to 1.9 mm past, and Drawplate allows up to 2.5 mm for the tower.
 - **4 have prime tower lines more than 10% over** the flow limit of their own preset.
-- **1 prints PLA on a 70 °C bed**, which is the stock setting for the PVA beside it.
+- **4 print PLA on a 70 °C bed**, which is the stock setting for the PVA beside it.
 
-If you hold that every slice without a planted defect must pass, the result is **505 of 544**.
+If you hold that every slice without a planted defect must pass, the result is **504 of 544**.
 
 ## How small a fault can be
 
@@ -147,8 +146,9 @@ This was not the first set. Each one below was drawn with another seed and score
 | Practice 2 | 351 of 355 | A very large healthy archive got no answer. A healthy three-head slice failed on a restart after a wipe. Two files with five times the filament on one layer passed |
 | Practice 3 | 395 of 396 | A healthy four-head TPU slice failed over a rounding difference on short prime tower steps |
 | First sealed exam | 392 of 392 | Nothing. It had 400 files, 8 kinds of defect and no mixed materials |
+| Second sealed exam | 504 of 520 | 16 good stacked plates failed over a non-printing move behind the prime tower (5 also over a flow limit) |
 
-Unclear files were left out here too: 6, 11, 8 and 8 of them.
+Unclear files were left out here too: 6, 11, 8, 8 and 24 of them.
 
 We fixed the rules behind the 6 misses of the practice sets, and later added more checks. So the rules had already learned from sets much like this one. The new part of this set is the mixed plates, and that is where all the misses are.
 
@@ -157,7 +157,7 @@ In the first sealed exam some labels were settled after the seal but before meas
 ## What this does not show
 
 - **A `PASS` is not a promise that the print succeeds.** It means these checks found nothing. See [what Drawplate cannot see](limitations.md).
-- **One slicer.** Every file came from Snapmaker Orca 2.4.3. Other versions and slicers were not measured.
+- **One slicer.** Every file came from Snapmaker Orca 2.4.3.
 - **Simple shapes and mostly stock presets.** Real models are messier, and people change more settings.
 - **0.4 and 0.6 mm nozzles only.**
 - **14 kinds of defect, mostly large and clear.** Two faults at once were not measured. A mistake of another kind can still pass.

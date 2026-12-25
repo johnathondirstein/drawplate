@@ -301,12 +301,22 @@ check('Accuracy: the result table in fixtures/accuracy adds up to spec/facts.jso
   };
   const row = new Map(table.map((r) => [r.id, r]));
   const defects = table.filter((r) => r.group === 'E_bad');
+  let freshReasons = 0;
   for (const r of defects) {
     const code = codeFor[r.kind];
     assert(code && r.id.endsWith(`_${r.kind}`), `${r.id} has the unknown kind "${r.kind}"`);
     assert(failed(r).includes(code), `${r.id} did not fail with ${code}`);
-    assert(r.kind === 'impossible_bed_mix' ? !r.base : row.get(r.base)?.label === 'must pass' && !failed(row.get(r.base)).includes(code), `${r.id} has no healthy base, or one with ${code}`);
+    if (r.kind === 'impossible_bed_mix') {
+      assert(!r.base, `${r.id} has a base row`);
+      freshReasons += 1;
+    } else {
+      const base = row.get(r.base);
+      assert(base?.label === 'must pass', `${r.id} has no healthy base`);
+      if (!failed(base).includes(code)) freshReasons += 1;
+      else assert(stacked(base) && code === 'OUT_OF_ENVELOPE', `${r.id} shares ${code} with non-stacked base ${r.base}`);
+    }
   }
+  same(freshReasons, a.mustFailFreshReason ?? a.mustFail, 'mustFailFreshReason');
   assert([...new Set(defects.map((r) => r.kind))].sort().join() === Object.keys(codeFor).sort().join(), 'The planted kinds are not the ones this gate knows');
   same(Object.keys(codeFor).length, a.defectKinds, 'defectKinds');
   assert(table.every((r) => (r.group === 'E_bad') === Boolean(r.kind)), 'Only a planted defect has a kind');
@@ -415,7 +425,7 @@ check('Accuracy: README, judge guide, docs and page say what spec/facts.json say
     for (const part of parts) assert(text.includes(part), `${rel} must say "${part}" (spec/facts.json accuracy)`);
   };
   const { examPast, examSlices, practicePast, practiceSlices } = a.fourHeadTowerPastPrintableArea;
-  says('README.md', `\`${score}\``, `${a.files} sealed test files`, `${a.mustPassRight} of ${a.mustPass} healthy`, `all ${a.mustFail} files with a planted defect`, `The ${a.missed} it got wrong`, `${a.missedOverFlowLimit} of them also go over a flow limit`, `The other ${a.unsure} were left out`, `](${a.docPath})`);
+  says('README.md', `\`${score}\``, `${a.files} sealed test files`, `${a.mustPassRight} of ${a.mustPass} healthy`, `all ${a.mustFail} files with a planted defect`, `The ${a.missed} it got wrong`, `${a.missedOverFlowLimit} of them also ${a.missedOverFlowLimit === 1 ? 'goes' : 'go'} over a flow limit`, `The other ${a.unsure} were left out`, `](${a.docPath})`);
   says('JUDGE_60S_PROOF.md', `\`${score}\``, `${a.mustPass} healthy, ${a.mustFail} with a planted defect`, `${a.unsure} unclear files left out`, `The ${a.missed} wrong answers`, `](${a.docPath})`);
   says('CHANGELOG.md', `right on ${score} counted`);
   says('docs/limitations.md', `${examPast} of ${examSlices} four-head slices`, `${practicePast} of ${practiceSlices}`, `${a.missed} of ${a.stackedCounted} such plates`, `In ${a.missedOverFlowLimit} of the ${a.missed}`);
@@ -427,6 +437,7 @@ check('Accuracy: README, judge guide, docs and page say what spec/facts.json say
     `## The ${a.missed} wrong answers`, `**All ${a.missed} failed with \`OUT_OF_ENVELOPE\``, `**${a.missedOverFlowLimit} of the ${a.missed} also failed with \`VOLUMETRIC_OVERFLOW\`.**`, `${a.stackedRight} of ${a.stackedCounted}`,
     `Drawplate said \`FAIL\` to ${a.unsureFailed} and \`PASS\` to ${a.unsure - a.unsureFailed}.`, `**${a.rightIfNothingLeftOut} of ${a.files}**`,
     `**${a.defectKinds} kinds of defect`, `**${examPast} of them are untouched four-head slices**`, a.slicerVersion,
+    ...((a.mustFailFreshReason ?? a.mustFail) < a.mustFail ? [`${a.mustFailFreshReason} of ${a.mustFail}`] : []),
   );
   // Every other score in the document is one of the recorded ones.
   const table = readCsv(read(a.tablePath));
@@ -438,7 +449,7 @@ check('Accuracy: README, judge guide, docs and page say what spec/facts.json say
   says(a.docPath, ...parts, group((r) => r.group === 'E_mixed' && !/-base-/.test(r.id)));
   const recorded = [score, `${a.rightIfNothingLeftOut} of ${a.files}`, ...a.practiceSetFirstScores.map((s) => `${s.right} of ${s.counted}`)];
   says(a.docPath, ...recorded);
-  const known = [...recorded, ...parts, `${a.mustPassRight} of ${a.mustPass}`];
+  const known = [...recorded, ...parts, `${a.mustPassRight} of ${a.mustPass}`, `${a.mustFailFreshReason ?? a.mustFail} of ${a.mustFail}`];
   for (const rel of ['README.md', 'JUDGE_60S_PROOF.md', 'CHANGELOG.md', a.docPath]) {
     for (const [found] of read(rel).matchAll(/\b\d{3} of \d{3}\b/g)) assert(known.includes(found), `${rel} says "${found}", which is not a recorded score`);
   }
@@ -925,6 +936,37 @@ check('README and judge guide still work for a reader whose browser page does no
   assert(guide.split('## Step 0')[0].includes(`](${step(3)})`) && guide.split('## Step 0')[0].includes(`](${step(5)})`),
     'The judge guide must point to steps 3 and 5 right under the hosted page link');
   assert(read('README.md').includes(`](JUDGE_60S_PROOF.md${step(5)})`), 'README.md must point to the local app beside the hosted page link');
+});
+
+check('Fit-check contract, CLI docs and honest scope boundaries agree', () => {
+  const fitTypes = read('crates/drawplate-3mf/src/fit_check/types.rs');
+  assert(fitTypes.includes('SCREAMING_SNAKE_CASE'), 'fit_check/types.rs must serialize FitCode as SCREAMING_SNAKE_CASE');
+  for (const [variant, code] of [
+    ['OpeningTight', 'OPENING_TIGHT'],
+    ['ThinWallOverfilled', 'THIN_WALL_OVERFILLED'],
+    ['DetailLost', 'DETAIL_LOST'],
+    ['BrimInOpening', 'BRIM_IN_OPENING'],
+  ]) {
+    assert(
+      fitTypes.includes(variant) && fitTypes.includes(code),
+      `crates/drawplate-3mf/src/fit_check/types.rs must define ${variant} (${code})`
+    );
+  }
+  const api = read('docs/api.md');
+  assert(api.includes('drawplate.fit-check/v1'), 'docs/api.md must document drawplate.fit-check/v1');
+  assert(api.includes('fit-check'), 'docs/api.md must document fit-check');
+  for (const code of ['OPENING_TIGHT', 'THIN_WALL_OVERFILLED', 'DETAIL_LOST', 'BRIM_IN_OPENING']) {
+    assert(api.includes(`\`${code}\``), `docs/api.md must document fit-check code ${code}`);
+  }
+  const lim = read('docs/limitations.md');
+  assert(lim.includes('fit-check'), 'docs/limitations.md must document drawplate fit-check limitations');
+  assert(
+    /not (?:yet )?(?:physically )?print-tested/i.test(lim)
+      && /does not promise physical fit|never promises physical fit/i.test(lim),
+    'docs/limitations.md must state that fit-check is not print-tested and does not promise physical fit'
+  );
+  const readme = read('README.md');
+  assert(readme.includes('drawplate fit-check'), 'README.md must document drawplate fit-check');
 });
 
 // 5b. The public links, asked for the way a judge's browser asks: signed out. Run it after publishing (optional --links)
