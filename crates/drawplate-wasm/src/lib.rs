@@ -7,7 +7,9 @@
 
 use drawplate_3mf::{
     BambuConvertOptions, BambuTranspileReceipt, MultiBodyVolumePart, StlConvertOptions,
-    build_multibody_3mf_bytes, convert_bambu_3mf_to_u1, convert_stl_bytes, sliced::PlateInfo,
+    build_multibody_3mf_bytes, convert_bambu_3mf_to_u1, convert_stl_bytes,
+    mesh3mf::{MAX_TOTAL_POINTS, MAX_TOTAL_TRIANGLES},
+    sliced::PlateInfo,
     split_3mf_by_bed_temp,
 };
 use drawplate_contracts::{DesignDoc, FilamentKind, MeshBuffers};
@@ -500,7 +502,8 @@ pub fn convert_and_inspect_3mf(
     input_3mf: &[u8],
     options_json: &str,
 ) -> Result<Convert3mfResult, JsValue> {
-    let (opts, profile) = conversion_options(options_json)?;
+    let (opts, profile) =
+        conversion_options(options_json, Some(input_3mf)).map_err(|e| JsValue::from_str(&e))?;
     let convert_opts = BambuConvertOptions {
         enable_supports: opts.enable_supports.unwrap_or(false),
         zero_scar_supports: opts.promote_zero_scar_support.unwrap_or(false),
@@ -524,28 +527,26 @@ pub fn convert_and_inspect_3mf(
     inspect_conversion(receipt, opts, objects, triangles, false)
 }
 
+/// A `project` has a nozzle of its own, and maybe line widths that fit no other. An `.stl` has none.
 fn conversion_options(
     options_json: &str,
-) -> Result<(ConvertOptions, drawplate_contracts::PrinterProfile), JsValue> {
+    project: Option<&[u8]>,
+) -> Result<(ConvertOptions, drawplate_contracts::PrinterProfile), String> {
     let opts: ConvertOptions = if options_json.trim().is_empty() {
         ConvertOptions::default()
     } else {
-        serde_json::from_str(options_json)
-            .map_err(|e| JsValue::from_str(&format!("Invalid convert options: {e}")))?
+        serde_json::from_str(options_json).map_err(|e| format!("Invalid convert options: {e}"))?
     };
 
-    let nozzle_mm = opts.nozzle_mm.unwrap_or(0.4);
+    let nozzle_mm = opts
+        .nozzle_mm
+        .unwrap_or_else(|| project.map_or(0.4, drawplate_3mf::project_u1_nozzle_mm));
     let poly_refs = match opts.polymers.as_deref() {
         Some([a, b, c, d]) => Some([a.as_str(), b.as_str(), c.as_str(), d.as_str()]),
-        Some(_) => {
-            return Err(JsValue::from_str(
-                "Choose one material for each of the four heads.",
-            ));
-        }
+        Some(_) => return Err("Choose one material for each of the four heads.".to_owned()),
         None => None,
     };
-    let profile =
-        build_u1_printer_profile(nozzle_mm, poly_refs).map_err(|e| JsValue::from_str(&e))?;
+    let profile = build_u1_printer_profile(nozzle_mm, poly_refs)?;
 
     Ok((opts, profile))
 }
@@ -553,7 +554,8 @@ fn conversion_options(
 #[wasm_bindgen]
 pub fn prepare_stl_for_u1(bytes: &[u8], opts_json: &str) -> Result<Convert3mfResult, JsValue> {
     // `conversion_options` has already checked the nozzle and the four materials.
-    let (opts, profile) = conversion_options(opts_json)?;
+    let (opts, profile) =
+        conversion_options(opts_json, None).map_err(|e| JsValue::from_str(&e))?;
     // With no materials given, use the same loadout as the `.3mf` path.
     let polymers = opts
         .polymers
@@ -944,12 +946,52 @@ struct Multibody3mfSpec {
     parts: Vec<MultibodyPartSpec>,
 }
 
+/// The caps of the `.3mf` reader, so that a project written here can also be opened here.
+fn check_mesh_size(points: usize, triangles: usize) -> Result<(), String> {
+    if triangles > MAX_TOTAL_TRIANGLES || points > MAX_TOTAL_POINTS {
+        return Err(format!(
+            "multibody spec has {triangles} triangles and {points} points. The most is {MAX_TOTAL_TRIANGLES} triangles and {MAX_TOTAL_POINTS} points."
+        ));
+    }
+    Ok(())
+}
+
+/// A mesh that can be written as `.3mf` XML: whole triangles, real numbers and existing points.
+fn check_mesh(positions: &[f32], indices: &[u32]) -> Result<(), String> {
+    if positions.len() < 9 || !positions.len().is_multiple_of(3) {
+        return Err("positions must be a non-empty multiple of 3".to_owned());
+    }
+    if indices.len() < 3 || !indices.len().is_multiple_of(3) {
+        return Err("indices must be a non-empty multiple of 3".to_owned());
+    }
+    if let Some(bad) = positions.iter().find(|v| !v.is_finite()) {
+        return Err(format!(
+            "has the coordinate {bad}, which is not a finite number"
+        ));
+    }
+    let vertex_count = positions.len() / 3;
+    if let Some(bad) = indices.iter().find(|&&i| i as usize >= vertex_count) {
+        return Err(format!(
+            "index {bad} out of bounds for {vertex_count} vertices"
+        ));
+    }
+    Ok(())
+}
+
 fn build_multibody_3mf_inner(spec_json: &str) -> Result<Vec<u8>, String> {
     let spec: Multibody3mfSpec =
         serde_json::from_str(spec_json).map_err(|e| format!("invalid multibody spec: {e}"))?;
     if spec.parts.is_empty() {
         return Err("multibody spec requires at least one part".to_owned());
     }
+    check_mesh_size(
+        spec.parts
+            .iter()
+            .fold(0usize, |acc, p| acc.saturating_add(p.positions.len() / 3)),
+        spec.parts
+            .iter()
+            .fold(0usize, |acc, p| acc.saturating_add(p.indices.len() / 3)),
+    )?;
     let mut doc = DesignDoc::empty();
     if let Some(mm) = spec.nozzle_mm {
         doc.printer_profile.nozzle_um = [400, 600]
@@ -989,25 +1031,8 @@ fn build_multibody_3mf_inner(spec_json: &str) -> Result<Vec<u8>, String> {
             ));
         }
         *slot = Some(p.filament);
-        if p.positions.len() < 9 || p.positions.len() % 3 != 0 {
-            return Err(format!(
-                "part {idx} ({}) positions must be a non-empty multiple of 3",
-                p.label
-            ));
-        }
-        if p.indices.len() < 3 || p.indices.len() % 3 != 0 {
-            return Err(format!(
-                "part {idx} ({}) indices must be a non-empty multiple of 3",
-                p.label
-            ));
-        }
-        let vertex_count = (p.positions.len() / 3) as u32;
-        if let Some(&bad) = p.indices.iter().find(|&&i| i >= vertex_count) {
-            return Err(format!(
-                "part {idx} ({}) index {bad} out of bounds for {vertex_count} vertices",
-                p.label
-            ));
-        }
+        check_mesh(&p.positions, &p.indices)
+            .map_err(|e| format!("part {idx} ({}) {e}", p.label))?;
         let mut lo = [f32::INFINITY; 3];
         let mut hi = [f32::NEG_INFINITY; 3];
         for v in p.positions.as_chunks::<3>().0 {
@@ -1607,6 +1632,94 @@ mod import_tests {
                 }
             ]
         })
+    }
+
+    /// ENGINE-P1-12: no `<vertex x="NaN">`, no triangle without its points, no endless mesh.
+    #[test]
+    fn multibody_rejects_broken_and_oversized_meshes() {
+        let mut points = [0., 0., 0., 10., 0., 0., 0., 10., 0.];
+        assert_eq!(check_mesh(&points, &[0, 1, 2]), Ok(()));
+        assert!(
+            check_mesh(&points, &[0, 1, 3])
+                .unwrap_err()
+                .contains("index 3")
+        );
+        for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            points[4] = bad;
+            let error = check_mesh(&points, &[0, 1, 2]).unwrap_err();
+            assert!(error.contains("finite"), "{error}");
+        }
+
+        // JSON has no word for infinity, but a number can be too large for the mesh.
+        let mut spec = multibody_spec();
+        spec["parts"][1]["positions"][0] = 1e39.into();
+        let error = build_multibody_3mf_inner(&spec.to_string()).unwrap_err();
+        assert!(
+            error.contains("part 1 (Clear Light Pipe)") && error.contains("finite"),
+            "{error}"
+        );
+        let mut spec = multibody_spec();
+        spec["parts"][0]["indices"][0] = 4.into();
+        let error = build_multibody_3mf_inner(&spec.to_string()).unwrap_err();
+        assert!(error.contains("index 4 out of bounds"), "{error}");
+
+        assert_eq!(
+            check_mesh_size(MAX_TOTAL_POINTS, MAX_TOTAL_TRIANGLES),
+            Ok(())
+        );
+        assert!(check_mesh_size(3, MAX_TOTAL_TRIANGLES + 1).is_err());
+        assert!(check_mesh_size(MAX_TOTAL_POINTS + 1, 1).is_err());
+    }
+
+    /// ENGINE-P1-6: without `nozzleMm`, WASM keeps a 0.6 mm U1 project's own nozzle; when another
+    /// nozzle is requested (e.g. converting a 0.4 mm MakerWorld file for a 0.6 mm U1), conversion
+    /// succeeds and strips foreign fixed-mm line widths while keeping `%` widths.
+    #[test]
+    fn wasm_conversion_keeps_project_nozzle_by_default_and_strips_foreign_fixed_line_widths() {
+        let model = r#"<?xml version="1.0" encoding="UTF-8"?>
+<model unit="millimeter"><resources><object id="2" type="model"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="10" y="0" z="0"/><vertex x="0" y="10" z="0"/><vertex x="0" y="0" z="10"/></vertices><triangles><triangle v1="0" v2="2" v3="1"/><triangle v1="0" v2="1" v3="3"/><triangle v1="0" v2="3" v3="2"/><triangle v1="1" v2="2" v3="3"/></triangles></mesh></object></resources><build><item objectid="2"/></build></model>"#;
+        let project = |width: &str| {
+            let settings = serde_json::json!({
+                "nozzle_diameter": ["0.6", "0.6"],
+                "filament_type": ["PLA"],
+                "line_width": width,
+                "outer_wall_line_width": "105%"
+            });
+            write_pkzip_stored_bytes(&[
+                ("3D/3dmodel.model", model.as_bytes()),
+                (
+                    "Metadata/project_settings.config",
+                    settings.to_string().as_bytes(),
+                ),
+            ])
+        };
+        let nozzle = |options: &str, bytes: Option<&[u8]>| {
+            conversion_options(options, bytes).map(|(_, profile)| profile.nozzle_um)
+        };
+        let fixed = project("0.62");
+        assert_eq!(nozzle("{}", Some(&fixed)), Ok(600));
+        assert_eq!(nozzle(r#"{"nozzleMm":0.6}"#, Some(&fixed)), Ok(600));
+        assert_eq!(nozzle(r#"{"nozzleMm":0.4}"#, Some(&fixed)), Ok(400));
+
+        let (_, profile_04) = conversion_options(r#"{"nozzleMm":0.4}"#, Some(&fixed)).unwrap();
+        let converted = convert_bambu_3mf_to_u1(
+            &fixed,
+            &profile_04,
+            &BambuConvertOptions {
+                enable_supports: false,
+                zero_scar_supports: false,
+                preserve_source_loadout: false,
+            },
+        )
+        .unwrap();
+        let out = inspect_3mf_zip(&converted.output_bytes).unwrap();
+        let ps: Value = serde_json::from_str(&out["Metadata/project_settings.config"]).unwrap();
+        assert!(ps.get("line_width").is_none(), "{ps}");
+        assert_eq!(ps["outer_wall_line_width"], "105%");
+
+        let relative = project("105%");
+        assert_eq!(nozzle(r#"{"nozzleMm":0.4}"#, Some(&relative)), Ok(400));
+        assert_eq!(nozzle("{}", None), Ok(400));
     }
 
     #[test]

@@ -234,6 +234,40 @@ fn placed_height_mm(archive: &BTreeMap<String, Vec<u8>>, lift: f64) -> Option<f6
         .reduce(f64::max)
 }
 
+/// Gives every `Metadata/` entry its usual spelling. Part names ignore ASCII case, so an exact
+/// lookup would miss `metadata/project_settings.config` and copy its commands to the output.
+pub(crate) fn canonicalize_metadata(archive: &mut BTreeMap<String, Vec<u8>>) -> Result<(), String> {
+    const FOLDER: &str = "Metadata/";
+    let mut out = BTreeMap::new();
+    for (name, data) in std::mem::take(archive) {
+        let canonical = [
+            ROOT_MODEL,
+            PROJECT_SETTINGS,
+            MODEL_SETTINGS,
+            LAYER_GCODE,
+            HEIGHT_RANGES,
+        ]
+        .into_iter()
+            .find(|known| known.eq_ignore_ascii_case(&name))
+            .map(str::to_owned)
+            .or_else(|| {
+                let (folder, file) = name.split_at_checked(FOLDER.len())?;
+                folder
+                    .eq_ignore_ascii_case(FOLDER)
+                    .then(|| format!("{FOLDER}{file}"))
+            })
+            .unwrap_or(name);
+        if out.contains_key(&canonical) {
+            return Err(format!(
+                "This archive holds '{canonical}' twice, in different upper and lower case."
+            ));
+        }
+        out.insert(canonical, data);
+    }
+    *archive = out;
+    Ok(())
+}
+
 /// Transpiles any Bambu Studio / MakerWorld `.3mf` archive into a clean, native Snapmaker U1 `.3mf`.
 ///
 /// Fails instead of guessing when paint is unreadable, a used filament has no U1 equivalent, or
@@ -261,6 +295,7 @@ pub fn convert_bambu_3mf_to_u1(
     opts: &BambuConvertOptions,
 ) -> Result<BambuConvertReport, String> {
     let mut archive = inspect_3mf_for_proof(raw_3mf_bytes)?;
+    canonicalize_metadata(&mut archive)?;
     if !archive.contains_key(ROOT_MODEL) {
         return Err("Invalid .3mf archive: missing 3D/3dmodel.model".to_owned());
     }

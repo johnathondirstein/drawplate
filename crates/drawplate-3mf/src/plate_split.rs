@@ -14,7 +14,8 @@ use crate::bambu_transpiler::holds_bambu_command;
 use crate::bambu_xml::{ModelScan, attr, map_height_range_slots, parse_project_layout, scan_model};
 use crate::project_settings::{
     PLATE_TEMP_KEYS, SettingChange, apply_interface_floors, describe_changes, holds_bambu_gcode,
-    keeps_own_gcode, number, setting_changes, support_contacts,
+    keeps_own_gcode, number, read_project_settings_checked, replace_stale_presets,
+    setting_changes, strip_foreign_fixed_line_widths, support_contacts,
 };
 use crate::zip::{inspect_3mf_zip_binary, write_pkzip_stored_bytes};
 use drawplate_contracts::{FilamentKind, TranspiledSlotMapping};
@@ -561,6 +562,8 @@ fn build_split_project_settings(
 
     if !names_u1(&ps) {
         crate::project_settings::claim_u1_printer(&mut ps, nozzle_um, false);
+    } else if strip_foreign_fixed_line_widths(&mut ps, nozzle_mm) {
+        crate::project_settings::claim_u1_printer(&mut ps, nozzle_um, true);
     }
     ps.insert("printer_model".into(), text("Snapmaker U1"));
     ps.insert("gcode_flavor".into(), text("klipper"));
@@ -574,7 +577,6 @@ fn build_split_project_settings(
         .get("filament_max_volumetric_speed")
         .cloned()
         .unwrap_or_default();
-    let preset_ids = ps.get("filament_settings_id").cloned().unwrap_or_default();
     let source_types = ps.get("filament_type").cloned().unwrap_or_default();
     let matched: [bool; 4] = std::array::from_fn(|i| {
         source_types[i]
@@ -583,6 +585,26 @@ fn build_split_project_settings(
             == Some(polymers[i])
     });
     let donors_match = matched.iter().all(|&m| m);
+    // A preset made for the polymer that was swapped out says nothing about the new one.
+    let stale: [bool; 4] = matched.map(|m| !m);
+    replace_stale_presets(&mut ps, polymers, stale);
+    for key in ["inherits_group", "different_settings_to_system"] {
+        // Laid out as [process, four filaments, printer].
+        match ps.get_mut(key) {
+            Some(Value::Array(groups)) if groups.len() == 6 => {
+                for (group, stale) in groups.iter_mut().skip(1).zip(stale) {
+                    if stale {
+                        *group = text("");
+                    }
+                }
+            }
+            Some(_) => {
+                ps.remove(key);
+            }
+            None => {}
+        }
+    }
+    let preset_ids = ps.get("filament_settings_id").cloned().unwrap_or_default();
     crate::project_settings::sanitize_pressure_advance(&mut ps, polymers, donors_match);
     ps.insert(
         "filament_type".into(),
@@ -592,11 +614,13 @@ fn build_split_project_settings(
         "filament_density".into(),
         str_arr(polymers.map(|k| format!("{:.2}", k.density_g_cm3()))),
     );
+    let single_filament_source = source_types.as_array().is_some_and(|a| a.len() == 1);
     ps.insert(
         "filament_max_volumetric_speed".into(),
         str_arr(std::array::from_fn(|i| {
             let k = polymers[i];
-            let mut cap = [preset_ids[i].as_str(), source_types[i].as_str()]
+            let own_type = source_types[i].as_str().filter(|_| matched[i]);
+            let mut cap = [preset_ids[i].as_str(), own_type]
                 .into_iter()
                 .flatten()
                 .find_map(|name| k.named_preset_flow_limit(name, nozzle_um))
@@ -605,12 +629,15 @@ fn build_split_project_settings(
                 // Empirical 0.6 mm hardened-steel Arachne safety cap (avoids 16.4 mm^3/s spikes).
                 cap = cap.min(12.0);
             }
-            let source = if source_caps.is_array() {
-                &source_caps[i]
-            } else {
-                &source_caps
+            // One project-wide limit holds across heads unless the source had only a single slot
+            // whose polymer was swapped out; per-slot limits apply only when the slot polymer matches.
+            let source = match source_caps.as_array().map(Vec::as_slice) {
+                Some([one]) if !single_filament_source || matched[i] => Some(one),
+                Some(many) if matched[i] => many.get(i),
+                Some(_) => None,
+                None => Some(&source_caps),
             };
-            if let Some(lower) = number(source).filter(|v| *v > 0.0) {
+            if let Some(lower) = source.and_then(number).filter(|v| *v > 0.0) {
                 cap = cap.min(lower);
             }
             format!("{cap}")
@@ -814,19 +841,17 @@ fn height_range_slots(xml: &str) -> BTreeMap<String, BTreeSet<usize>> {
     result
 }
 
-/// Use the project nozzle when the caller has not supplied an override.
+/// Use the project nozzle when the caller has not supplied an override. Foreign fixed-mm line
+/// widths are stripped during split settings synthesis so 0.4 mm MakerWorld/U1 projects split
+/// cleanly for a 0.6 mm U1.
 pub fn split_nozzle_mm(bytes: &[u8], requested: Option<f64>) -> Result<f64, String> {
+    let project = read_project_settings_checked(bytes)?;
     if let Some(mm) = requested {
         return validate_nozzle(mm);
     }
-    let entries = crate::zip::extract(bytes, |name, _| {
-        name.eq_ignore_ascii_case("Metadata/project_settings.config")
-    })?;
-    let Some(raw) = entries.values().next() else {
+    let Some(project) = project else {
         return Ok(0.6);
     };
-    let project: Value = serde_json::from_slice(raw.strip_prefix(b"\xef\xbb\xbf").unwrap_or(raw))
-        .map_err(|_| "Cannot read project nozzle settings.")?;
     let Some(nozzles) = project.get("nozzle_diameter") else {
         return Ok(0.6);
     };
@@ -897,8 +922,10 @@ pub fn split_3mf_by_bed_temp(
     nozzle_mm: f64,
 ) -> Result<PlateSplitResult, String> {
     let nozzle_mm = validate_nozzle(nozzle_mm)?;
-    let entries = inspect_3mf_zip_binary(input_bytes)?;
+    let mut entries = inspect_3mf_zip_binary(input_bytes)?;
+    crate::bambu_transpiler::canonicalize_metadata(&mut entries)?;
     crate::sliced::require_unsliced(entries.keys())?;
+    crate::sliced::strip_post_process(&mut entries)?;
     let model_key = entries
         .keys()
         .find(|k| k.eq_ignore_ascii_case("3D/3dmodel.model"))
@@ -911,17 +938,25 @@ pub fn split_3mf_by_bed_temp(
         .keys()
         .find(|k| k.eq_ignore_ascii_case("Metadata/model_settings.config"))
         .cloned();
-    let settings_xml = settings_key
-        .as_ref()
-        .and_then(|k| std::str::from_utf8(&entries[k]).ok());
+    let settings_xml = match settings_key.as_ref() {
+        Some(k) => Some(
+            std::str::from_utf8(&entries[k])
+                .map_err(|_| "Metadata/model_settings.config is not valid UTF-8.".to_owned())?,
+        ),
+        None => None,
+    };
 
     let proj_key = entries
         .keys()
         .find(|k| k.eq_ignore_ascii_case("Metadata/project_settings.config"))
         .cloned();
-    let proj_json = proj_key
-        .as_ref()
-        .and_then(|k| std::str::from_utf8(&entries[k]).ok());
+    let proj_json = match proj_key.as_ref() {
+        Some(k) => Some(
+            std::str::from_utf8(&entries[k])
+                .map_err(|_| "Metadata/project_settings.config is not valid UTF-8.".to_owned())?,
+        ),
+        None => None,
+    };
 
     let project: Value = proj_json
         .map(|raw| serde_json::from_str(raw.trim_start_matches('\u{feff}')))
@@ -1647,6 +1682,152 @@ mod tests {
                 .unwrap_err()
                 .contains("unsliced")
         );
+    }
+
+    fn mixed_plate_with(project: &Value) -> Vec<u8> {
+        let mut files = inspect_3mf_zip_binary(&build_mixed_plate_3mf()).unwrap();
+        files.insert(
+            "Metadata/project_settings.config".into(),
+            project.to_string().into_bytes(),
+        );
+        let entries: Vec<(&str, &[u8])> = files
+            .iter()
+            .map(|(k, v)| (k.as_str(), v.as_slice()))
+            .collect();
+        write_pkzip_stored_bytes(&entries)
+    }
+
+    /// ENGINE-P1-10: other polymers on the heads take neither the old presets nor their flow, and
+    /// the project's single flow limit holds for every head.
+    #[test]
+    fn other_polymers_drop_old_presets_and_keep_the_single_flow_limit() {
+        use FilamentKind::{PLA, TPU};
+        let split = |cap: &str| -> Value {
+            let project = serde_json::json!({
+                "printer_model": "Snapmaker U1", "nozzle_diameter": ["0.4", "0.4", "0.4", "0.4"],
+                "filament_type": ["PLA", "PLA", "PLA", "TPU"],
+                "filament_settings_id": [
+                    "Snapmaker TPU 95A HF @Snapmaker U1", "Snapmaker PLA SnapSpeed @Snapmaker U1",
+                    "Snapmaker PLA Silk @Snapmaker U1", "Snapmaker TPU 95A HF @Snapmaker U1"
+                ],
+                "filament_vendor": ["Snapmaker", "Snapmaker", "Snapmaker", "Snapmaker"],
+                "inherits_group": ["process", "one", "two", "three", "four", "printer"],
+                "filament_max_volumetric_speed": [cap]
+            });
+            let bytes = mixed_plate_with(&project);
+            let result = split_3mf_by_bed_temp(&bytes, [TPU, TPU, PLA, TPU], 0.4).unwrap();
+            let files = inspect_3mf_zip(&result.archives[0].output_bytes).unwrap();
+            serde_json::from_str(&files["Metadata/project_settings.config"]).unwrap()
+        };
+
+        let ps = split("21");
+        assert_eq!(
+            ps["filament_settings_id"],
+            serde_json::json!([
+                "Generic TPU",
+                "Generic TPU",
+                "Snapmaker PLA Silk @Snapmaker U1",
+                "Snapmaker TPU 95A HF @Snapmaker U1"
+            ])
+        );
+        assert_eq!(
+            ps["filament_vendor"],
+            serde_json::json!(["Generic", "Generic", "Snapmaker", "Snapmaker"])
+        );
+        assert_eq!(
+            ps["inherits_group"],
+            serde_json::json!(["process", "", "", "three", "four", "printer"])
+        );
+        // The high-flow name on Head 1 was not made for what is loaded there now.
+        assert_eq!(
+            ps["filament_max_volumetric_speed"],
+            serde_json::json!(["3.2", "3.2", "10", "9"])
+        );
+        assert_eq!(
+            split("2.5")["filament_max_volumetric_speed"],
+            serde_json::json!(["2.5", "2.5", "2.5", "2.5"])
+        );
+    }
+
+    /// ENGINE-P1-6: CLI convert refuses foreign fixed-mm line widths (including array & mixed-nozzle),
+    /// while split allows the nozzle override and strips foreign fixed-mm line widths cleanly.
+    #[test]
+    fn cli_convert_refuses_foreign_line_widths_while_split_strips_them_and_strips_post_process() {
+        let with = |key: &str, width: Value, nozzles: Value| {
+            let mut project = serde_json::json!({
+                "printer_model": "Snapmaker U1",
+                "nozzle_diameter": nozzles,
+                "filament_type": ["TPU"],
+                "filament_settings_id": ["Snapmaker TPU 95A @Snapmaker U1", "Snapmaker TPU 95A HF @Snapmaker U1", "PLA", "PLA"],
+                "filament_max_volumetric_speed": ["3.2", "18", "12", "18"],
+                "post_process": ["evil_hook.sh"],
+            });
+            project[key] = width;
+            mixed_plate_with(&project)
+        };
+        let fixed = with(
+            "outer_wall_line_width",
+            "0.42".into(),
+            serde_json::json!(["0.4", "0.4", "0.4", "0.4"]),
+        );
+        let error = crate::convert_nozzle_mm(&fixed, Some(0.6)).unwrap_err();
+        assert!(
+            error.contains("0.4 mm nozzle") && error.contains("line widths"),
+            "{error}"
+        );
+        assert!(crate::convert_nozzle_mm(&fixed, Some(0.8)).is_err());
+
+        // Array-valued line widths on a 0.4 mm project cannot bypass `convert_nozzle_mm`,
+        // and mixed nozzles converted/split to one size strip ambiguous fixed-mm widths.
+        let array_widths = with(
+            "outer_wall_line_width",
+            serde_json::json!(["0.42", "0.42"]),
+            serde_json::json!(["0.4", "0.4"]),
+        );
+        assert!(crate::convert_nozzle_mm(&array_widths, Some(0.6)).is_err());
+        let mixed = with(
+            "outer_wall_line_width",
+            serde_json::json!(["0.42", "0.62"]),
+            serde_json::json!(["0.4", "0.6"]),
+        );
+        assert_eq!(crate::convert_nozzle_mm(&mixed, Some(0.4)), Ok(0.4));
+        let mixed_split = split_3mf_by_bed_temp(&mixed, [FilamentKind::PLA; 4], 0.4).unwrap();
+        let mixed_ps: Value = serde_json::from_str(
+            &inspect_3mf_zip(&mixed_split.archives[0].output_bytes).unwrap()
+                ["Metadata/project_settings.config"],
+        )
+        .unwrap();
+        assert!(mixed_ps.get("outer_wall_line_width").is_none(), "{mixed_ps}");
+
+        // Split accepts 0.6 mm, strips foreign `outer_wall_line_width` + `post_process`,
+        // clears stale HF TPU preset on slot 2, and does not clamp swapped-in PLA on slot 1 to 3.2!
+        assert_eq!(split_nozzle_mm(&fixed, Some(0.6)), Ok(0.6));
+        let res = split_3mf_by_bed_temp(&fixed, [FilamentKind::PLA; 4], 0.6).unwrap();
+        let out = inspect_3mf_zip(&res.archives[0].output_bytes).unwrap();
+        let ps: Value = serde_json::from_str(&out["Metadata/project_settings.config"]).unwrap();
+        assert!(ps.get("outer_wall_line_width").is_none(), "{ps}");
+        assert!(ps.get("post_process").is_none(), "{ps}");
+        assert_eq!(ps["initial_layer_line_width"], "0.72");
+        assert_eq!(ps["printer_variant"], "0.6");
+        assert_eq!(ps["filament_settings_id"][1], "Generic PLA");
+        assert_eq!(ps["filament_max_volumetric_speed"][0], "18");
+
+        for own in [None, Some(0.4)] {
+            assert_eq!(split_nozzle_mm(&fixed, own), Ok(0.4));
+            assert_eq!(crate::convert_nozzle_mm(&fixed, own), Ok(0.4));
+        }
+        for width in ["105%", "0"] {
+            let relative = with(
+                "line_width",
+                width.into(),
+                serde_json::json!(["0.4", "0.4", "0.4", "0.4"]),
+            );
+            assert_eq!(split_nozzle_mm(&relative, Some(0.6)), Ok(0.6), "{width}");
+            let res = split_3mf_by_bed_temp(&relative, [FilamentKind::PLA; 4], 0.6).unwrap();
+            let out = inspect_3mf_zip(&res.archives[0].output_bytes).unwrap();
+            let ps: Value = serde_json::from_str(&out["Metadata/project_settings.config"]).unwrap();
+            assert_eq!(ps["line_width"], width);
+        }
     }
 
     /// TOOL-6: every setting split rewrites is reported, with its old and new value.

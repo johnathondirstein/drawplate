@@ -29,6 +29,8 @@ pub(crate) struct PlateScene {
     pub mirrored: Vec<bool>,
     /// The name the slicer shows for each build item, by `PartMeta3mf::build_item`.
     pub item_names: BTreeMap<usize, String>,
+    /// The file holds a slicer's project settings, so its heights are the ones that get sliced.
+    pub is_project: bool,
 }
 
 /// The root model and both settings files, as text.
@@ -36,6 +38,7 @@ struct Root {
     model: String,
     model_settings: String,
     places: ItemPlaces,
+    is_project: bool,
 }
 
 fn text(path: &str, bytes: Vec<u8>) -> Result<String, String> {
@@ -67,6 +70,7 @@ fn read_root(bytes: &[u8]) -> Result<Root, String> {
         model,
         model_settings,
         places,
+        is_project: !project_settings.trim().is_empty(),
     })
 }
 
@@ -97,6 +101,7 @@ pub(crate) fn load_plate_scene(bytes: &[u8], plate: usize) -> Result<PlateScene,
         model,
         model_settings,
         places,
+        is_project,
     } = read_root(bytes)?;
     let shown = plate + 1;
     if plate >= places.plates {
@@ -154,6 +159,7 @@ pub(crate) fn load_plate_scene(bytes: &[u8], plate: usize) -> Result<PlateScene,
         split_paint: placed.split_paint,
         mirrored: placed.mirrored,
         item_names,
+        is_project,
     })
 }
 

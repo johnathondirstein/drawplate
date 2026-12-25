@@ -492,11 +492,12 @@ impl Peak {
 struct Observed {
     /// Filament per head and feature, in millimetres, after the start sequence.
     fed: BTreeMap<u32, BTreeMap<String, f64>>,
-    /// Zero-based layer where each head first prints.
+    /// Lowest zero-based layer that each head prints on.
     first_layer_of: BTreeMap<u32, u32>,
     /// Peak speed by feature, first layer or later, and head.
     speed: BTreeMap<(String, bool, u32), Peak>,
     flow_mm3_s: BTreeMap<u32, Peak>,
+    /// Hottest bed setting at the moment a head first prints on the bed.
     bed_first: Option<(f64, usize)>,
     bed_later: Option<(f64, usize)>,
     nozzle_first: BTreeMap<u32, (f64, usize)>,
@@ -523,6 +524,7 @@ fn observe(gcode: &str, filament_area_mm2: f64) -> Observed {
     let mut out = Observed::default();
     let mut walker = Walker::default();
     let mut bed: Option<(f64, usize)> = None;
+    let mut pending_later_bed: Option<(f64, usize)> = None;
     let mut nozzle: BTreeMap<u32, (f64, usize)> = BTreeMap::new();
     for (index, line) in gcode.lines().enumerate() {
         let line_no = index + 1;
@@ -540,10 +542,10 @@ fn observe(gcode: &str, filament_area_mm2: f64) -> Observed {
                 match w.as_ref() {
                     "M140" | "M190" => {
                         bed = Some((target, line_no));
-                        if walker.layer.is_some_and(|l| l > 0)
-                            && out.bed_later.is_none_or(|(b, _)| target > b)
+                        if walker.layer.is_some()
+                            && pending_later_bed.is_none_or(|(b, _)| target > b)
                         {
-                            out.bed_later = bed;
+                            pending_later_bed = bed;
                         }
                     }
                     "M104" | "M109" => {
@@ -567,14 +569,25 @@ fn observe(gcode: &str, filament_area_mm2: f64) -> Observed {
                     .or_default()
                     .entry(feature.to_owned())
                     .or_default() += m.e_mm;
-                out.first_layer_of.entry(head).or_insert(layer);
+                let lowest = out.first_layer_of.entry(head).or_insert(u32::MAX);
+                let lands = layer == 0 && *lowest > 0;
+                *lowest = layer.min(*lowest);
                 if layer == 0 {
-                    if out.bed_first.is_none() {
+                    // Inter-object bed heat placed before Object 2's `;Z:` belongs to its Layer 1.
+                    pending_later_bed = None;
+                    // Object by object, a later head can start on a bed that was heated for it.
+                    if let Some((now, _)) = bed
+                        && out.bed_first.is_none_or(|(b, _)| lands && now > b)
+                    {
                         out.bed_first = bed;
                     }
                     if let Some(t) = nozzle.get(&head) {
                         out.nozzle_first.entry(head).or_insert(*t);
                     }
+                } else if let Some(b) = pending_later_bed.take()
+                    && out.bed_later.is_none_or(|(prev, _)| b.0 > prev)
+                {
+                    out.bed_later = Some(b);
                 }
                 if let (Some(path), Some(feed)) = (
                     m.path_mm.filter(|p| *p >= MIN_MEASURED_MM),
@@ -1138,7 +1151,8 @@ impl Run<'_> {
             .is_some_and(|(n, _)| n > 0.0);
         let first = z.first().copied();
         let mut counts: BTreeMap<i64, usize> = BTreeMap::new();
-        for pair in z.windows(2) {
+        // A step down is the start of the next object, not a layer.
+        for pair in z.windows(2).filter(|pair| pair[1] > pair[0]) {
             *counts
                 .entry(((pair[1] - pair[0]) * 1000.0).round() as i64)
                 .or_default() += 1;
@@ -1442,6 +1456,92 @@ mod tests {
         assert_eq!(s.slot("nozzle_temperature", 0), Some("215"));
         assert_eq!(s.slot("nozzle_temperature", 1), None);
         assert_eq!(s.slot("hot_plate_temp", 1), Some("80"));
+    }
+
+    /// Two objects printed one after the other: the first on T0, the second on T1. `heat` runs
+    /// before the second one starts.
+    fn by_object(layers: usize, heat: &str) -> String {
+        let mut g = String::from("G28\nM190 S65\nM104 T0 S220\nM104 T1 S240\nG90\nM83\n");
+        for head in 0..2 {
+            g += &format!("T{head}\n");
+            for i in 1..=layers {
+                let z = 0.2 * i as f64;
+                let (start, speed) = if i == 1 { (heat, 3000) } else { ("", 6000) };
+                let start = if head == 1 { start } else { "" };
+                g += &format!(
+                    ";LAYER_CHANGE\n;Z:{z:.1}\n;HEIGHT:0.2\n{start}G1 Z{z:.1} F600\n;TYPE:Outer wall\nG1 X100 Y100 F9000\nG1 X140 Y100 E1 F{speed}\n"
+                );
+            }
+        }
+        g + "; CONFIG_BLOCK_START\n; curr_bed_type = Textured PEI Plate\n; filament_type = PLA;PETG\n\
+            ; print_sequence = by object\n; layer_height = 0.2\n; initial_layer_print_height = 0.2\n\
+            ; initial_layer_speed = 50\n; textured_plate_temp = 65,80\n; textured_plate_temp_initial_layer = 65,80\n\
+            ; nozzle_temperature_initial_layer = 220,240\n; CONFIG_BLOCK_END\n"
+    }
+
+    /// ENGINE-P1-7: the second object stands on the bed too, however many layers came before it.
+    #[test]
+    fn each_object_printed_in_turn_has_a_first_layer_of_its_own() {
+        let seen = observe(&by_object(5, ""), 2.405);
+        assert_eq!(seen.first_layer_of, BTreeMap::from([(0, 0), (1, 0)]));
+        assert_eq!(seen.nozzle_first[&1].0, 240.0);
+        for head in [0, 1] {
+            let peak = |first: bool| seen.speed[&("Outer wall".to_owned(), first, head)].value;
+            assert_eq!((peak(true), peak(false)), (50.0, 100.0));
+        }
+
+        // T1 needs 80 C under its first layer, and the bed stays at 65 C.
+        let report = compare_project_to_gcode(&Asked::default(), &by_object(5, ""));
+        let bed = report.item("bed_temperature_first_layer").unwrap();
+        assert_eq!((bed.asked.as_str(), bed.got.as_str()), ("80 C", "65 C"));
+        // Heated in time for T1, that is what was asked for.
+        for layers in [1, 5] {
+            let report =
+                compare_project_to_gcode(&Asked::default(), &by_object(layers, "M190 S80\n"));
+            for field in [
+                "bed_temperature_first_layer",
+                "initial_layer_print_height",
+                "nozzle_temperature_initial_layer[T1]",
+            ] {
+                assert!(
+                    report.matched.contains(&field.to_owned()),
+                    "{field}: {}",
+                    report.to_json()
+                );
+            }
+            // The step back down to the bed is not a layer height.
+            assert!(report.item("layer_height").is_none());
+        }
+
+        // Pre-object M190 S80 emitted BEFORE Object 2's `;LAYER_CHANGE` / `;Z:` must not pollute
+        // `bed_temperature_later_layers` when later layers cool down to 70 C.
+        let mut pre_heat = by_object(3, "").replace(
+            "textured_plate_temp = 65,80",
+            "textured_plate_temp = 65,70",
+        );
+        pre_heat = pre_heat.replace("T1\n;LAYER_CHANGE\n;Z:0.2", "T1\nM190 S80\n;LAYER_CHANGE\n;Z:0.2");
+        if let Some(pos) = pre_heat.rfind(";Z:0.4\n;HEIGHT:0.2\n") {
+            pre_heat.insert_str(pos + ";Z:0.4\n;HEIGHT:0.2\n".len(), "M140 S70\n");
+        }
+        let report = compare_project_to_gcode(&Asked::default(), &pre_heat);
+        assert!(
+            report.item("bed_temperature_later_layers").is_none(),
+            "inter-object Layer-1 heat must not trigger later-layer drift: {}",
+            report.to_json()
+        );
+    }
+
+    #[test]
+    fn a_head_that_starts_higher_up_still_counts_from_its_lowest_layer() {
+        // T1 first prints on layer 2 of the first object, then starts the second one.
+        let swap = ";LAYER_CHANGE\n;Z:0.4\n;HEIGHT:0.2\n";
+        let gcode = by_object(3, "").replacen(
+            swap,
+            &format!("{swap}T1\nG1 X10 Y10\nG1 X20 Y10 E1 F3000\nT0\n"),
+            1,
+        );
+        let seen = observe(&gcode, 2.405);
+        assert_eq!(seen.first_layer_of[&1], 0);
     }
 
     #[test]

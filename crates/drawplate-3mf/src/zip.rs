@@ -689,10 +689,16 @@ pub(crate) fn extract(
 }
 
 /// A rewritten archive keeps its member names, so a name that could leave the folder it is
-/// unpacked into must not get through. Windows also reads `\` and `:` as path syntax.
+/// unpacked into must not get through. Windows also reads `\` and `:` as path syntax. A leading
+/// slash, `.` and `//` give one file a second name, which no check would look under. Only a folder
+/// entry may end in a slash.
 fn is_safe_name(name: &str) -> bool {
     !name.bytes().any(|b| b < 0x20 || matches!(b, b'\\' | b':'))
-        && !name.split('/').any(|part| part == "..")
+        && !name
+            .strip_suffix('/')
+            .unwrap_or(name)
+            .split('/')
+            .any(|part| matches!(part, "" | "." | ".."))
 }
 
 /// Every member in central directory order, with bounds checked and nothing inflated.
@@ -747,11 +753,9 @@ fn read_entries(bytes: &[u8]) -> Result<Vec<Entry<'_>>, String> {
         if bytes[local_off..local_off + 4] != 0x0403_4B50u32.to_le_bytes() {
             return Err("Invalid PKZIP local header signature".to_owned());
         }
-        let raw_name =
-            std::str::from_utf8(&bytes[cd_hdr_end..name_end]).map_err(|e| e.to_string())?;
-        let name = raw_name.trim_start_matches('/');
-        if name.is_empty() || !is_safe_name(raw_name) {
-            return Err(format!("Unsafe PKZIP entry name {raw_name:?}"));
+        let name = std::str::from_utf8(&bytes[cd_hdr_end..name_end]).map_err(|e| e.to_string())?;
+        if !is_safe_name(name) {
+            return Err(format!("Unsafe PKZIP entry name {name:?}"));
         }
         // Readers disagree on which copy wins, and 3MF part names ignore ASCII case.
         if !seen.insert(name.to_ascii_lowercase()) {
@@ -767,6 +771,15 @@ fn read_entries(bytes: &[u8]) -> Result<Vec<Entry<'_>>, String> {
             .checked_add(comp_size)
             .filter(|&end| end <= start)
             .ok_or_else(|| format!("Truncated PKZIP payload for '{name}'"))?;
+        // Some readers trust the local header. They must see the same file as the checks here. Its
+        // sizes and checksum may be zeros, because a streamed member has them after the payload.
+        if bytes[local_hdr_end..local_hdr_end + l_nlen] != *name.as_bytes()
+            || u16_at(bytes, local_off + 8) != method
+        {
+            return Err(format!(
+                "PKZIP local header of '{name}' disagrees with the central directory"
+            ));
+        }
         entries.push(Entry {
             name,
             method,
@@ -861,7 +874,7 @@ fn proof_crc_and_selection() {
         "[Content_Types].xml",
         "_rels/.rels",
         "3D/3dmodel.model",
-        "/3D/Objects/plate_1.model",
+        "3D/Objects/plate_1.model",
         "Metadata/model_settings.config",
         "Metadata/drawplate-contract.json",
         "Metadata/project_settings.config",
@@ -879,7 +892,7 @@ fn proof_crc_and_selection() {
     let files = inspect_3mf_for_proof(&zip).unwrap();
     assert_eq!(files.len(), names.len());
     for name in names {
-        assert_eq!(files[name.trim_start_matches('/')], b"payload");
+        assert_eq!(files[name], b"payload");
     }
     // Every local entry is intact here, but the central directory is gone.
     assert!(
@@ -909,6 +922,14 @@ fn unsafe_entry_names_are_rejected() {
         "",
         "/",
         "//",
+        // ENGINE-P0-4: other spellings of a name that a check looks for.
+        "Metadata/./project_settings.config",
+        "./Metadata/project_settings.config",
+        "Metadata//project_settings.config",
+        "/Metadata/project_settings.config",
+        "Metadata/.",
+        "Metadata//",
+        ".",
     ] {
         let zip = write_pkzip_stored_bytes(&[("3D/3dmodel.model", b"a"), (name, b"b")]);
         for err in [
@@ -920,9 +941,42 @@ fn unsafe_entry_names_are_rejected() {
             assert!(err.contains("Unsafe PKZIP entry name"), "{name:?}: {err}");
         }
     }
-    // Dots inside a name, a leading slash and folder entries are ordinary.
-    for name in ["/3D/a..b.model", "3D/...", "Metadata/.hidden", "Metadata/"] {
+    // Dots inside a name and folder entries are ordinary.
+    for name in ["3D/a..b.model", "3D/...", "Metadata/.hidden", "Metadata/"] {
         zip_entry_names(&write_pkzip_stored_bytes(&[(name, b"x")])).unwrap();
+    }
+}
+
+/// ENGINE-P0-4: two readers of one archive must not see two different files.
+#[test]
+fn a_local_header_that_disagrees_with_the_directory_is_refused() {
+    let project = "Metadata/project_settings.config";
+    let good = write_pkzip_stored_bytes(&[("3D/3dmodel.model", b"a"), (project, b"{}")]);
+    assert_eq!(inspect_3mf_zip_binary(&good).unwrap().len(), 2);
+    // The first copy of the name is in the local header and the last is in the directory.
+    let is_name = |w: &[u8]| w == project.as_bytes();
+    let local = good.windows(project.len()).position(is_name).unwrap() - 30;
+    let listed = good.windows(project.len()).rposition(is_name).unwrap() - 46;
+    assert!(local < listed);
+    for (what, at, value) in [
+        ("local name", local + 30, b'X'),
+        ("local name, case only", local + 30, b'm'),
+        ("listed name", listed + 46, b'X'),
+        ("local method", local + 8, 8),
+        ("listed method", listed + 10, 8),
+        ("local name length", local + 26, project.len() as u8 - 1),
+    ] {
+        let mut bad = good.clone();
+        assert_ne!(bad[at], value, "{what} changes nothing");
+        bad[at] = value;
+        for err in [
+            inspect_3mf_zip_binary(&bad).unwrap_err(),
+            inspect_3mf_for_proof(&bad).unwrap_err(),
+            zip_entry_names(&bad).unwrap_err(),
+            rewrite_with(&bad, &BTreeMap::new()).unwrap_err(),
+        ] {
+            assert!(err.contains("disagrees with"), "{what}: {err}");
+        }
     }
 }
 
@@ -949,7 +1003,7 @@ fn a_corrupt_local_header_signature_is_rejected() {
 
 #[test]
 fn duplicate_names_are_rejected_and_utf8_names_are_flagged() {
-    for second in ["3D/3dmodel.model", "/3D/3dmodel.model", "3d/3DMODEL.model"] {
+    for second in ["3D/3dmodel.model", "3d/3DMODEL.model"] {
         let zip = write_pkzip_stored_bytes(&[("3D/3dmodel.model", b"a"), (second, b"b")]);
         assert!(
             inspect_3mf_zip_binary(&zip)

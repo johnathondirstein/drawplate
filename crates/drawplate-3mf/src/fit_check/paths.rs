@@ -2,6 +2,7 @@
 
 //! Lane A. The commanded lines and the layers they lie on.
 
+use super::settings::next_line;
 use super::types::{Layer, Line, LineKind, MAX_LINES, NotChecked, Paths, Settings};
 use crate::my_u1_fit::{HEADS, Move, Step, Walker, bare_command, word, words};
 use std::collections::{BTreeMap, HashMap};
@@ -34,15 +35,7 @@ pub(super) fn read_paths_capped(
 ) -> Result<Paths, String> {
     let mut reader = Reader::new(settings, cap);
     let mut line = Vec::new();
-    loop {
-        line.clear();
-        if gcode
-            .read_until(b'\n', &mut line)
-            .map_err(|e| format!("Cannot read the G-code: {e}"))?
-            == 0
-        {
-            return Ok(reader.finish());
-        }
+    while next_line(&mut gcode, &mut line)? {
         reader.line(&String::from_utf8_lossy(&line));
         if reader.over {
             return Ok(Paths {
@@ -54,6 +47,7 @@ pub(super) fn read_paths_capped(
             });
         }
     }
+    Ok(reader.finish())
 }
 
 fn whole(why: &str) -> NotChecked {

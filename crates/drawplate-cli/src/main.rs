@@ -877,53 +877,6 @@ fn cmd_verify(args: &[String]) -> ExitCode {
     }
 }
 
-/// The nozzle to convert for. Line widths in millimetres are right only for the nozzle they were
-/// chosen for, and `convert` does not rescale them, so without `--nozzle` the project keeps its own
-/// size, and another size is refused.
-fn convert_nozzle_mm(project: &[u8], requested: Option<f64>) -> Result<f64, String> {
-    let settings: serde_json::Value = drawplate_3mf::inspect_3mf_zip_binary(project)
-        .ok()
-        .and_then(|entries| {
-            let (_, raw) = entries
-                .iter()
-                .find(|(name, _)| name.eq_ignore_ascii_case("Metadata/project_settings.config"))?;
-            serde_json::from_slice(raw.strip_prefix(b"\xef\xbb\xbf").unwrap_or(raw)).ok()
-        })
-        .unwrap_or_default();
-    let number = |v: &serde_json::Value| v.as_f64().or_else(|| v.as_str()?.trim().parse().ok());
-    let mut sizes: Vec<f64> = match &settings["nozzle_diameter"] {
-        serde_json::Value::Array(list) => list.iter().filter_map(number).collect(),
-        one => number(one).into_iter().collect(),
-    };
-    sizes.retain(|mm| *mm > 0.0);
-    sizes.sort_by(f64::total_cmp);
-    sizes.dedup_by(|a, b| (*a - *b).abs() < 0.01);
-    let named = sizes
-        .iter()
-        .map(|mm| format!("{mm} mm"))
-        .collect::<Vec<_>>()
-        .join(" and ");
-    // A width in percent, or 0 for automatic, follows whatever nozzle is chosen.
-    let fixed_widths = settings.as_object().is_some_and(|all| {
-        all.iter().any(|(key, value)| {
-            key.ends_with("line_width") && number(value).is_some_and(|mm| mm > 0.0)
-        })
-    });
-    match (requested, sizes.as_slice()) {
-        (Some(want), [_, ..]) if fixed_widths && !sizes.iter().any(|mm| (mm - want).abs() < 0.01) => Err(format!(
-            "This project is set up for a {named} nozzle, with line widths in millimetres that only suit it. Drawplate does not rescale line widths, so it will not make a {want} mm project from it. Nothing was written. Change the nozzle in your slicer first, or run convert without --nozzle."
-        )),
-        (Some(want), _) => Ok(want),
-        (None, []) => Ok(0.4),
-        (None, &[own]) => [0.4, 0.6].into_iter().find(|mm| (own - mm).abs() < 0.01).ok_or_else(|| {
-            format!("This project is set up for a {named} nozzle, and Drawplate converts for 0.4 or 0.6 mm only. Nothing was written. Change the nozzle in your slicer first.")
-        }),
-        (None, _) => Err(format!(
-            "This project uses {named} nozzles, and convert writes one size. Nothing was written. Say which with --nozzle 0.4 or --nozzle 0.6."
-        )),
-    }
-}
-
 fn cmd_convert(args: &[String]) -> ExitCode {
     let (pos, vals, bools) = match parse_flags(
         args,
@@ -1000,7 +953,7 @@ fn cmd_convert(args: &[String]) -> ExitCode {
         }
     };
 
-    let profile = match convert_nozzle_mm(&bytes, requested)
+    let profile = match drawplate_3mf::convert_nozzle_mm(&bytes, requested)
         .and_then(|mm| build_u1_printer_profile(mm, polymers))
     {
         Ok(p) => p,

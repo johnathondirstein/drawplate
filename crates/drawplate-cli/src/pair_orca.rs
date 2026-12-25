@@ -91,7 +91,11 @@ fn configured_account(root: &Path) -> Option<String> {
     let raw = fs::read_to_string(root.join("Snapmaker_Orca.conf")).ok()?;
     let conf: serde_json::Value = serde_json::from_str(&raw[..=raw.rfind('}')?]).ok()?;
     match conf["app"]["preset_folder"].as_str().map(str::trim) {
-        None | Some("") => Some("default".to_owned()),
+        None | Some("") => root
+            .join("user")
+            .join("default")
+            .is_dir()
+            .then(|| "default".to_owned()),
         Some(folder)
             if folder == "."
                 || folder == ".."
@@ -108,8 +112,11 @@ fn configured_account(root: &Path) -> Option<String> {
 
 fn resolve_process_dir_in(root: &Path) -> Result<PathBuf, String> {
     let user_dir = root.join("user");
-    if let Some(account) = configured_account(root) {
-        return Ok(user_dir.join(account).join("process"));
+    // Orca makes the folder of an account it uses, so one that is missing is an old name.
+    if let Some(folder) = configured_account(root).map(|account| user_dir.join(account))
+        && folder.is_dir()
+    {
+        return Ok(folder.join("process"));
     }
     let default_proc = user_dir.join("default").join("process");
     if default_proc.is_dir() {
@@ -216,16 +223,60 @@ fn active_account(process_dir: &Path) -> Option<String> {
     configured_account(root)
 }
 
-/// Orca hands `post_process` to a shell, so a path with spaces needs quotes.
-fn hook_command(hook_path: &str) -> String {
-    let plain = |c: char| c.is_alphanumeric() || "/\\:._-".contains(c);
-    if hook_path.chars().all(plain) {
-        hook_path.to_owned()
-    } else if cfg!(windows) {
-        format!("\"{hook_path}\"")
-    } else {
-        format!("'{}'", hook_path.replace('\'', r"'\''"))
+/// Orca hands `post_process` to a shell, so a path with spaces needs quotes and control characters
+/// are refused on every platform.
+fn hook_command(hook_path: &str) -> Result<String, String> {
+    if let Some(bad) = hook_path.chars().find(|c| c.is_control()) {
+        return Err(format!(
+            "The hook path {hook_path:?} contains control character {bad:?}, which cannot be placed safely in a slicer post_process setting."
+        ));
     }
+    if cfg!(windows) {
+        windows_hook_command(hook_path)
+    } else if is_plain_path(hook_path) {
+        Ok(hook_path.to_owned())
+    } else {
+        Ok(format!("'{}'", hook_path.replace('\'', r"'\''")))
+    }
+}
+
+/// `cmd` fills in `%NAME%` even between quotes and has no safe way to write a quote or a line break,
+/// so a path that holds one of these is refused.
+fn windows_hook_command(hook_path: &str) -> Result<String, String> {
+    if let Some(bad) = hook_path
+        .chars()
+        .find(|c| matches!(c, '"' | '%' | '\n' | '\r'))
+    {
+        return Err(format!(
+            "The hook path {hook_path:?} contains {bad:?}, which the Windows command line would not read as part of the path. Move Drawplate to a folder without it."
+        ));
+    }
+    Ok(if is_plain_path(hook_path) {
+        hook_path.to_owned()
+    } else {
+        format!("\"{hook_path}\"")
+    })
+}
+
+fn is_plain_path(path: &str) -> bool {
+    path.chars()
+        .all(|c| c.is_alphanumeric() || "/\\:._-".contains(c))
+}
+
+/// Writes next to the target and renames, so that a reader sees the old file or the new one, never
+/// half of one.
+fn write_whole(target: &Path, bytes: &[u8]) -> Result<(), String> {
+    let name = target
+        .file_name()
+        .ok_or_else(|| format!("{} is not a file name.", target.display()))?
+        .to_string_lossy();
+    let tmp = target.with_file_name(format!(".{name}.{}.tmp", std::process::id()));
+    fs::write(&tmp, bytes)
+        .and_then(|()| fs::rename(&tmp, target))
+        .map_err(|e| {
+            let _ = fs::remove_file(&tmp);
+            format!("Failed writing {}: {e}", target.display())
+        })
 }
 
 fn resolve_hook_path(explicit: Option<&str>) -> Option<PathBuf> {
@@ -255,7 +306,7 @@ fn resolve_hook_path(explicit: Option<&str>) -> Option<PathBuf> {
     None
 }
 
-fn render_preset_json(nozzle_mm: f64, hook_path: &str) -> String {
+fn render_preset_json(nozzle_mm: f64, hook_command: &str) -> String {
     let (name, inherits, printer, l1_width, l1_height) = if nozzle_mm >= 0.55 {
         (
             "Drawplate Safe 0.6mm U1",
@@ -288,7 +339,7 @@ fn render_preset_json(nozzle_mm: f64, hook_path: &str) -> String {
         "initial_layer_print_height": l1_height,
         "initial_layer_speed": "20",
         "wall_generator": "arachne",
-        "post_process": [hook_command(hook_path)]
+        "post_process": [hook_command]
     });
     serde_json::to_string_pretty(&val).unwrap_or_else(|_| "{}".to_owned()) + "\n"
 }
@@ -367,9 +418,11 @@ pub fn pair_orca_in_dir(process_dir: &Path, hook_path: &Path) -> Result<PairOrca
             hook_path.display()
         ));
     }
+    // A path that cannot be handed over is refused before anything is written.
+    let hook_str = hook_path.to_string_lossy().to_string();
+    let command = hook_command(&hook_str)?;
     fs::create_dir_all(process_dir)
         .map_err(|e| format!("Failed to create {}: {e}", process_dir.display()))?;
-    let hook_str = hook_path.to_string_lossy().to_string();
     let existing = read_manifest(process_dir);
     let mut files_map = existing
         .as_ref()
@@ -378,7 +431,6 @@ pub fn pair_orca_in_dir(process_dir: &Path, hook_path: &Path) -> Result<PairOrca
     let mut statuses = Vec::new();
 
     for (nozzle_mm, filename) in [(0.6, PRESET_06_FILE), (0.4, PRESET_04_FILE)] {
-        let target = process_dir.join(filename);
         let cur_state = inspect_preset_state(process_dir, filename, existing.as_ref());
         if cur_state != "missing" && cur_state != "installed" {
             statuses.push(PresetPairStatus {
@@ -388,13 +440,9 @@ pub fn pair_orca_in_dir(process_dir: &Path, hook_path: &Path) -> Result<PairOrca
             });
             continue;
         }
-        let body = render_preset_json(nozzle_mm, &hook_str);
+        let body = render_preset_json(nozzle_mm, &command);
         let digest = format!("sha256:{}", sha256_hex(&[body.as_bytes()]));
-        let tmp = process_dir.join(format!(".{filename}.tmp"));
-        fs::write(&tmp, body.as_bytes())
-            .map_err(|e| format!("Failed writing {}: {e}", tmp.display()))?;
-        fs::rename(&tmp, &target)
-            .map_err(|e| format!("Failed installing {}: {e}", target.display()))?;
+        write_whole(&process_dir.join(filename), body.as_bytes())?;
         files_map.insert(filename.to_owned(), digest);
         statuses.push(PresetPairStatus {
             nozzle_mm,
@@ -410,8 +458,7 @@ pub fn pair_orca_in_dir(process_dir: &Path, hook_path: &Path) -> Result<PairOrca
     };
     let manifest_bytes = serde_json::to_vec_pretty(&manifest)
         .map_err(|e| format!("Failed serializing pair manifest: {e}"))?;
-    fs::write(process_dir.join(MANIFEST_NAME), manifest_bytes)
-        .map_err(|e| format!("Failed writing {MANIFEST_NAME}: {e}"))?;
+    write_whole(&process_dir.join(MANIFEST_NAME), &manifest_bytes)?;
 
     Ok(readiness_report(
         "pair",
@@ -738,14 +785,111 @@ mod tests {
     #[test]
     fn hook_paths_are_quoted_for_the_shell_only_when_needed() {
         assert_eq!(
-            hook_command("/opt/drawplate/hook.sh"),
+            hook_command("/opt/drawplate/hook.sh").unwrap(),
             "/opt/drawplate/hook.sh"
         );
         #[cfg(unix)]
         {
-            assert_eq!(hook_command("/My Tools/hook.sh"), "'/My Tools/hook.sh'");
-            assert_eq!(hook_command("/it's/hook.sh"), r"'/it'\''s/hook.sh'");
+            assert_eq!(
+                hook_command("/My Tools/hook.sh").unwrap(),
+                "'/My Tools/hook.sh'"
+            );
+            assert_eq!(
+                hook_command("/it's/hook.sh").unwrap(),
+                r"'/it'\''s/hook.sh'"
+            );
         }
+    }
+
+    /// ENGINE-P1-11: `cmd` must never read a part of the hook path as a variable or a new command.
+    #[test]
+    fn windows_hook_paths_with_quotes_percent_signs_or_line_breaks_are_refused() {
+        for (path, command) in [
+            (r"C:\Drawplate\hook.cmd", r"C:\Drawplate\hook.cmd"),
+            (r"C:\My Tools\hook.cmd", "\"C:\\My Tools\\hook.cmd\""),
+            (r"C:\a&b\hook.cmd", "\"C:\\a&b\\hook.cmd\""),
+        ] {
+            assert_eq!(windows_hook_command(path).unwrap(), command);
+        }
+        for path in [
+            r"C:\%TEMP%\hook.cmd",
+            "C:\\a\" & calc & \"\\hook.cmd",
+            "C:\\a\ncalc\\hook.cmd",
+            "C:\\a\rcalc\\hook.cmd",
+        ] {
+            let error = windows_hook_command(path).unwrap_err();
+            assert!(error.contains("Windows command line"), "{error}");
+        }
+    }
+
+    /// ENGINE-P1-11: the pairing record is replaced as a whole, and a failed write leaves nothing.
+    #[test]
+    fn the_pairing_record_is_replaced_as_a_whole() {
+        let dir = temp_dir("whole-record");
+        let hook = program(&dir, "hook");
+        let proc_dir = dir.join("process");
+        let names = || -> Vec<String> {
+            let mut names: Vec<String> = fs::read_dir(&proc_dir)
+                .unwrap()
+                .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+                .collect();
+            names.sort();
+            names
+        };
+        let expected = [MANIFEST_NAME, PRESET_04_FILE, PRESET_06_FILE];
+        for _ in 0..2 {
+            pair_orca_in_dir(&proc_dir, &hook).unwrap();
+            assert_eq!(names(), expected);
+            assert_eq!(read_manifest(&proc_dir).unwrap().files.len(), 2);
+        }
+
+        // A folder in the record's place cannot be replaced by a file.
+        let record = proc_dir.join(MANIFEST_NAME);
+        fs::remove_file(&record).unwrap();
+        fs::create_dir(&record).unwrap();
+        let error = write_whole(&record, b"{}").unwrap_err();
+        assert!(error.contains(MANIFEST_NAME), "{error}");
+        assert_eq!(names(), expected, "a temporary file was left behind");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// ENGINE-P1-11: settings that name no account, or one without a folder, do not end the search.
+    #[test]
+    fn unusable_account_settings_fall_back_to_the_user_folders() {
+        let dir = temp_dir("account-fallback");
+        let hook = program(&dir.join("scripts"), "hook");
+        program(&dir, "drawplate");
+        let only = dir.join("user/67890/process");
+        fs::create_dir_all(&only).unwrap();
+        let configs = [
+            "{\"app\":{}}\n",
+            "{\"app\":{\"preset_folder\":\"\"}}\n",
+            "{\"app\":{\"preset_folder\":\"12345\"}}\n",
+        ];
+        let resolve = |config: &str| {
+            fs::write(dir.join("Snapmaker_Orca.conf"), config).unwrap();
+            resolve_process_dir_in(&dir)
+        };
+        for config in configs {
+            assert_eq!(resolve(config).unwrap(), only, "{config}");
+        }
+        // Empty/missing preset_folder without `user/default` pairs `user/67890/process` as ready.
+        fs::write(dir.join("Snapmaker_Orca.conf"), "{\"app\":{}}\n").unwrap();
+        let rep = pair_orca_in_dir(&only, &hook).unwrap();
+        assert!(rep.paired && rep.paired_ready, "{rep:?}");
+        assert!(hook_command("/tmp/bad\nhook.sh").is_err());
+        assert!(hook_command("/tmp/bad\0hook.sh").is_err());
+        // Two accounts need a choice, and the local folder comes before both.
+        fs::create_dir_all(dir.join("user/24680/process")).unwrap();
+        for config in configs {
+            assert!(resolve(config).unwrap_err().contains("--profile-dir"));
+        }
+        let local = dir.join("user/default/process");
+        fs::create_dir_all(&local).unwrap();
+        for config in configs {
+            assert_eq!(resolve(config).unwrap(), local, "{config}");
+        }
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -807,6 +951,7 @@ mod tests {
         let hook = program(&dir.join("scripts"), "hook");
         program(&dir, "drawplate");
         fs::create_dir_all(dir.join("user/default/process")).unwrap();
+        fs::create_dir_all(dir.join("user/12345")).unwrap();
         fs::write(
             dir.join("Snapmaker_Orca.conf"),
             "{\"app\":{\"preset_folder\":\"12345\"}}\n# MD5 checksum 00\n",

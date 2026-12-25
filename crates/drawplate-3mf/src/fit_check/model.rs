@@ -6,7 +6,14 @@ use super::types::{Body, Item, Model, NotChecked};
 use crate::mesh3mf::{PartSubtype3mf, PlateScene, load_plate_scene};
 use std::collections::BTreeMap;
 
+/// An item that starts lower than this was pushed into the bed. Less is rounding.
+const SUNK_MM: f64 = -1e-3;
+
 /// `plate` is the slicer's number, counted from 1. `load_plate_scene` counts from 0.
+///
+/// Every item stands on the bed. In a slicer project an item that starts below the bed keeps its
+/// height, because only what is above the bed is printed. A plain model file has no bed yet, so
+/// its items are always set down.
 ///
 /// Leaves out items that are not printable. Modifiers, negative volumes and support shapes never
 /// become bodies: they end up in `notes` and in `Item::cut`.
@@ -19,6 +26,7 @@ pub(crate) fn plate_bodies(bytes: &[u8], plate: u32) -> Result<Model, String> {
         split_paint,
         mirrored,
         item_names,
+        is_project,
     } = load_plate_scene(bytes, index)?;
 
     let mut model = Model::default();
@@ -86,6 +94,7 @@ pub(crate) fn plate_bodies(bytes: &[u8], plate: u32) -> Result<Model, String> {
             split,
             swapped,
         };
+        drop_spare_points(&mut body);
         let [x, y] = meta.plate_offset_mm;
         for v in &mut body.verts {
             v[0] -= x;
@@ -105,8 +114,12 @@ pub(crate) fn plate_bodies(bytes: &[u8], plate: u32) -> Result<Model, String> {
         model.bodies.push(body);
     }
     for body in &mut model.bodies {
+        let bottom = lowest[body.item];
+        if is_project && bottom < SUNK_MM {
+            continue;
+        }
         for v in &mut body.verts {
-            v[2] -= lowest[body.item];
+            v[2] -= bottom;
         }
     }
     for item in model.items.iter().filter(|i| i.cut) {
@@ -116,6 +129,32 @@ pub(crate) fn plate_bodies(bytes: &[u8], plate: u32) -> Result<Model, String> {
         ));
     }
     Ok(model)
+}
+
+/// Removes the points that no triangle uses. They print nothing, but would count for how low and
+/// how high a part reaches. Triangles and points keep their order, which the paint relies on.
+fn drop_spare_points(body: &mut Body) {
+    let mut used = vec![false; body.verts.len()];
+    for &i in body.tris.iter().flatten() {
+        used[i as usize] = true;
+    }
+    if used.iter().all(|&u| u) {
+        return;
+    }
+    let mut kept = 0u32;
+    let moved: Vec<u32> = used
+        .iter()
+        .map(|&u| {
+            let to = kept;
+            kept += u32::from(u);
+            to
+        })
+        .collect();
+    for i in body.tris.iter_mut().flatten() {
+        *i = moved[*i as usize];
+    }
+    let mut used = used.into_iter();
+    body.verts.retain(|_| used.next().unwrap_or(false));
 }
 
 /// Six times the volume inside the surface, negative when it faces inward.

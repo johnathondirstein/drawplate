@@ -264,6 +264,71 @@ fn transpiles_production_ext_bambu_3mf_preserving_paint_modifiers_and_6color_hue
     assert!(ps.get("machine_start_gcode").is_none());
 }
 
+/// ENGINE-P0-3: a part name in another case is the same part, so it is cleaned like any other.
+#[test]
+fn metadata_in_any_case_is_cleaned_and_written_once() {
+    let root = model(&[2], "", &item(2, 128.0, 128.0));
+    let config = objects_config(&[(2, 1)]);
+    let project = serde_json::json!({
+        "printer_model": "Bambu Lab P1S", "filament_type": ["PLA"],
+        "machine_start_gcode": "M1002 gcode_claim_action\nG29.1 Z0.02\nM620 S0A\nT1000"
+    })
+    .to_string();
+    let layers = r#"<custom_gcodes_per_layer><plate><plate_info id="1"/><layer top_z="2" type="4" extruder="1" color="" extra="M620 S1A" gcode="M620 S1A"/></plate></custom_gcodes_per_layer>"#;
+    let names = [
+        (ROOT_MODEL, root.as_str()),
+        (MODEL_SETTINGS, config.as_str()),
+        (PROJECT_SETTINGS, project.as_str()),
+        (LAYER_GCODE, layers),
+    ];
+    for respell in [str::to_ascii_lowercase, str::to_ascii_uppercase] {
+        let entries = names.map(|(name, text)| (respell(name), text));
+        let files: Vec<(&str, &[u8])> = entries
+            .iter()
+            .map(|(n, text)| (n.as_str(), text.as_bytes()))
+            .collect();
+        let receipt = transpile_bambu_3mf_to_u1(
+            &write_pkzip_stored_bytes(&files),
+            &PrinterProfile::snapmaker_u1(),
+            &PRESERVE,
+        )
+        .unwrap();
+        for token in ["M1002", "M620", "G29.1", "T1000"] {
+            assert!(receipt.stripped_gcode_tokens.contains(&token.to_owned()));
+        }
+        let written = inspect_3mf_zip(&receipt.output_bytes).unwrap();
+        for (name, _) in names {
+            let same: Vec<_> = written
+                .keys()
+                .filter(|k| k.eq_ignore_ascii_case(name))
+                .collect();
+            assert_eq!(same, [name]);
+        }
+        for (name, text) in &written {
+            assert!(!holds_bambu_command(text), "{name}");
+        }
+    }
+}
+
+#[test]
+fn two_spellings_of_one_metadata_entry_are_refused() {
+    let archive = |names: [&str; 2]| BTreeMap::from(names.map(|name| (name.to_owned(), vec![])));
+    for names in [
+        [PROJECT_SETTINGS, "metadata/project_settings.config"],
+        [
+            "METADATA/custom_gcode_per_layer.xml",
+            "Metadata/Custom_Gcode_Per_Layer.xml",
+        ],
+        ["Metadata/notes.txt", "metadata/notes.txt"],
+    ] {
+        let err = canonicalize_metadata(&mut archive(names)).unwrap_err();
+        assert!(err.contains("twice"), "{names:?}: {err}");
+    }
+    let mut fine = archive(["metadata/notes.txt", "3D/3dmodel.model"]);
+    canonicalize_metadata(&mut fine).unwrap();
+    assert!(fine.keys().eq(["3D/3dmodel.model", "Metadata/notes.txt"]));
+}
+
 #[test]
 fn swapped_heads_remap_paint_and_part_extruders_together() {
     let project = serde_json::json!({

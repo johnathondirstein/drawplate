@@ -561,7 +561,9 @@ mod tests {
             let files: Vec<_> = names.iter().map(|n| (n.as_str(), &deflated[..])).collect();
             let mut zip = write_pkzip_stored_bytes(&files);
             let mut at = crate::zip::find_eocd(&zip).unwrap().0;
-            for name in &names {
+            for (i, name) in names.iter().enumerate() {
+                // Both headers name the method. Every plate name here has the same length.
+                zip[i * (30 + name.len() + deflated.len()) + 8] = 8;
                 zip[at + 10] = 8;
                 zip[at + 16..at + 20].copy_from_slice(&crate::crc32_ieee(&plain).to_le_bytes());
                 zip[at + 24..at + 28].copy_from_slice(&(plain.len() as u32).to_le_bytes());

@@ -6,7 +6,7 @@ use super::types::{NotChecked, Settings, SettingsSource};
 use crate::mesh3mf_xform::{XmlEvent, attr_val, local_xml_name, scan_xml_events};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::io::BufRead;
+use std::io::{BufRead, Read};
 
 const KEYS: [&str; 15] = [
     "nozzle_diameter",
@@ -69,11 +69,11 @@ fn from_project(text: Option<&str>) -> Result<Values, String> {
     Ok(out)
 }
 
-/// Splits a value written on one line. Colours are separated by `;`, numbers by `,`.
+/// Splits a value written on one line. Slicers part numbers with `,` or `;`, and colours with `;`.
 fn split(key: &str, value: &str) -> Vec<String> {
-    let by = if key == "filament_colour" { ';' } else { ',' };
+    let colours = key == "filament_colour";
     value
-        .split(by)
+        .split(|c: char| c == ';' || (c == ',' && !colours))
         .map(|v| v.trim().trim_matches('"').to_owned())
         .collect()
 }
@@ -82,15 +82,7 @@ fn split(key: &str, value: &str) -> Vec<String> {
 fn from_footer(gcode: &mut dyn BufRead) -> Result<Values, String> {
     let mut out = Values::new();
     let mut line = Vec::new();
-    loop {
-        line.clear();
-        if gcode
-            .read_until(b'\n', &mut line)
-            .map_err(|e| format!("Cannot read the G-code: {e}"))?
-            == 0
-        {
-            return Ok(out);
-        }
+    while next_line(gcode, &mut line)? {
         if !line.starts_with(b"; ") {
             continue;
         }
@@ -102,6 +94,27 @@ fn from_footer(gcode: &mut dyn BufRead) -> Result<Values, String> {
             out.insert(key, split(key, value.trim()));
         }
     }
+    Ok(out)
+}
+
+/// Longest line that is read. Settings with whole macros in them stay far below this.
+pub(super) const MAX_LINE_BYTES: usize = 256 * 1024;
+
+/// Reads the next line into `line`, its end included. False at the end of the file. A file
+/// without line ends would otherwise be held in memory whole.
+pub(super) fn next_line(gcode: &mut dyn BufRead, line: &mut Vec<u8>) -> Result<bool, String> {
+    line.clear();
+    gcode
+        .take(MAX_LINE_BYTES as u64 + 1)
+        .read_until(b'\n', line)
+        .map_err(|e| format!("Cannot read the G-code: {e}"))?;
+    if line.len() > MAX_LINE_BYTES {
+        return Err(format!(
+            "Cannot read the G-code: it has a line of more than {} KB.",
+            MAX_LINE_BYTES / 1024
+        ));
+    }
+    Ok(!line.is_empty())
 }
 
 /// What the objects on the checked plate set for themselves.

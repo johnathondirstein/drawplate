@@ -45,6 +45,7 @@ pub(crate) fn holds_bambu_gcode(ps: &Map<String, Value>) -> bool {
 /// `keep_gcode` is for a project that was already a U1 project.
 pub(crate) fn claim_u1_printer(ps: &mut Map<String, Value>, nozzle_um: i64, keep_gcode: bool) {
     let text = |s: &str| Value::String(s.to_owned());
+    strip_foreign_fixed_line_widths(ps, nozzle_um as f64 / 1000.0);
     ps.retain(|k, _| {
         (keep_gcode || !k.ends_with("_gcode"))
             && k != "printer_notes"
@@ -350,26 +351,39 @@ pub(crate) fn permute_filament_tables(
         donors.iter().all(|d| d.matched),
     );
 
-    // Presets and limits of an unrelated polymer must not stay attached to a head.
-    type SlotOverride = (&'static str, fn(&ToolheadSlot) -> String);
+    replace_stale_presets(
+        ps,
+        heads.each_ref().map(|h| h.filament),
+        donors.each_ref().map(|d| !d.matched),
+    );
+}
+
+/// Presets and limits of an unrelated polymer must not stay attached to a head. `stale` marks the
+/// heads whose polymer is not the one their settings were made for.
+pub(crate) fn replace_stale_presets(
+    ps: &mut Map<String, Value>,
+    polymers: [FilamentKind; 4],
+    stale: [bool; 4],
+) {
+    type SlotOverride = (&'static str, fn(FilamentKind) -> String);
     let overrides: [SlotOverride; 5] = [
-        ("filament_settings_id", |h| {
-            format!("Generic {}", h.filament.slicer_label())
+        ("filament_settings_id", |k| {
+            format!("Generic {}", k.slicer_label())
         }),
         ("filament_vendor", |_| "Generic".to_owned()),
         ("filament_ids", |_| String::new()),
-        ("nozzle_temperature_range_low", |h| {
-            (h.filament.nozzle_nominal_c() - 25).to_string()
+        ("nozzle_temperature_range_low", |k| {
+            (k.nozzle_nominal_c() - 25).to_string()
         }),
-        ("nozzle_temperature_range_high", |h| {
-            (h.filament.nozzle_nominal_c() + 25).to_string()
+        ("nozzle_temperature_range_high", |k| {
+            (k.nozzle_nominal_c() + 25).to_string()
         }),
     ];
     for (key, generic) in overrides {
         if let Some(Value::Array(values)) = ps.get_mut(key) {
-            for ((value, donor), head) in values.iter_mut().zip(donors).zip(heads) {
-                if !donor.matched {
-                    *value = Value::String(generic(head));
+            for ((value, stale), kind) in values.iter_mut().zip(stale).zip(polymers) {
+                if stale {
+                    *value = Value::String(generic(kind));
                 }
             }
         }
@@ -755,6 +769,139 @@ pub(crate) fn number(value: &Value) -> Option<f64> {
 
 fn setting_number(ps: &Map<String, Value>, key: &str) -> Option<f64> {
     ps.get(key).and_then(number)
+}
+
+/// The project settings of a `.3mf`, or `None` when it has no `Metadata/project_settings.config`.
+/// Returns an error if the archive or JSON is damaged.
+pub(crate) fn read_project_settings_checked(bytes: &[u8]) -> Result<Option<Value>, String> {
+    let entries = crate::zip::extract(bytes, |name, _| {
+        name.eq_ignore_ascii_case("Metadata/project_settings.config")
+    })?;
+    let Some(raw) = entries.values().next() else {
+        return Ok(None);
+    };
+    serde_json::from_slice(raw.strip_prefix(b"\xef\xbb\xbf").unwrap_or(raw))
+        .map(Some)
+        .map_err(|_| "Cannot read project nozzle settings.".to_owned())
+}
+
+/// The nozzle sizes a project names, each once, smallest first.
+fn nozzle_sizes(settings: &Value) -> Vec<f64> {
+    let mut sizes: Vec<f64> = match &settings["nozzle_diameter"] {
+        Value::Array(list) => list.iter().filter_map(number).collect(),
+        one => number(one).into_iter().collect(),
+    };
+    sizes.retain(|mm| *mm > 0.0);
+    sizes.sort_by(f64::total_cmp);
+    sizes.dedup_by(|a, b| (*a - *b).abs() < 0.01);
+    sizes
+}
+
+fn has_fixed_mm_width(value: &Value) -> bool {
+    match value {
+        Value::Array(items) => items.iter().any(|item| number(item).is_some_and(|mm| mm > 0.0)),
+        one => number(one).is_some_and(|mm| mm > 0.0),
+    }
+}
+
+/// Removes positive fixed-mm `*_line_width` overrides when the source project was saved for a
+/// different nozzle diameter (or mixed diameters), leaving `"0"` and `"%"` relative widths intact
+/// so Snapmaker Orca uses the target U1 process profile's standard widths. Returns `true` when the
+/// source project declared a foreign nozzle diameter.
+pub(crate) fn strip_foreign_fixed_line_widths(
+    ps: &mut Map<String, Value>,
+    target_nozzle_mm: f64,
+) -> bool {
+    let sizes = match ps.get("nozzle_diameter") {
+        Some(Value::Array(list)) => list
+            .iter()
+            .filter_map(number)
+            .filter(|&mm| mm > 0.0)
+            .collect::<Vec<_>>(),
+        Some(one) => number(one).filter(|&mm| mm > 0.0).into_iter().collect(),
+        None => Vec::new(),
+    };
+    if sizes.is_empty() || sizes.iter().all(|&mm| (mm - target_nozzle_mm).abs() < 0.01) {
+        return false;
+    }
+    ps.retain(|key, value| !(key.ends_with("line_width") && has_fixed_mm_width(value)));
+    true
+}
+
+/// "0.4 mm and 0.6 mm"
+fn size_names(sizes: &[f64]) -> String {
+    let names: Vec<String> = sizes.iter().map(|mm| format!("{mm} mm")).collect();
+    names.join(" and ")
+}
+
+/// Line widths in millimetres are right only for the nozzle they were chosen for. On the CLI
+/// `convert` command, requesting another nozzle size is refused explicitly; `0` or `%` widths pass.
+pub(crate) fn refuse_foreign_line_widths(
+    settings: &Value,
+    want: f64,
+    rewritten: &[&str],
+) -> Result<(), String> {
+    let sizes = nozzle_sizes(settings);
+    let fixed_widths = settings.as_object().is_some_and(|all| {
+        all.iter().any(|(key, value)| {
+            key.ends_with("line_width")
+                && !rewritten.contains(&key.as_str())
+                && has_fixed_mm_width(value)
+        })
+    });
+    if !fixed_widths || sizes.is_empty() || sizes.iter().any(|mm| (mm - want).abs() < 0.01) {
+        return Ok(());
+    }
+    Err(format!(
+        "This project is set up for a {} nozzle, with line widths in millimetres that only suit it. Drawplate does not rescale line widths, so it will not make a {want} mm project from it. Nothing was written. Change the nozzle in your slicer first, or keep the nozzle size the project has.",
+        size_names(&sizes)
+    ))
+}
+
+fn validate_u1_nozzle_mm(mm: f64) -> Result<f64, String> {
+    [0.4, 0.6]
+        .into_iter()
+        .find(|d| (mm - d).abs() < 0.01)
+        .ok_or_else(|| format!("Unsupported nozzle diameter {mm:.2} mm. Choose 0.40 or 0.60 mm."))
+}
+
+/// Returns the project's single U1 nozzle size (`0.4` or `0.6`) when unambiguous, else `0.4` so
+/// Web/WASM callers without `nozzleMm` keep `0.6 mm` U1 projects on `0.6 mm` while still converting
+/// non-U1 (`0.2 mm` / `0.8 mm` / dual-nozzle) MakerWorld archives cleanly to `0.4 mm`.
+pub fn project_u1_nozzle_mm(project: &[u8]) -> f64 {
+    let Ok(Some(settings)) = read_project_settings_checked(project) else {
+        return 0.4;
+    };
+    match nozzle_sizes(&settings).as_slice() {
+        &[own] if (own - 0.6).abs() < 0.01 => 0.6,
+        _ => 0.4,
+    }
+}
+
+/// The nozzle to convert a project for on the CLI. With no size asked for, the project keeps its own.
+pub fn convert_nozzle_mm(project: &[u8], requested: Option<f64>) -> Result<f64, String> {
+    let settings = read_project_settings_checked(project)?.unwrap_or_default();
+    if let Some(want) = requested {
+        let want = validate_u1_nozzle_mm(want)?;
+        refuse_foreign_line_widths(&settings, want, &[])?;
+        return Ok(want);
+    }
+    let sizes = nozzle_sizes(&settings);
+    let named = size_names(&sizes);
+    match sizes.as_slice() {
+        [] => Ok(0.4),
+        &[own] => [0.4, 0.6]
+            .into_iter()
+            .find(|mm| (own - mm).abs() < 0.01)
+            .ok_or_else(|| {
+                format!(
+                    "This project is set up for a {named} nozzle, and Drawplate converts for 0.4 or 0.6 mm only. Nothing was written. Change the nozzle in your slicer first."
+                )
+            }),
+        _ => Err(format!(
+            "This project uses {named} nozzles, and convert writes one size. Nothing was written. Choose 0.4 or 0.6 mm."
+        )),
+    }
 }
 
 pub(crate) fn ensure_tower_brim(ps: &mut Map<String, Value>) {
