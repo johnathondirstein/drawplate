@@ -51,7 +51,7 @@ Expected exit codes in order (`echo $?` in bash/zsh, `$LASTEXITCODE` in PowerShe
 
 ## Step 0. Set up a fresh clone (only for the local steps below)
 
-*(Skip Step 0 if you only want the browser app or the pre-built CLI binary above. Use Step 0 to compile everything from source and run the full `808` Rust + `374` Cockpit + `348` Web test suites.)*
+*(Skip Step 0 if you only want the browser app or the pre-built CLI binary above. Use Step 0 to compile everything from source and run the full `808` Rust + `375` Cockpit + `349` Web test suites.)*
 
 A fresh clone holds no build output, and the first Rust build compiles every dependency. That takes minutes, not seconds, and depends on your computer. Later runs are much faster.
 
@@ -169,7 +169,7 @@ cargo build --locked -p drawplate-cli   # two Cockpit parity tests run the debug
 node --test cockpit/test/*.test.mjs
 ```
 
-Expected result: `374/374` passing, covering read-only HTTP (`405` on mutating methods), DNS-rebinding `403` protection, LAN PIN lock, scoped `--ro-token` Bearer auth, ESP32/WLED Totem, SSE event stream, Home Assistant flat telemetry, live SVG badges, staged U1 file verification, native CLI vs WASM vs HTTP vs MCP receipt parity (including all four solver MCP tools), the eight file tools for assistants, nozzle size kept on conversion, unchecked plates named by `/v1/verify` and `/v1/patch`, `.gcode.3mf` inspection, local Snapmaker Orca bridge handoff/slice-verify, Direct-Send Auto-Sentinel, CoreXY recovery registration drift (`SENTINEL_RECOVERY_REGISTRATION_DRIFT`), `/v1/link` runtime disconnect/reconnect, dual-stack `.local` IPv4/IPv6 failover, camera lock token enforcement, telemetry and flight-recorder behavior against a mock U1, plus real captured Snapmaker U1 RFID/sensor wire-schema parsing.
+Expected result: `375/375` passing, covering read-only HTTP (`405` on mutating methods), DNS-rebinding `403` protection, LAN PIN lock, scoped `--ro-token` Bearer auth, ESP32/WLED Totem, SSE event stream, Home Assistant flat telemetry, live SVG badges, staged U1 file verification, native CLI vs WASM vs HTTP vs MCP receipt parity (including all four solver MCP tools), the eight file tools for assistants, nozzle size kept on conversion, unchecked plates named by `/v1/verify` and `/v1/patch`, `.gcode.3mf` inspection, local Snapmaker Orca bridge handoff/slice-verify, Direct-Send Auto-Sentinel, CoreXY recovery registration drift (`SENTINEL_RECOVERY_REGISTRATION_DRIFT`), `/v1/link` runtime disconnect/reconnect, dual-stack `.local` IPv4/IPv6 failover, camera lock token enforcement, telemetry and flight-recorder behavior against a mock U1, plus real captured Snapmaker U1 RFID/sensor wire-schema parsing.
 
 ## 5. Run the browser app locally (zero install for end users)
 
@@ -200,7 +200,7 @@ The web app has its own tests, which need no browser. Run them in a second termi
 npm --prefix web test
 ```
 
-Expected result: `348/348` passing.
+Expected result: `349/349` passing.
 
 To carry the whole app on a USB stick, after the build:
 

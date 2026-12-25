@@ -370,6 +370,7 @@ test('a printer that sends a byte at a time holds up nothing, and is let go in t
   const all = Promise.all(Array.from({ length: 20 }, () => server.pollMoonrakerOnce())).finally(() => (waiting = false));
   let answers = 0;
   while (waiting) {
+    assert.ok(performance.now() - t0 < 15_000, 'slow-drip poll did not abort within 15 s');
     const res = await fetch(`http://127.0.0.1:${port}/v1/health`);
     assert.equal(res.status, 200);
     await res.arrayBuffer();
