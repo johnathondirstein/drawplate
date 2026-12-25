@@ -24,6 +24,12 @@ type Health = {
     driftStatus?: 'waiting' | 'measured' | 'unavailable';
   } | null;
   bays?: { head: number; counters?: Counters }[];
+  moonrakerLatency?: {
+    samples: number;
+    lastMs: number | null;
+    p50Ms: number;
+    p95Ms: number;
+  } | null;
 };
 
 const POLL_MS = 5000;
@@ -149,6 +155,14 @@ export function HardwareTelemetryStack({ health, example }: { health?: Health; e
               <dt>Shift on this print</dt>
               <dd className="number">
                 {mm(drift)}, limit {mm(RESUME_SHIFT.limitMm)}
+              </dd>
+            </div>
+          )}
+          {live && read?.moonrakerLatency && read.moonrakerLatency.samples > 0 && (
+            <div>
+              <dt>Printer reply time</dt>
+              <dd className="number">
+                {read.moonrakerLatency.p50Ms} ms typical, {read.moonrakerLatency.p95Ms} ms slow (p95)
               </dd>
             </div>
           )}

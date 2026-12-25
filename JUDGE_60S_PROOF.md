@@ -208,7 +208,7 @@ To carry the whole app on a USB stick, after the build:
 node scripts/build-offline.mjs drawplate-offline.html
 ```
 
-You should see `Wrote drawplate-offline.html:` with a size of about 10.1 million bytes, then the size before compression, then `Loads from outside: 0.` It is one HTML file whose own security policy blocks every network load. We opened it from disk in Chrome on macOS, checked the good file from step 3 and saw no network request. It needs a browser with `DecompressionStream`. Other browsers are untested.
+You should see `Wrote drawplate-offline.html:` with a size of about 7.2 million bytes, then the size before compression, then `Loads from outside: 0.` It is one HTML file whose own security policy blocks every network load. We opened it from disk in Chrome on macOS, checked the good file from step 3 and saw no network request. It needs a browser with `DecompressionStream`. Other browsers are untested.
 
 **Finish the Part is software-proven, NOT yet physically print-tested.** `drawplate finish-part` rewrites a stopped print for the heads that still work. A separate checker compares every remaining path with the original, and the normal check must also pass. No such file has ever been printed.
 

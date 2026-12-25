@@ -134,7 +134,7 @@
     "cliMbPerS": 316.3,
     "cliPeakMemoryMb": 7.5,
     "browserDemoAnswerMs": 84.6,
-    "offlineCopyMb": 10.1
+    "offlineCopyMb": 7.2
   },
   "receipts": {
     "ruleset": 5,
@@ -313,7 +313,7 @@
     },
     "firstLayerGrip": {
       "evidenceClass": "reported-only-drawing",
-      "sourceDrawing": "web/public/media/bed-mesh-plate1a.png",
+      "sourceDrawing": "web/public/media/bed-mesh-plate1a.webp",
       "sourceFilesInRepo": false,
       "replayableFromCheckout": false,
       "sourceNote": "The two heights are labels in the drawing. The bed mesh it was drawn from is not in this repo, and the captured mesh in web/src/data/u1RealBedMesh.ts does not contain them.",

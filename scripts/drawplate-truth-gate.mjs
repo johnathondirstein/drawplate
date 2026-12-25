@@ -561,12 +561,12 @@ check('Real hardware proof assets and facts.json physicalPrintStatus agree', () 
   assert(!peelTs.includes('= null'), 'web/src/data/peelProof.ts REAL_PEEL_PROOF must be populated');
   for (const rel of [
     'web/public/media/peel-real-ab-underside.jpg',
-    'web/public/media/fail-cold-edge.jpg',
-    'web/public/media/bed-mesh-plate1a.png',
-    'web/public/media/fail-phantom-orange.jpg',
-    'web/public/media/fail-layer14-shift.jpg',
+    'web/public/media/fail-cold-edge.webp',
+    'web/public/media/bed-mesh-plate1a.webp',
+    'web/public/media/fail-phantom-orange.webp',
+    'web/public/media/fail-layer14-shift.webp',
     'web/public/media/peel-u1-timelapse.mp4',
-    'web/public/media/peel-u1-timelapse-poster.jpg',
+    'web/public/media/peel-u1-timelapse-poster.webp',
     'docs/media/peel-gcode-macro.jpg',
     'fixtures/hardware_proof/print1_closed_loop_receipt.json',
     ps.print2FitAtlas.path,
@@ -574,10 +574,19 @@ check('Real hardware proof assets and facts.json physicalPrintStatus agree', () 
   ]) {
     assert(fs.existsSync(path.join(ROOT, rel)), `Missing real hardware media asset: ${rel}`);
   }
-  assert(
-    !fs.existsSync(path.join(ROOT, 'web/public/media/peel-hero-astra.jpg')),
-    'Unreferenced 911 KB peel-hero-astra.jpg must not bloat web/public/media',
-  );
+  for (const staleMedia of [
+    'web/public/media/peel-hero-astra.jpg',
+    'web/public/media/fail-cold-edge.jpg',
+    'web/public/media/fail-layer14-shift.jpg',
+    'web/public/media/fail-phantom-orange.jpg',
+    'web/public/media/peel-u1-timelapse-poster.jpg',
+    'web/public/media/bed-mesh-plate1a.png',
+  ]) {
+    assert(
+      !fs.existsSync(path.join(ROOT, staleMedia)),
+      `Duplicate or unreferenced raster ${staleMedia} must not bloat web/public/media`,
+    );
+  }
   const empTs = read('web/src/data/empiricalProof.ts');
   assert(
     empTs.includes('mean: 5.79') && empTs.includes('mean: 3.22') && empTs.includes("resVal: '1.80x'"),

@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import http from 'node:http';
 import test from 'node:test';
 import { setImmediate as next, setTimeout as wait } from 'node:timers/promises';
-import { localPrinterLookup, printerReader } from '../printer-http.mjs';
+import { createLatencyRing, localPrinterLookup, printerReader } from '../printer-http.mjs';
 import { createCameraHub } from '../u1-camera.mjs';
 import { fetchGcode } from '../sentinel.mjs';
 
@@ -227,4 +227,19 @@ test('an address family that resolves to nothing falls back, and two of them end
   const none = local(async () => []);
   await assert.rejects(read(none), /^Error: Printer name unavailable$/);
   await assert.rejects(read(none, false), /^Error: Printer name unavailable$/);
+});
+
+test('createLatencyRing tracks rolling p50/p95 RTT, wraps at capacity, and clears cleanly', () => {
+  const ring = createLatencyRing(5);
+  assert.equal(ring.summary(), null);
+  ring.record(NaN);
+  ring.record(-4);
+  assert.equal(ring.summary(), null);
+  for (const ms of [12.2, 18.8, 25.1, 40.4, 190.2]) ring.record(ms);
+  assert.deepEqual(ring.summary(), { samples: 5, lastMs: 190, p50Ms: 25, p95Ms: 190 });
+  // Wrapping evicts the oldest samples (12 and 19) so stale spikes eventually age out.
+  for (const ms of [14, 15, 16, 17, 18]) ring.record(ms);
+  assert.deepEqual(ring.summary(), { samples: 5, lastMs: 18, p50Ms: 16, p95Ms: 18 });
+  ring.clear();
+  assert.equal(ring.summary(), null);
 });

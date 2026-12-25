@@ -124,3 +124,42 @@ export function printerReader(lookup) {
     });
   };
 }
+
+/**
+ * Bounded circular buffer of recent Moonraker GET round-trip durations (in ms).
+ * Reports p50 and p95 latency locally with zero external telemetry.
+ */
+export function createLatencyRing(capacity = 64) {
+  const limit = Math.max(1, Math.trunc(capacity));
+  const ring = new Float64Array(limit);
+  let count = 0;
+  let head = 0;
+  let lastMs = null;
+
+  return {
+    record(durationMs) {
+      if (!Number.isFinite(durationMs) || durationMs < 0) return;
+      const ms = Math.round(durationMs);
+      ring[head] = ms;
+      head = (head + 1) % limit;
+      if (count < limit) count += 1;
+      lastMs = ms;
+    },
+    clear() {
+      count = 0;
+      head = 0;
+      lastMs = null;
+    },
+    summary() {
+      if (count === 0) return null;
+      const sorted = Array.from(ring.subarray(0, count)).sort((a, b) => a - b);
+      const quantile = (q) => sorted[Math.min(count - 1, Math.max(0, Math.ceil(q * count) - 1))];
+      return {
+        samples: count,
+        lastMs,
+        p50Ms: quantile(0.5),
+        p95Ms: quantile(0.95),
+      };
+    },
+  };
+}

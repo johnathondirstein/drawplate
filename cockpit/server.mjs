@@ -45,7 +45,7 @@ import { deadline, getOk, httpError, readJson } from './http-util.mjs';
 import { createOrcaBridge } from './orca-bridge.mjs';
 import { createSentinel, deriveLivePolicyHint, encodeMoonrakerGcodePath, fetchGcode } from './sentinel.mjs';
 import { createCameraHub } from './u1-camera.mjs';
-import { localPrinterLookup, printerReader } from './printer-http.mjs';
+import { createLatencyRing, localPrinterLookup, printerReader } from './printer-http.mjs';
 import {
   ACTIVE_STATES,
   createJobMeshTracker,
@@ -723,6 +723,7 @@ export function createCockpitServer(options = {}) {
   };
 
   let tracker = createSwapTracker();
+  const moonrakerLatency = createLatencyRing(64);
   const lookup = localPrinterLookup(printerHost);
   const printerGet = printerReader(lookup);
   const hub = demoMode
@@ -890,10 +891,13 @@ export function createCockpitServer(options = {}) {
 
   /** One read-only status request, parsed. */
   async function queryStatus(includeConfig, signal) {
+    const session = linkSession;
+    const t0 = performance.now();
     const url = `${moonrakerBase}/printer/objects/query?${statusQuery({ includeConfig })}`;
     const res = await getOk(printerGet, url, signal, (status) =>
       httpError(status, `HTTP ${status}`, status === 401 || status === 403 ? 'access_denied' : undefined));
     const body = await readJson(res, MAX_PRINTER_JSON_BYTES);
+    if (!linkEnded(session)) moonrakerLatency.record(performance.now() - t0);
     const status = validateMoonrakerPayload(body);
     const answered = parseNozzles(status.configfile);
     const staleConfig = includeConfig ? !answered : nozzlesUnanswered;
@@ -1555,6 +1559,7 @@ export function createCockpitServer(options = {}) {
       dockSummary,
       heads,
       bays,
+      moonrakerLatency: !demo && liveCache.mode === 'LIVE' ? moonrakerLatency.summary() : null,
       livePolicyHint: {
         nozzleMm: hint.nozzleMm ?? null,
         // An unloaded bay is shown as null, never as the stand-in the engine is given.
@@ -1669,6 +1674,7 @@ export function createCockpitServer(options = {}) {
     // The next connection starts with its own config reading instead of sharing an old request.
     pollInFlight = null;
     lastSample = null;
+    moonrakerLatency.clear();
     forgetMeshes();
     if (!want) {
       clearTimeout(pollTimer);

@@ -247,6 +247,8 @@ export function HeroPlate({ slate }: { slate: boolean }) {
           <img
             src={`${import.meta.env?.BASE_URL || '/'}demo/plate-${moved ? 'moved' : 'sliced'}-${slate ? 'dark' : 'light'}.webp`}
             alt=""
+            fetchPriority="high"
+            decoding="async"
           />
         ) : (
           <>

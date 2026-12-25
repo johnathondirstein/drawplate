@@ -104,7 +104,7 @@ export interface ComparisonTab {
  * - Clean undersides: 20-column optical pixel-contrast profile measured directly across the A/B
  *   macro photo (left PLA stock supports mean 5.79% vs right PETG release interface mean 3.22%,
  *   1.80x calmer optical texture; not stylus Ra/Rz).
- * - First-layer grip: the bottom probed row printed in bed-mesh-plate1a.png, digit for digit, plus
+ * - First-layer grip: the bottom probed row printed in bed-mesh-plate1a.webp, digit for digit, plus
  *   the -0.205 mm front-left PEI notch marked in the same picture.
  * - Stray swap catch: real Mini U1 multi-plate counts (204 baseline, 137 stray orange plate, 16 clean).
  * - Resume shift check: live Run 3 XY shift (0.08 mm normal settle, 8.41 mm after a toolhead detach).
@@ -125,7 +125,7 @@ export const COMPARISON_TABS: readonly ComparisonTab[] = [
     showAbTags: true,
     timelapse: {
       videoFile: 'media/peel-u1-timelapse.mp4',
-      posterFile: 'media/peel-u1-timelapse-poster.jpg',
+      posterFile: 'media/peel-u1-timelapse-poster.webp',
       alt: 'Snapmaker U1 timelapse of the A/B peel bridge print',
       evidence: {
         class: 'historic-receipt',
@@ -163,7 +163,7 @@ export const COMPARISON_TABS: readonly ComparisonTab[] = [
   {
     id: 'first-layer-grip',
     label: 'First-layer grip',
-    file: 'media/fail-cold-edge.jpg',
+    file: 'media/fail-cold-edge.webp',
     alt: 'Corner lift and detached brim at the front edge of the Snapmaker U1 plate',
     evidence: {
       class: 'reported-only-drawing',
@@ -173,7 +173,7 @@ export const COMPARISON_TABS: readonly ComparisonTab[] = [
     cropClass: 'crop-top',
     photoBadge: 'Lifted corner',
     alternateMesh: {
-      file: 'media/bed-mesh-plate1a.png',
+      file: 'media/bed-mesh-plate1a.webp',
       alt: 'Plate 1A bed mesh picture with the low spots marked',
       buttonLabel: 'Bed height',
       backLabel: 'Photo',
@@ -216,7 +216,7 @@ export const COMPARISON_TABS: readonly ComparisonTab[] = [
   {
     id: 'stray-swap-catch',
     label: 'Stray swaps',
-    file: 'media/fail-phantom-orange.jpg',
+    file: 'media/fail-phantom-orange.webp',
     alt: 'Stray orange PETG specks printed on charcoal parts',
     evidence: { class: 'reported-slice-estimate', record: 'miniU1SwapCatch' },
     cropClass: 'crop-specks',
@@ -243,7 +243,7 @@ export const COMPARISON_TABS: readonly ComparisonTab[] = [
   {
     id: 'resume-shift-halt',
     label: 'Resume shift',
-    file: 'media/fail-layer14-shift.jpg',
+    file: 'media/fail-layer14-shift.webp',
     alt: 'Parts with a sideways layer shift after Head 2 came off and the print resumed',
     evidence: { class: 'recorded-motor-replay', record: 'resumeShiftReplay' },
     cropClass: 'crop-top',
@@ -293,7 +293,7 @@ export const HARDWARE_CATCH_ROWS: readonly HardwareCatchRow[] = [
     title: 'Corner lift and detached brim',
     summary: 'The brim came away from the part. Drawplate adds a note about the elephant-foot setting, and the file can still pass.',
     evidence: { class: 'photo-only' },
-    thumb: 'media/fail-cold-edge.jpg',
+    thumb: 'media/fail-cold-edge.webp',
     iconKind: 'brim',
     tab: 'first-layer-grip',
   },
@@ -302,7 +302,7 @@ export const HARDWARE_CATCH_ROWS: readonly HardwareCatchRow[] = [
     title: 'Stray head swaps',
     summary: '137 stray orange swaps on a charcoal plate. Splitting the plates took 204 swaps down to 16. Drawplate adds a note about a head used for a very small part, and the file can still pass.',
     evidence: { class: 'reported-slice-estimate', record: 'miniU1SwapCatch' },
-    thumb: 'media/fail-phantom-orange.jpg',
+    thumb: 'media/fail-phantom-orange.webp',
     thumbClass: 'thumb-specks',
     iconKind: 'swaps',
     tab: 'stray-swap-catch',
@@ -321,7 +321,7 @@ export const HARDWARE_CATCH_ROWS: readonly HardwareCatchRow[] = [
     title: 'Resume shift',
     summary: 'An 8.41 mm sideways shift after Head 2 came off. Drawplate warns past 0.50 mm.',
     evidence: { class: 'recorded-motor-replay', record: 'resumeShiftReplay' },
-    thumb: 'media/fail-layer14-shift.jpg',
+    thumb: 'media/fail-layer14-shift.webp',
     // The photo is tall and its middle is bare plate, so the thumbnail is taken from the top.
     thumbClass: 'thumb-top',
     iconKind: 'shift',

@@ -43,8 +43,10 @@ export function ResumeShift() {
     <section className="wrap watch-idea shift" aria-labelledby="shift-title">
       <figure>
         <img
-          src={base + 'media/fail-layer14-shift.jpg'}
+          src={base + 'media/fail-layer14-shift.webp'}
           alt="Charcoal parts on the plate. Their upper layers stand to one side of the lower ones."
+          width={1200}
+          height={1600}
           loading="lazy"
           decoding="async"
         />

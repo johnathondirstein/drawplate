@@ -474,6 +474,12 @@ test('server: the last job\'s adaptive mesh never certifies the next job, and on
   assert.deepEqual([cockpit.sentinel.status().state, cockpit.sentinel.status().bedMeshOk], ['pass', true]);
   const health = await get('/api/u1/hardware-health');
   assert.deepEqual([health.mode, health.corexy.driftMm, health.corexy.baselineOrigin.x], ['LIVE', 0, 227.2]);
+  assert.ok(
+    health.moonrakerLatency &&
+      health.moonrakerLatency.samples >= 1 &&
+      health.moonrakerLatency.p95Ms >= health.moonrakerLatency.p50Ms,
+    'live hardware-health includes bounded Moonraker p50/p95 RTT summary',
+  );
 
   // Job 2 starts with job 1's mesh active, and leveling never runs.
   await step({ state: 'complete', layer: 20, printS: 900 });
@@ -504,6 +510,7 @@ test('demo endpoints serve the labelled real capture and need the PIN', async (t
   assert.deepEqual(health.bays.map((b) => b.counters.errorCount), [0, 1, 0, 0]);
   assert.deepEqual([health.bays[3].rfid.ghostRfid, health.bays[3].pressureAdvance], [true, 0.14]);
   assert.equal(health.dockSummary.healthy, true);
+  assert.equal(health.moonrakerLatency, null, 'demo mode never fabricates live LAN ping times');
   assert.deepEqual(health.livePolicyHint, {
     nozzleMm: 0.6,
     polymers: ['Snapmaker PETG-CF', 'Snapmaker PETG HF', 'Snapmaker PLA Matte', 'Snapmaker TPU 95A HF'],

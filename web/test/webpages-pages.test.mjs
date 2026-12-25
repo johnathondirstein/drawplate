@@ -355,3 +355,36 @@ test('the sealed exam line and its section say what spec/facts.json records, lim
     assert.ok(runs.includes(words), words);
   assert.doesNotMatch(landing + runs, /style=/);
 });
+
+test('display proof media uses WebP while keeping peel-real-ab-underside.jpg intact, and App gates View Transitions on reduced motion', async () => {
+  const landing = await markup('/src/pages/LandingPage.tsx', 'default', {
+    nav: { slate: false, toggle() {}, go() {} },
+  });
+  assert.match(landing, /src="\/media\/fail-phantom-orange\.webp"/);
+  assert.match(landing, /src="\/media\/peel-real-ab-underside\.jpg"/);
+  const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.match(appSource, /startViewTransition/);
+  assert.match(appSource, /prefers-reduced-motion: no-preference/);
+  const hwLive = await markup('/src/components/watch/HardwareTelemetryStack.tsx', 'HardwareTelemetryStack', {
+    example: false,
+    health: {
+      ok: true,
+      mode: 'LIVE',
+      stale: false,
+      bays: [],
+      moonrakerLatency: { samples: 12, lastMs: 21, p50Ms: 18, p95Ms: 37 },
+    },
+  });
+  assert.match(hwLive, /18 ms typical, 37 ms slow \(p95\)/);
+  const hwDemo = await markup('/src/components/watch/HardwareTelemetryStack.tsx', 'HardwareTelemetryStack', {
+    example: true,
+    health: {
+      ok: true,
+      mode: 'RECORDED_DEMO',
+      label: 'Real U1 hardware capture (demo mode)',
+      bays: [],
+      moonrakerLatency: null,
+    },
+  });
+  assert.doesNotMatch(hwDemo, /Printer reply time/);
+});

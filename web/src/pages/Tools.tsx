@@ -887,15 +887,26 @@ function hasLeadingZeroOctet(value: string): boolean {
 
 function Connect() {
   const [ip, setIp] = useState(''),
+    [settledIp, setSettledIp] = useState(''),
     [reach, setReach] = useState<(typeof REACH)[number]>(REACH[0]),
     [watchOs, setWatchOs] = useState<PairSystem>(() => detectPairSystem());
+  useEffect(() => {
+    const trimmed = ip.trim();
+    if (!trimmed || isPrinterAddress(trimmed)) {
+      setSettledIp(trimmed);
+      return;
+    }
+    const timer = window.setTimeout(() => setSettledIp(trimmed), 320);
+    return () => window.clearTimeout(timer);
+  }, [ip]);
   const shared = reach === REACH[1];
   const system = PAIR_COMMANDS.find((item) => item.id === watchOs) ?? PAIR_COMMANDS[0];
   const shellLabel = system.id === 'linux' ? 'Terminal (bash or zsh)' : system.shell;
   const folder = system.id === 'windows' ? '$HOME\\drawplate' : '~/drawplate';
   const address = ip.trim();
+  const settled = settledIp.trim();
   const ipReady = isPrinterAddress(address);
-  const hasInvalidInput = Boolean(address && !ipReady);
+  const hasInvalidInput = Boolean(address && !ipReady && settled && !isPrinterAddress(settled));
   // Why the command cannot be copied yet. Empty once it can.
   const blocker = ipReady
     ? ''
@@ -929,6 +940,7 @@ function Connect() {
               aria-describedby="copy-blocker"
               value={ip}
               onChange={(e) => setIp(e.target.value)}
+              onBlur={() => setSettledIp(ip.trim())}
             />
           </label>
           <p id="copy-blocker" role={hasInvalidInput ? 'alert' : undefined}>

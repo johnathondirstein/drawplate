@@ -2,9 +2,11 @@ import {
   Component,
   type ReactNode,
   useLayoutEffect,
+  useRef,
   useState,
   useEffect,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { app, base, developers, Skeleton, watch, type Route } from './components/Navigation';
 import { later } from './lib/later';
 import { recall, remember } from './lib/sources';
@@ -85,6 +87,45 @@ class ErrorBoundary extends Component<{ children: ReactNode }> {
 
 export default function App() {
   const [route, setRoute] = useState(current);
+  const pathRef = useRef(route.path);
+  pathRef.current = route.path;
+
+  function applyRoute(next: Route, scrollAndFocus: boolean) {
+    const prevPath = pathRef.current;
+    const distinctPage = next.path !== prevPath;
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+    const canTransition =
+      distinctPage &&
+      typeof doc.startViewTransition === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+    const focusMain = () => {
+      if (!distinctPage || !scrollAndFocus) return;
+      const active = document.activeElement;
+      if (active && active !== document.body && document.contains(active)) return;
+      const main = document.querySelector('main');
+      if (main instanceof HTMLElement) {
+        if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+        main.focus({ preventScroll: true });
+      }
+    };
+
+    if (canTransition) {
+      const vt = doc.startViewTransition!(() => {
+        flushSync(() => setRoute(next));
+        if (scrollAndFocus) window.scrollTo(0, 0);
+      });
+      vt.finished.finally(focusMain);
+    } else {
+      setRoute(next);
+      if (scrollAndFocus) {
+        window.scrollTo(0, 0);
+        requestAnimationFrame(focusMain);
+      }
+    }
+  }
   const [theme, setTheme] = useState<Theme>(() => {
     try {
       const saved = localStorage.getItem('drawplate-theme');
@@ -97,7 +138,7 @@ export default function App() {
   }, [theme]);
   useEffect(() => {
     function pop() {
-      setRoute(current());
+      applyRoute(current(), false);
     }
     window.addEventListener('popstate', pop);
     return () => window.removeEventListener('popstate', pop);
@@ -125,8 +166,7 @@ export default function App() {
       const state = file ? { file: remember(file) } : null;
       const here = location.pathname + location.search + location.hash;
       if (path !== here || state || history.state?.file != null) history.pushState(state, '', path);
-      setRoute(current());
-      if (!path.includes('#')) window.scrollTo(0, 0);
+      applyRoute(current(), !path.includes('#'));
     },
   };
   return (

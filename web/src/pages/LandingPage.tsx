@@ -60,8 +60,10 @@ export default function LandingPage({ nav }: { nav: Navigation }) {
           <figure>
             <img
               className="band-specks"
-              src={base + 'media/fail-phantom-orange.jpg'}
+              src={base + 'media/fail-phantom-orange.webp'}
               alt="Small orange specks of PETG printed on charcoal parts"
+              width={1200}
+              height={1600}
               loading="lazy"
               decoding="async"
             />
