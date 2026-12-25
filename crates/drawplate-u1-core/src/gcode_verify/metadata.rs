@@ -5,9 +5,12 @@ pub(super) enum DeclaredNozzleParse {
 
 pub(super) fn parse_declared_nozzle_diameters_mm(raw: &str) -> Option<DeclaredNozzleParse> {
     let trimmed = raw.trim_start_matches('\u{feff}').trim();
-    let rest = trimmed.strip_prefix(';')?.trim();
-    let after_key = rest.strip_prefix("nozzle_diameter")?.trim();
-    let val = after_key.strip_prefix('=')?.trim();
+    // The same key match as `profiles`, or the two would disagree about what the file declares.
+    let (key, val) = trimmed.strip_prefix(';')?.split_once(['=', ':'])?;
+    if !key.trim().eq_ignore_ascii_case("nozzle_diameter") {
+        return None;
+    }
+    let val = val.trim();
     if val.is_empty() {
         return Some(DeclaredNozzleParse::Malformed(
             "Empty '; nozzle_diameter =' declaration.".into(),

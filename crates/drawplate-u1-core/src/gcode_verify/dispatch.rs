@@ -111,6 +111,9 @@ pub(crate) fn safe_feed(raw_f: f64, q: f64, cap: f64) -> Option<u32> {
     (safe >= 1.0 && safe < raw_f && safe <= u32::MAX as f64).then_some(safe as u32)
 }
 
+/// Highest first layer of a new part, when neither `;HEIGHT:` nor `; initial_layer_print_height` is present.
+const RESTART_TOP_MM: f64 = 0.45;
+
 impl Replay {
     /// A layer or start marker ends a prime tower, but a support role stays in force until the
     /// slicer names another feature. Its moves must not turn into model moves.
@@ -171,6 +174,15 @@ impl Replay {
                     .level(value.trim().parse().unwrap_or(f64::NAN));
                 if let Ok(z) = value.trim().parse::<f64>() {
                     self.layer_step_mm = self.last_layer_z_mm.map(|prev| z - prev);
+                    // Back down to the plate: a new part starts there. A `;HEIGHT:` below decides
+                    // it more exactly, but not every file has one.
+                    let matches_first = match self.declared.first_layer_height_mm {
+                        Some(first) => (z - first).abs() <= 0.001,
+                        None => (0.01..=RESTART_TOP_MM).contains(&z),
+                    };
+                    if self.layer_step_mm.is_some_and(|step| step < 0.0) && matches_first {
+                        self.restart_bed_z_mm = Some(z);
+                    }
                     self.repeated_heights += usize::from(self.last_layer_z_mm == Some(z));
                     self.last_layer_z_mm = Some(z);
                 }
@@ -194,9 +206,12 @@ impl Replay {
                     }
                     // "By object" keeps counting layers when a new part starts
                     // back on the plate. Check its actual deposits as well.
-                    if step <= 0.0 && (0.01..=0.6).contains(&height) {
-                        self.restart_bed_z_mm =
-                            self.last_layer_z_mm.filter(|z| (z - height).abs() <= 0.001);
+                    if step <= 0.0 {
+                        self.restart_bed_z_mm = (0.01..=0.6)
+                            .contains(&height)
+                            .then_some(())
+                            .and(self.last_layer_z_mm)
+                            .filter(|z| (z - height).abs() <= 0.001);
                     }
                 }
                 return;

@@ -358,6 +358,7 @@ mod tests {
             b"G28\nG1 X1\r",
             b"G28\n; drawplate-receipt: sha256:a\n",
             b"; drawplate-unstamped: earlier\nG28\n",
+            b"\xef\xbb\xbf; drawplate-receipt: sha256:a\nG28\n",
         ] {
             assert_eq!(whole(bytes, None), None, "{bytes:?}");
             for size in [16, 64, PIECE_BYTES] {

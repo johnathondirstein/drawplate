@@ -241,10 +241,12 @@ struct Reader {
 }
 
 pub(crate) fn replay(gcode: &str) -> Replay {
+    let gcode = gcode.trim_start_matches('\u{feff}');
     let mut has_layers = false;
     let mut use_exclude = false;
     let mut diameters = String::new();
     for line in gcode.lines() {
+        let line = line.trim();
         if let Some(note) = line.strip_prefix(';') {
             let note = note.trim();
             has_layers |= is_layer_marker(note);
@@ -256,7 +258,7 @@ pub(crate) fn replay(gcode: &str) -> Replay {
         }
     }
     let mut area = [PI * 1.75 * 1.75 / 4.0; MAX_HEADS];
-    for (slot, text) in area.iter_mut().zip(diameters.split(',')) {
+    for (slot, text) in area.iter_mut().zip(diameters.split([',', ';'])) {
         match text.trim().parse::<f64>() {
             Ok(d) if (0.5..=4.0).contains(&d) => *slot = PI * d * d / 4.0,
             _ => (),
@@ -3145,6 +3147,33 @@ mod tests {
             v.cost.filament_mm3
         );
         assert!((v.cost.grams.unwrap() - 0.02413).abs() < 1e-4);
+    }
+
+    #[test]
+    fn indented_layer_markers_count_like_plain_ones() {
+        let plain = bridge(petg_contact).end(PLA_PETG);
+        for marker in [" ;LAYER_CHANGE", "\t; LAYER_CHANGE"] {
+            let indented = plain.replace(";LAYER_CHANGE", marker);
+            let (ours, theirs) = (replay(&indented), replay(&plain));
+            assert!(ours.has_layer_markers, "{marker:?}");
+            assert_eq!((ours.layers, theirs.layers), (4, 4), "{marker:?}");
+            assert_eq!(ours.part_mm3, theirs.part_mm3, "{marker:?}");
+            assert_eq!(roof(&indented).status, PromiseStatus::Kept, "{marker:?}");
+        }
+        assert!(replay("\u{feff};LAYER_CHANGE\n").has_layer_markers);
+    }
+
+    #[test]
+    fn filament_diameters_split_at_commas_and_semicolons() {
+        let area = |d: f64| PI * d * d / 4.0;
+        for (list, first, second) in [
+            ("1.75;1.75", 1.75, 1.75),
+            ("2.85;1.75", 2.85, 1.75),
+            ("1.75,2.85", 1.75, 2.85),
+        ] {
+            let r = replay(&format!("; filament_diameter = {list}\n"));
+            assert_eq!(r.filament_mm2[..2], [area(first), area(second)], "{list}");
+        }
     }
 
     #[test]

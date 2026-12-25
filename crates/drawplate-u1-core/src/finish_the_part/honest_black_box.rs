@@ -148,10 +148,15 @@ pub struct BlackBox {
     /// Every place in the plan the printer could be.
     by_plan: BTreeMap<usize, Range>,
     contradicts_plan: bool,
+    started: bool,
     last: Option<Observation>,
     layer: Option<u32>,
     missing: Vec<MissingWindow>,
     may_have_ended: bool,
+}
+
+fn is_active_print(state: PrintState) -> bool {
+    matches!(state, PrintState::Printing | PrintState::Paused)
 }
 
 impl BlackBox {
@@ -173,6 +178,7 @@ impl BlackBox {
             by_head: BTreeMap::new(),
             by_plan: BTreeMap::new(),
             contradicts_plan: false,
+            started: false,
             last: None,
             layer: None,
             missing: Vec::new(),
@@ -181,9 +187,71 @@ impl BlackBox {
     }
 
     pub fn observe(&mut self, now: Observation) {
-        match self.last {
-            None => self.begin(now),
-            Some(before) => self.step(before, now),
+        if !self.started {
+            if !is_active_print(now.print_state) {
+                if let Some(before) = self.last {
+                    let elapsed = now.t_s - before.t_s;
+                    let sane = elapsed.is_finite() && elapsed >= 0.0;
+                    let hole = now.seq_gap > 0 || !sane || elapsed > self.rules.max_silence_s;
+                    let missed_run = before.print_state == PrintState::Standby
+                        && now.print_state != PrintState::Standby;
+                    if hole || missed_run {
+                        self.missing.push(MissingWindow {
+                            from_s: Some(before.t_s),
+                            to_s: now.t_s,
+                            lost_updates: now.seq_gap,
+                        });
+                        self.may_have_ended = true;
+                        let limit = if self.rules.heads < 2 {
+                            Some(0)
+                        } else if !sane {
+                            None
+                        } else {
+                            self.rules
+                                .min_swap_s
+                                .filter(|gap| *gap > 0.0)
+                                .map(|gap| (elapsed / gap).floor().min(1e9) as u32 + 1)
+                        };
+                        let mut next = BTreeMap::new();
+                        for head in self.heads_seen(&now) {
+                            let mut range = None;
+                            for (&from, &so_far) in &self.by_head {
+                                if let Some(steps) = walk(self.rules.heads, from, head, limit) {
+                                    widen(&mut range, plus(so_far, steps));
+                                }
+                            }
+                            next.insert(head, range.unwrap_or((0, limit)));
+                        }
+                        self.by_head = next;
+                    }
+                } else {
+                    let clean_standby = now.seq_gap == 0 && now.print_state == PrintState::Standby;
+                    if !clean_standby {
+                        self.missing.push(MissingWindow {
+                            from_s: None,
+                            to_s: now.t_s,
+                            lost_updates: now.seq_gap,
+                        });
+                    }
+                    let earlier = if clean_standby {
+                        (0, Some(0))
+                    } else {
+                        (0, None)
+                    };
+                    for head in self.heads_seen(&now) {
+                        self.by_head.insert(head, earlier);
+                    }
+                }
+                self.last = Some(now);
+                return;
+            }
+            self.begin_active(now);
+            self.layer = now.layer;
+            self.last = Some(now);
+            return;
+        }
+        if let Some(before) = self.last {
+            self.step(before, now);
         }
         self.layer = now.layer.or(self.layer);
         self.last = Some(now);
@@ -206,19 +274,47 @@ impl BlackBox {
             .collect()
     }
 
-    fn begin(&mut self, now: Observation) {
-        let from_the_start = now.seq_gap == 0
-            && (now.print_state == PrintState::Standby || now.layer.is_some_and(|l| l <= 1));
-        if !from_the_start {
+    fn begin_active(&mut self, now: Observation) {
+        self.started = true;
+        self.by_head.clear();
+        self.by_plan.clear();
+        self.missing.clear();
+        self.contradicts_plan = false;
+        self.may_have_ended = false;
+
+        // Only a pre-print idle reading (`Standby`, `Complete`, `Cancelled` or `Error`) followed
+        // without a gap by `Printing` proves the whole print was watched from its start. Klipper
+        // stays in `Complete` or `Cancelled` between back-to-back jobs without revisiting `Standby`.
+        let earlier = if let Some(before) = self.last {
+            let elapsed = now.t_s - before.t_s;
+            let sane = elapsed.is_finite() && elapsed >= 0.0;
+            let hole = now.seq_gap > 0 || !sane || elapsed > self.rules.max_silence_s;
+            if !hole && now.print_state == PrintState::Printing {
+                (0, Some(0))
+            } else {
+                self.missing.push(MissingWindow {
+                    from_s: Some(before.t_s),
+                    to_s: now.t_s,
+                    lost_updates: now.seq_gap,
+                });
+                let limit = if self.rules.heads < 2 {
+                    Some(0)
+                } else if !sane {
+                    None
+                } else {
+                    self.rules
+                        .min_swap_s
+                        .filter(|gap| *gap > 0.0)
+                        .map(|gap| (elapsed / gap).floor().min(1e9) as u32 + 1)
+                };
+                (0, limit)
+            }
+        } else {
             self.missing.push(MissingWindow {
                 from_s: None,
                 to_s: now.t_s,
                 lost_updates: now.seq_gap,
             });
-        }
-        let earlier = if from_the_start {
-            (0, Some(0))
-        } else {
             (0, None)
         };
         for head in self.heads_seen(&now) {
@@ -253,12 +349,10 @@ impl BlackBox {
         }
         let went_back = matches!((self.layer, now.layer), (Some(a), Some(b)) if b < a);
         let new_job = went_back
-            || (hole
-                && matches!(
-                    before.print_state,
-                    PrintState::Complete | PrintState::Cancelled | PrintState::Error
-                )
-                && matches!(now.print_state, PrintState::Printing | PrintState::Paused));
+            || (matches!(
+                before.print_state,
+                PrintState::Complete | PrintState::Cancelled | PrintState::Error
+            ) && matches!(now.print_state, PrintState::Printing | PrintState::Paused));
         // Back to standby without ever seeing how the print ended.
         let vanished = now.print_state == PrintState::Standby
             && matches!(
@@ -355,7 +449,8 @@ impl BlackBox {
             };
             max = max.zip(still_to_come).map(|(a, b)| a.saturating_add(b));
         }
-        let agreed = max == Some(min)
+        let agreed = self.started
+            && max == Some(min)
             && !trailing
             && !could_have_stopped_early
             && !self.contradicts_plan
@@ -407,9 +502,68 @@ mod tests {
         }
     }
 
+    /// Head 1 is in the carriage and the print has not started.
+    fn idle(t_s: f64) -> Observation {
+        Observation {
+            t_s,
+            layer: None,
+            active_head: Some(0),
+            print_state: PrintState::Standby,
+            seq_gap: 0,
+        }
+    }
+
+    /// Head changes on layer 1 before the first reading are nobody's to deny.
+    #[test]
+    fn joining_on_the_first_layer_is_not_the_start() {
+        let rules = TrackerRules::default();
+        let joined = [seen(100.0, 1, 1, 0), seen(105.0, 1, 1, 0)];
+        match judge_history(&rules, &joined, 106.0) {
+            HistoryVerdict::Ambiguous {
+                min_possible_swaps: 0,
+                max_possible_swaps: None,
+                missing_windows,
+                could_have_stopped_early: false,
+                contradicts_plan: false,
+            } => assert_eq!(
+                missing_windows,
+                [MissingWindow {
+                    from_s: None,
+                    to_s: 100.0,
+                    lost_updates: 0,
+                }]
+            ),
+            other => panic!("{other:?}"),
+        }
+        // Layer 0 and a paused print are no better.
+        let mut paused = seen(100.0, 0, 1, 0);
+        paused.print_state = PrintState::Paused;
+        assert!(matches!(
+            judge_history(&rules, &[paused], 101.0),
+            HistoryVerdict::Ambiguous { .. }
+        ));
+        // The same print watched from idle is known.
+        let watched = [idle(0.0), seen(5.0, 1, 0, 0), seen(10.0, 1, 0, 0)];
+        assert_eq!(
+            judge_history(&rules, &watched, 11.0),
+            HistoryVerdict::Unambiguous(KnownHistory {
+                swaps: 0,
+                head: Some(0),
+                layer: Some(1),
+                state: PrintState::Printing,
+                pause_may_be_hidden: false,
+            })
+        );
+    }
+
     #[test]
     fn a_full_recording_is_unambiguous() {
-        let log = [seen(0.0, 1, 0, 0), seen(5.0, 1, 1, 0), seen(10.0, 2, 1, 0)];
+        let log = [
+            idle(-5.0),
+            seen(0.0, 1, 0, 0),
+            seen(5.0, 1, 1, 0),
+            seen(10.0, 2, 1, 0),
+        ];
         let verdict = judge_history(&TrackerRules::default(), &log, 12.0);
         assert!(matches!(
             verdict,
@@ -424,7 +578,7 @@ mod tests {
 
     #[test]
     fn the_same_head_on_both_sides_of_a_hole_proves_nothing() {
-        let log = [seen(0.0, 1, 0, 0), seen(60.0, 3, 0, 12)];
+        let log = [idle(-5.0), seen(0.0, 1, 0, 0), seen(60.0, 3, 0, 12)];
         let mut rules = TrackerRules::default();
         match judge_history(&rules, &log, 61.0) {
             HistoryVerdict::Ambiguous {
@@ -543,11 +697,126 @@ mod tests {
     fn a_missing_head_reading_is_not_filled_in() {
         let mut blank = seen(5.0, 1, 0, 0);
         blank.active_head = None;
-        let log = [seen(0.0, 1, 0, 0), blank, seen(10.0, 1, 0, 0)];
+        let log = [idle(-5.0), seen(0.0, 1, 0, 0), blank, seen(10.0, 1, 0, 0)];
         assert!(matches!(
             judge_history(&TrackerRules::default(), &log, 11.0),
             HistoryVerdict::Ambiguous {
                 min_possible_swaps: 0,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn back_to_back_klipper_prints_and_parked_standby_heads_are_handled_cleanly() {
+        let rules = TrackerRules::default();
+        for prior_state in [
+            PrintState::Complete,
+            PrintState::Cancelled,
+            PrintState::Error,
+        ] {
+            let prev = Observation {
+                t_s: -3.0,
+                layer: Some(50),
+                active_head: Some(3),
+                print_state: prior_state,
+                seq_gap: 0,
+            };
+            let log = [prev, seen(0.0, 1, 0, 0), seen(5.0, 2, 0, 0)];
+            assert_eq!(
+                judge_history(&rules, &log, 6.0),
+                HistoryVerdict::Unambiguous(KnownHistory {
+                    swaps: 0,
+                    head: Some(0),
+                    layer: Some(2),
+                    state: PrintState::Printing,
+                    pause_may_be_hidden: false,
+                }),
+                "{prior_state:?}"
+            );
+        }
+
+        // Pre-print Standby holding Head 3 must not contradict a Head-1-only plan or count a print swap.
+        let plan_rules = TrackerRules {
+            plan: vec![
+                PlannedStretch { layer: 1, head: 0 },
+                PlannedStretch { layer: 2, head: 0 },
+            ],
+            ..TrackerRules::default()
+        };
+        let standby_h3 = Observation {
+            t_s: -2.0,
+            layer: None,
+            active_head: Some(2),
+            print_state: PrintState::Standby,
+            seq_gap: 0,
+        };
+        assert_eq!(
+            judge_history(
+                &plan_rules,
+                &[standby_h3, seen(0.0, 1, 0, 0), seen(4.0, 2, 0, 0)],
+                5.0
+            ),
+            HistoryVerdict::Unambiguous(KnownHistory {
+                swaps: 0,
+                head: Some(0),
+                layer: Some(2),
+                state: PrintState::Printing,
+                pause_may_be_hidden: false,
+            })
+        );
+
+        // Connecting only after a job already finished leaves the finished job's swaps unknown.
+        let lone_complete = Observation {
+            t_s: 100.0,
+            layer: Some(40),
+            active_head: Some(2),
+            print_state: PrintState::Complete,
+            seq_gap: 0,
+        };
+        assert!(matches!(
+            judge_history(&rules, &[lone_complete], 101.0),
+            HistoryVerdict::Ambiguous {
+                max_possible_swaps: None,
+                ..
+            }
+        ));
+
+        // Two active jobs inside one recording flag a job boundary even on a 1-layer print.
+        let done_one = Observation {
+            t_s: 4.0,
+            layer: Some(1),
+            active_head: Some(0),
+            print_state: PrintState::Complete,
+            seq_gap: 0,
+        };
+        assert!(matches!(
+            judge_history(
+                &rules,
+                &[idle(0.0), seen(2.0, 1, 0, 0), done_one, seen(6.0, 1, 0, 0)],
+                7.0
+            ),
+            HistoryVerdict::Ambiguous {
+                could_have_stopped_early: true,
+                ..
+            }
+        ));
+
+        // An entire short print running inside a connection hole between Standby and Complete
+        // must never report false certainty (`Unambiguous { swaps: 0 }`).
+        let finished_in_hole = Observation {
+            t_s: 120.0,
+            layer: Some(10),
+            active_head: Some(0),
+            print_state: PrintState::Complete,
+            seq_gap: 50,
+        };
+        assert!(matches!(
+            judge_history(&rules, &[idle(0.0), finished_in_hole], 121.0),
+            HistoryVerdict::Ambiguous {
+                min_possible_swaps: 0,
+                max_possible_swaps: None,
+                could_have_stopped_early: true,
                 ..
             }
         ));

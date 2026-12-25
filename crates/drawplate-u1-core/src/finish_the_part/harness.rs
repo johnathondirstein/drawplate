@@ -1262,7 +1262,14 @@ pub fn run_gap_study(cases: usize, seed: u64) -> GapStudy {
             let from = rng.seconds(5.0, length * 0.8);
             (from, (from + hole_length).min(length))
         };
-        let mut log = Vec::new();
+        // The recording begins while the printer is idle. Otherwise the start is a second hole.
+        let mut log = vec![Observation {
+            t_s: -1.0,
+            layer: None,
+            active_head: Some(0),
+            print_state: PrintState::Standby,
+            seq_gap: 0,
+        }];
         let mut lost = 0;
         let period = rng.seconds(1.0, 5.0);
         let mut t = 0.0;
@@ -1412,6 +1419,22 @@ mod tests {
                 .any(|row| row.outcome == Outcome::ProvenReassigned)
         );
         assert!(rows.iter().any(|row| row.outcome == Outcome::ProvenDropped));
+    }
+
+    /// Moved, shared and left-out work changes where the printer resets the flow. Every plan still
+    /// has to print each path at the original's flow.
+    #[test]
+    fn a_flow_set_for_one_head_survives_no_plan_on_another() {
+        let mut files = fixtures();
+        for file in &mut files {
+            let own_flow = file.gcode.replace("\nT0\n", "\nT0\nM221 S92\n");
+            assert_ne!(own_flow, file.gcode, "{}", file.name);
+            file.gcode = own_flow;
+        }
+        for row in run_matrix(&files, 10, 2) {
+            assert!(row.as_predicted, "{row:?}");
+            assert_ne!(row.outcome, Outcome::RefusedByChecker, "{row:?}");
+        }
     }
 
     #[test]

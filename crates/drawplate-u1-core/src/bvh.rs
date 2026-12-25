@@ -8,6 +8,18 @@ pub use crate::tri_predicates::{
 mod traversal;
 pub(crate) use traversal::Stack;
 
+/// The corners of a triangle. `None` when an index points past the vertices or a coordinate is not a
+/// finite number, so a damaged mesh loses that triangle and nothing else.
+pub(crate) fn mesh_triangle(verts: &[[f64; 3]], tri: [u32; 3]) -> Option<[[f64; 3]; 3]> {
+    let corner = |i: u32| {
+        verts
+            .get(i as usize)
+            .copied()
+            .filter(|v| v.iter().all(|x| x.is_finite()))
+    };
+    Some([corner(tri[0])?, corner(tri[1])?, corner(tri[2])?])
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct BvhNode {
     pub(crate) min: [f64; 3],
@@ -22,6 +34,7 @@ pub(crate) struct BvhNode {
 pub struct MeshBvh {
     pub(crate) verts: Vec<[f64; 3]>,
     pub(crate) tris: Vec<[u32; 3]>,
+    /// The usable triangles, in node order. Those that [`mesh_triangle`] refuses are not here.
     pub(crate) tri_indices: Vec<usize>,
     pub(crate) tri_aabbs: Vec<([f64; 3], [f64; 3])>,
     pub(crate) nodes: Vec<BvhNode>,
@@ -33,10 +46,13 @@ impl MeshBvh {
         let mut tri_aabbs = Vec::with_capacity(n);
         let mut centroids = Vec::with_capacity(n);
         let mut tri_indices = Vec::with_capacity(n);
-        for (i, &[i0, i1, i2]) in tris.iter().enumerate() {
-            let a = verts[i0 as usize];
-            let b = verts[i1 as usize];
-            let c = verts[i2 as usize];
+        for (i, &tri) in tris.iter().enumerate() {
+            let Some([a, b, c]) = mesh_triangle(verts, tri) else {
+                // Both lists are looked up by triangle number, so the place has to stay.
+                tri_aabbs.push(([0.0; 3], [0.0; 3]));
+                centroids.push([0.0; 3]);
+                continue;
+            };
             let mn = [
                 a[0].min(b[0]).min(c[0]),
                 a[1].min(b[1]).min(c[1]),
@@ -55,15 +71,16 @@ impl MeshBvh {
             ]);
             tri_indices.push(i);
         }
+        let usable = tri_indices.len();
         let mut bvh = Self {
             verts: verts.to_vec(),
             tris: tris.to_vec(),
             tri_indices,
             tri_aabbs,
-            nodes: Vec::with_capacity((n / 4).max(1) * 2),
+            nodes: Vec::with_capacity((usable / 4).max(1) * 2),
         };
-        if n > 0 {
-            bvh.build_node(0, n, &centroids);
+        if usable > 0 {
+            bvh.build_node(0, usable, &centroids);
         }
         bvh
     }
@@ -144,7 +161,12 @@ impl MeshBvh {
         t_max: f64,
         upward_only: bool,
     ) -> bool {
-        if self.nodes.is_empty() {
+        if self.nodes.is_empty()
+            || !orig.iter().chain(&dir).all(|x| x.is_finite())
+            || t_min.is_nan()
+            || t_max.is_nan()
+            || t_max < t_min
+        {
             return false;
         }
         let inv = [
@@ -196,7 +218,7 @@ impl MeshBvh {
     }
 
     pub fn point_in_mesh(&self, p: [f64; 3]) -> bool {
-        if self.nodes.is_empty() {
+        if self.nodes.is_empty() || !p.iter().all(|x| x.is_finite()) {
             return false;
         }
         let root = &self.nodes[0];
@@ -297,7 +319,11 @@ impl MeshBvh {
     }
 
     pub fn min_distance_to_point(&self, p: [f64; 3], max_search: f64) -> f64 {
-        if self.nodes.is_empty() {
+        if self.nodes.is_empty()
+            || !p.iter().all(|x| x.is_finite())
+            || max_search.is_nan()
+            || max_search < 0.0
+        {
             return f64::INFINITY;
         }
         let mut best_sq = max_search * max_search;
@@ -340,4 +366,29 @@ fn one_ray_through_an_edge_does_not_flip_point_in_mesh() {
     assert!(bvh.point_in_mesh(p));
     assert!(bvh.point_in_mesh([5.0; 3]));
     assert!(!bvh.point_in_mesh([5.0, 5.0, 10.5]));
+}
+
+#[test]
+fn a_damaged_triangle_is_left_out_of_the_tree() {
+    let cube = crate::tests::make_box_mesh("Cube", 1, 0., 10., 0., 10., 0., 10.);
+    let (mut verts, mut tris) = (cube.verts, cube.tris);
+    verts.push([f64::NAN, 5.0, 5.0]);
+    verts.push([5.0, f64::INFINITY, 5.0]);
+    // Before, between and after the good ones, so a shifted number would show.
+    tris.insert(0, [0, 1, 99]);
+    tris.insert(6, [0, 1, 8]);
+    tris.push([9, u32::MAX, 2]);
+    let bvh = MeshBvh::build(&verts, &tris);
+    let mut kept = bvh.tri_indices.clone();
+    kept.sort_unstable();
+    assert_eq!(kept, [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13]);
+    assert_eq!((bvh.nodes[0].min, bvh.nodes[0].max), ([0.0; 3], [10.0; 3]));
+    assert!(bvh.point_in_mesh([5.0, 4.0, 3.0]));
+    assert!(!bvh.point_in_mesh([5.0, 4.0, 11.0]));
+    assert!((bvh.min_distance_to_point([5.0, 4.0, 12.0], 5.0) - 2.0).abs() < 1e-9);
+
+    let nothing_left = MeshBvh::build(&verts, &[[0, 1, 99], [8, 8, 8]]);
+    assert!(nothing_left.is_empty());
+    assert!(!nothing_left.point_in_mesh([5.0; 3]));
+    assert!(MeshBvh::build(&[], &[[0, 0, 0]]).is_empty());
 }

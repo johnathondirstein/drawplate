@@ -111,6 +111,7 @@ impl Scan {
             // Some readers skip byte order marks at the very start and no others do. An empty first
             // line keeps a mark from further down away from the start.
             if self.bom > 0 {
+                self.found.stamped |= is_receipt_line(bare.as_bytes());
                 self.keep(first);
                 self.role(bare, 0);
                 at = first.len();
@@ -199,7 +200,7 @@ mod tests {
     use crate::gcode_verify::declared_debug;
     use crate::profiles::resolve_from_settings;
 
-    const LINES: [&str; 40] = [
+    const LINES: [&str; 41] = [
         "G1 X1 Y2 E0.1",
         "G1 X1 Y2 E0.1 ; T5",
         "G1 X1 Y2 E0.1 ; filament_type = ABS",
@@ -216,6 +217,7 @@ mod tests {
         "; filament_settings_id = \"Snapmaker PETG HF\";\"a, \\\"b\"",
         "; nozzle_diameter = 0.4",
         "; nozzle_diameter=0.6,0.4",
+        "; Nozzle_Diameter: 0.6",
         "; filament_max_volumetric_speed = 12,8,,nil",
         "; filament_max_volumetric_speed = 9",
         "; filament used [g] = 1,0,2,0,3",

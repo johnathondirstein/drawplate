@@ -6,7 +6,7 @@ use super::{
     png_out::{Canvas, HEIGHT, WIDTH},
     scale_buddy::Buddy,
 };
-use crate::mesh3mf::MeshPart3mf;
+use crate::{bvh::mesh_triangle, mesh3mf::MeshPart3mf};
 
 struct Camera {
     right: V,
@@ -164,9 +164,15 @@ fn section(
 }
 
 fn cut_line(cuts: &mut Cuts, a: V, b: V) {
+    if !a.x.is_finite() || !a.y.is_finite() || !b.x.is_finite() || !b.y.is_finite() {
+        return;
+    }
     let (a, b) = if a.y < b.y { (a, b) } else { (b, a) };
-    let y0 = a.y.ceil() as usize;
-    let y1 = b.y.ceil() as usize;
+    let y0 = (a.y.ceil().max(0.0) as usize).min(cuts.len());
+    let y1 = (b.y.ceil().max(0.0) as usize).min(cuts.len());
+    if y0 >= y1 {
+        return;
+    }
     for (offset, row) in cuts[y0..y1].iter_mut().enumerate() {
         let y = y0 + offset;
         row.push(a.x + (b.x - a.x) * (y as f64 - a.y) / (b.y - a.y));
@@ -174,12 +180,18 @@ fn cut_line(cuts: &mut Cuts, a: V, b: V) {
 }
 
 fn fill_cuts(canvas: &mut Canvas, cuts: &mut Cuts) {
+    const PANEL_MAX_X: usize = 399;
     for (y, row) in cuts.iter_mut().enumerate() {
         row.sort_by(f64::total_cmp);
         for pair in row.as_chunks::<2>().0 {
-            let a = pair[0].round() as usize;
-            let b = pair[1].round() as usize;
-            canvas.cut_span(y, a, b);
+            if !pair[0].is_finite() || !pair[1].is_finite() {
+                continue;
+            }
+            let a = (pair[0].round().max(0.0) as usize).min(PANEL_MAX_X);
+            let b = (pair[1].round().max(0.0) as usize).min(PANEL_MAX_X);
+            if a <= b {
+                canvas.cut_span(y, a, b);
+            }
         }
         row.clear();
     }
@@ -210,8 +222,10 @@ fn panel(
         } else {
             material(body.extruder)
         };
-        for t in &p.tris {
-            let tri = t.map(|i| V::from(p.verts[i as usize]));
+        for &t in &p.tris {
+            let Some(tri) = mesh_triangle(&p.verts, t).map(|corners| corners.map(V::from)) else {
+                continue;
+            };
             let [a, b, c] = tri;
             let Some(n) = (b - a).cross(&(c - a)).try_normalize(1e-12) else {
                 continue;

@@ -1,7 +1,11 @@
 #![forbid(unsafe_code)]
 
+use crate::bvh::mesh_triangle;
 use crate::mesh3mf::MeshPart3mf;
 use std::collections::HashMap;
+
+/// The U1 prints up to 270 mm, which is 1,350 layers of 0.2 mm. More than this is a damaged height.
+const MAX_SLICES: usize = 20_000;
 
 #[derive(Debug, Clone)]
 pub struct LayerSliceMetrics {
@@ -17,19 +21,33 @@ struct Loop2D {
     bbox: [f64; 4],
 }
 
+/// Slices up to `z_max`, the first at 0.1 mm. `None` when either number cannot be a height.
+fn slice_count(z_max: f64, dz: f64) -> Option<usize> {
+    if !z_max.is_finite() || z_max < 0.0 || !dz.is_finite() || dz <= 0.0 {
+        return None;
+    }
+    let above_first = ((z_max - 0.10) / dz).floor().max(0.0);
+    (above_first < MAX_SLICES as f64).then(|| above_first as usize + 1)
+}
+
+/// Slices the parts every 0.2 mm and counts the outlines that start over air. There are no slices
+/// when `z_max` is negative, not finite or far above any printer. Triangles with a missing or
+/// non-finite corner are skipped.
 pub fn slice_and_detect_islands(
     parts: &[MeshPart3mf],
     z_max: f64,
 ) -> (Vec<LayerSliceMetrics>, usize) {
     let dz = 0.20_f64;
-    let n_layers = ((z_max - 0.10) / dz).floor().max(0.0) as usize + 1;
+    let Some(n_layers) = slice_count(z_max, dz) else {
+        return (Vec::new(), 0);
+    };
     let mut bins: Vec<Vec<(usize, u32)>> = vec![Vec::new(); n_layers];
 
     for (pi, p) in parts.iter().enumerate() {
-        for (ti, &[i0, i1, i2]) in p.tris.iter().enumerate() {
-            let za = p.verts[i0 as usize][2];
-            let zb = p.verts[i1 as usize][2];
-            let zc = p.verts[i2 as usize][2];
+        for (ti, &tri) in p.tris.iter().enumerate() {
+            let Some([[_, _, za], [_, _, zb], [_, _, zc]]) = mesh_triangle(&p.verts, tri) else {
+                continue;
+            };
             let zlo = za.min(zb).min(zc);
             let zhi = za.max(zb).max(zc);
             let k0 = (((zlo - 0.10) / dz).ceil() as isize).max(0);
@@ -52,13 +70,9 @@ pub fn slice_and_detect_islands(
 
         for &(pi, ti) in tri_refs {
             let p = &parts[pi];
-            let [i0, i1, i2] = p.tris[ti as usize];
-            if let Some((s0, s1)) = intersect_tri_z(
-                p.verts[i0 as usize],
-                p.verts[i1 as usize],
-                p.verts[i2 as usize],
-                z,
-            ) {
+            if let Some([a, b, c]) = mesh_triangle(&p.verts, p.tris[ti as usize])
+                && let Some((s0, s1)) = intersect_tri_z(a, b, c, z)
+            {
                 perim += (s1[0] - s0[0]).hypot(s1[1] - s0[1]);
                 area_twice += s0[0] * s1[1] - s1[0] * s0[1];
                 segs.push((s0, s1));
@@ -114,6 +128,9 @@ fn intersect_tri_z(a: [f64; 3], b: [f64; 3], c: [f64; 3], z: f64) -> Option<([f6
         return None;
     }
     let (p0, p1) = (pts[0], pts[1]);
+    if !p0[0].is_finite() || !p0[1].is_finite() || !p1[0].is_finite() || !p1[1].is_finite() {
+        return None;
+    }
     let dx = p1[0] - p0[0];
     let dy = p1[1] - p0[1];
     if dx * dx + dy * dy < 1e-12 {
@@ -546,13 +563,54 @@ mod differential;
 
 #[cfg(test)]
 mod tests {
-    use super::count_colliding_pairs;
+    use super::{MAX_SLICES, count_colliding_pairs, slice_and_detect_islands, slice_count};
     use crate::mesh3mf::{MeshPart3mf, rotate_mesh_part_around_axis};
     use crate::tests::make_box_mesh;
 
     fn collide_when_rotated(a: &MeshPart3mf, b: &MeshPart3mf, axis: [f64; 3], deg: f64) -> bool {
         let turn = |p| rotate_mesh_part_around_axis(p, [0.0; 3], axis, deg);
         count_colliding_pairs(&[turn(a), turn(b)]) > 0
+    }
+
+    #[test]
+    fn heights_that_cannot_be_heights_give_no_slices() {
+        let cube = [make_box_mesh("Cube", 1, 0., 10., 0., 10., 0., 10.)];
+        for z_max in [
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::MAX,
+            1e9,
+            -1.0,
+        ] {
+            let (slices, islands) = slice_and_detect_islands(&cube, z_max);
+            assert!(slices.is_empty() && islands == 0, "{z_max}");
+        }
+        for dz in [0.0, -0.2, f64::NAN, f64::INFINITY] {
+            assert_eq!(slice_count(10.0, dz), None, "{dz}");
+        }
+        assert_eq!(slice_count(0.0, 0.2), Some(1));
+        assert_eq!(slice_count(270.05, 0.2), Some(1350));
+        assert_eq!(slice_count(MAX_SLICES as f64, 0.5), None);
+    }
+
+    #[test]
+    fn damaged_triangles_do_not_change_the_slices() {
+        let good = make_box_mesh("Cube", 1, 0., 10., 0., 10., 0., 10.);
+        let mut damaged = good.clone();
+        damaged.verts.push([5.0, 5.0, f64::NAN]);
+        damaged.verts.push([f64::INFINITY, 5.0, 5.0]);
+        damaged.tris.insert(0, [0, 1, 4_000_000_000]);
+        damaged.tris.insert(5, [0, 6, 8]);
+        damaged.tris.push([0, 6, 9]);
+        let (expected, _) = slice_and_detect_islands(&[good], 9.95);
+        let (slices, islands) = slice_and_detect_islands(&[damaged], 9.95);
+        assert_eq!((expected.len(), slices.len(), islands), (50, 50, 0));
+        for (a, b) in expected.iter().zip(&slices) {
+            assert!((a.area_mm2 - 100.0).abs() < 1e-6, "{a:?}");
+            assert!((a.area_mm2 - b.area_mm2).abs() < 1e-9, "{a:?} {b:?}");
+            assert!((a.perimeter_mm - b.perimeter_mm).abs() < 1e-9);
+        }
     }
 
     #[test]

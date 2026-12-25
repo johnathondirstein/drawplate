@@ -80,6 +80,7 @@ pub(crate) fn table_entry(line: &str) -> Option<(usize, usize)> {
 
 impl ExtraTools {
     pub(crate) fn read(gcode: &str, head_of: &[usize; HEADS]) -> Self {
+        let gcode = gcode.trim_start_matches('\u{feff}');
         let mut found = Self::default();
         let listed =
             last_setting(gcode, "filament_type").map_or(0, |list| all_fields(list).count());

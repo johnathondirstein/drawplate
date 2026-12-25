@@ -35,6 +35,8 @@ use crate::sha256::sha256_hex;
 type Micro = i64;
 const MICRO: f64 = 1_000_000.0;
 const HEADS: usize = 4;
+/// A flow factor of 100%.
+const FULL_FLOW: Micro = 100_000_000;
 /// New sideways moves must clear the tallest printed point by this much.
 const REENTRY_CLEARANCE: Micro = 2_000_000;
 const MAX_COUNTEREXAMPLES: usize = 24;
@@ -398,7 +400,9 @@ struct Machine<'a> {
     absolute: Option<bool>,
     relative_e: Option<bool>,
     millimetres: bool,
-    e_pos: Micro,
+    /// The filament position that `M82` moves are measured from. `None` when the file does not
+    /// settle it.
+    e_pos: Option<Micro>,
     head: Option<u8>,
     heat: [Option<Micro>; HEADS],
     heat_waited: [bool; HEADS],
@@ -534,7 +538,8 @@ impl<'a> Machine<'a> {
             absolute: original.then_some(true),
             relative_e: original.then_some(false),
             millimetres: original,
-            e_pos: 0,
+            // The interrupted job may have left the filament position anywhere.
+            e_pos: original.then_some(0),
             head: None,
             heat: [None; HEADS],
             heat_waited: [false; HEADS],
@@ -544,7 +549,7 @@ impl<'a> Machine<'a> {
             primed: [false; HEADS],
             context: Context {
                 speed_factor: Some(100_000_000),
-                flow_factor: Some(100_000_000),
+                flow_factor: original.then_some(FULL_FLOW),
                 ..Context::default()
             },
             saved_speed: None,
@@ -708,7 +713,7 @@ impl<'a> Machine<'a> {
             }
             (b'G', 92) => match words.get(b'E') {
                 Some(e) if words.only(b"E") => {
-                    self.e_pos = e;
+                    self.e_pos = Some(e);
                     true
                 }
                 _ => false,
@@ -780,7 +785,7 @@ impl<'a> Machine<'a> {
                 };
                 self.act(line, Kind::Tool);
                 self.allowed_head(line, head, "selects");
-                self.head = Some(head);
+                self.take_head(head);
                 // Count extra filament per visit: when one real head does the
                 // work of two, a leftover from one job is not the other's.
                 self.pushed_out[usize::from(head)] = 0;
@@ -791,6 +796,25 @@ impl<'a> Machine<'a> {
             }
             _ => false,
         }
+    }
+
+    /// The U1 starts the new head at 100% flow and filament position 0. Picking the head that is
+    /// already active changes neither.
+    fn take_head(&mut self, head: u8) {
+        // A whole job starts with Head 1 active. Nobody says which head a plan finds.
+        let active = match self.side {
+            Side::Original => Some(self.head.unwrap_or(0)),
+            Side::Plan => self.head,
+        };
+        if active.is_none() {
+            // Maybe a change, maybe not. Only what holds either way is known.
+            self.context.flow_factor = self.context.flow_factor.filter(|&f| f == FULL_FLOW);
+            self.e_pos = self.e_pos.filter(|&e| e == 0);
+        } else if active != Some(head) {
+            self.context.flow_factor = Some(FULL_FLOW);
+            self.e_pos = Some(0);
+        }
+        self.head = Some(head);
     }
 
     fn allowed_head(&mut self, line: usize, head: u8, verb: &str) {
@@ -903,10 +927,22 @@ impl<'a> Machine<'a> {
         }
         let e = match words.get(b'E') {
             None => 0,
-            Some(value) if relative_e || !absolute => value,
-            Some(value) => value - self.e_pos,
+            Some(value) if relative_e || !absolute => {
+                self.e_pos = self.e_pos.map(|from| from + value);
+                value
+            }
+            Some(value) => match self.e_pos.replace(value) {
+                Some(from) => value - from,
+                None => {
+                    self.problem(
+                        line,
+                        Violation::UnsafeCommand,
+                        "moves filament to a position before saying where it is",
+                    );
+                    0
+                }
+            },
         };
-        self.e_pos += e;
         if !addressed && e == 0 && !arc {
             return true; // Speed-only line.
         }
@@ -2508,7 +2544,7 @@ mod tests {
     fn plan(head: u8, middle: &str) -> String {
         format!(
             "G90\nG21\nM83\nG1 Z8 F600\nM140 S60\nM190 S60\nM109 S215 T{head}\nT{head}\n\
-             SM_PRINT_PREEXTRUDE_FILAMENT INDEX={head}\nG1 X50 Y50 F6000\nG1 Z0.4\n{middle}\
+             SM_PRINT_PREEXTRUDE_FILAMENT INDEX={head}\nM221 S100\nG1 X50 Y50 F6000\nG1 Z0.4\n{middle}\
              PRINT_END\nM104 S0 T{head}\nM140 S0\n{END_OF_PLAN}\n"
         )
     }
@@ -2606,6 +2642,103 @@ mod tests {
             );
             assert_ne!(cert.sha256_plan_digest, good.sha256_plan_digest);
         }
+    }
+
+    /// Head 1 prints at 92% flow, then Head 3 takes over. The printer drops the 92% at the change.
+    const TWO_HEADS: &str = "G90\nG21\nM83\nG1 Z8 F600\nM140 S60\nM190 S60\nM109 S215 T0\nM109 S215 T2\n\
+        T0\nM221 S92\nG1 X50 Y50 F6000\nG1 Z0.4\nG1 X60 E0.5 F1800\nG1 Z8 F600\n\
+        T2\nG1 X70 Y50 F6000\nG1 Z0.4\nG1 X80 E0.5 F1800\nPRINT_END\n";
+
+    /// Head 2 stands in for Head 1. `first` and `second` follow the two head changes.
+    fn two_head_plan(first: &str, second: &str) -> String {
+        format!(
+            "G90\nG21\nM83\nG1 Z8 F600\nM140 S60\nM190 S60\nM109 S215 T2\nT2\n\
+             SM_PRINT_PREEXTRUDE_FILAMENT INDEX=2\nM109 S215 T1\nT1\n\
+             SM_PRINT_PREEXTRUDE_FILAMENT INDEX=1\n{first}G1 X50 Y50 F6000\nG1 Z0.4\n\
+             G1 X60 E0.5 F1800\nG1 Z8 F600\nT2\n{second}G1 X70 Y50 F6000\nG1 Z0.4\n\
+             G1 X80 E0.5 F1800\nPRINT_END\nM104 S0 T1\nM104 S0 T2\nM140 S0\n{END_OF_PLAN}\n"
+        )
+    }
+
+    #[test]
+    fn a_head_change_puts_the_flow_back_to_full() {
+        let good = judge_files(TWO_HEADS, &two_head_plan("M221 S92\n", ""));
+        assert!(good.is_proven(), "{:?}", good.counterexamples);
+        // Saying it again is harmless. Carrying 92% over, or losing it on the first head, is not.
+        let said = judge_files(TWO_HEADS, &two_head_plan("M221 S92\n", "M221 S100\n"));
+        assert!(said.is_proven(), "{:?}", said.counterexamples);
+        for (first, second) in [
+            ("M221 S92\n", "M221 S92\n"),
+            ("", ""),
+            ("M221 S100\n", "M221 S100\n"),
+        ] {
+            let cert = judge_files(TWO_HEADS, &two_head_plan(first, second));
+            assert_eq!(cert.process_violations, 1, "{:?}", cert.counterexamples);
+        }
+        // Set again after the change, it belongs to the new head.
+        let again = TWO_HEADS.replace("T2\nG1 X70", "T2\nM221 S95\nG1 X70");
+        for (second, proven) in [("M221 S95\n", true), ("", false)] {
+            let cert = judge_files(&again, &two_head_plan("M221 S92\n", second));
+            assert_eq!(cert.is_proven(), proven, "{:?}", cert.counterexamples);
+        }
+        // Picking the active head again is no change, so its flow stays.
+        let twice = TWO_HEADS.replace("T0\nM221 S92\n", "T0\nM221 S92\nT0\n");
+        let cert = judge_files(&twice, &two_head_plan("M221 S92\nT1\n", ""));
+        assert!(cert.is_proven(), "{:?}", cert.counterexamples);
+        // Set before the first pick, it may or may not survive it; without `M221` after the pick,
+        // a single-head plan leaves the flow unknown because the interrupted job could have changed it.
+        let without_post_pick_m221 = plan(1, PATHS).replace("M221 S100\n", "");
+        let missing_flow = judge(&without_post_pick_m221);
+        assert!(
+            !missing_flow.is_proven() && missing_flow.process_violations > 0,
+            "{:?}",
+            missing_flow.counterexamples
+        );
+        let early = without_post_pick_m221.replace("M83\n", "M83\nM221 S92\n");
+        let original = REMAINING.replace("T0\nG1 X50", "T0\nM221 S92\nG1 X50");
+        let cert = judge_files(&original, &early);
+        assert!(cert.process_violations > 0, "{:?}", cert.counterexamples);
+    }
+
+    /// Under `M82` every head counts filament from 0 after it is picked.
+    #[test]
+    fn absolute_filament_positions_start_again_at_each_head_change() {
+        let absolute = |text: &str| text.replace("M83\n", "M82\n");
+        // Both heads print from 0 to 0.5. As one running count, the second path would be empty.
+        let original = absolute(TWO_HEADS);
+        let plan_with = |first: &str| absolute(&two_head_plan(&format!("M221 S92\n{first}"), ""));
+        for text in [
+            two_head_plan("M221 S92\n", ""),
+            plan_with(""),
+            plan_with("G92 E0\n"),
+        ] {
+            let cert = judge_files(&original, &text);
+            assert!(cert.is_proven(), "{:?}", cert.counterexamples);
+            assert_eq!((cert.required_segments, cert.matched_segments), (2, 2));
+        }
+        let cert = judge_files(&original, &plan_with("G92 E0.2\n"));
+        assert!(cert.unmatched_segments > 0, "{:?}", cert.counterexamples);
+
+        // Going back to a head does not bring its old count back.
+        let back = "T0\nG1 X50 Y60 F6000\nG1 Z0.4\nG1 X60 E0.7 F1800\n";
+        let original = original.replace("PRINT_END", &format!("G1 Z8 F600\n{back}PRINT_END"));
+        let extended = |e: &str| {
+            let back = back.replace("T0\n", "T1\nM221 S100\n").replace("0.7", e);
+            plan_with("").replace("PRINT_END", &format!("G1 Z8 F600\n{back}PRINT_END"))
+        };
+        let cert = judge_files(&original, &extended("0.7"));
+        assert!(cert.is_proven(), "{:?}", cert.counterexamples);
+        assert!(!judge_files(&original, &extended("0.2")).is_proven());
+
+        // With one head and no `G92`, nothing says where the count stands when the plan starts.
+        let one = absolute(REMAINING).replace("Y60 E0.5", "Y60 E1");
+        let start = "INDEX=1\nM221 S100\nG1 X50";
+        let text = absolute(&plan(1, "G1 X60 E0.5 F1800\nG1 Y60 E1\n"));
+        assert!(text.contains(start));
+        let cert = judge_files(&one, &text);
+        assert!(cert.command_violations > 0, "{:?}", cert.counterexamples);
+        let cert = judge_files(&one, &text.replace(start, "INDEX=1\nM221 S100\nG92 E0\nG1 X50"));
+        assert!(cert.is_proven(), "{:?}", cert.counterexamples);
     }
 
     /// The new file has to name the spools it was planned with, and nothing else may change.

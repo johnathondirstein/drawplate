@@ -939,6 +939,44 @@ fn sequential_part_on_the_bed_does_not_inherit_the_first_parts_thermal_window() 
     assert!(r.layer1_bounds_mm.unwrap()[2] < 100.0);
 }
 
+/// Printing by object, the second object's first layer is the file's eleventh.
+#[test]
+fn an_object_started_after_ten_layers_still_rests_on_the_bed() {
+    let mut p = U1GcodeVerifyPolicy::default();
+    p.head_polymers[0] = "PETG-CF".into();
+    p.head_polymers[1] = "TPU".into();
+    let print = |second: &str| {
+        let mut g = String::from("; print_sequence = by object\nM83\nG28\nT0\nM109 S250\n");
+        for n in 1..=10_u8 {
+            let z = 0.2 * f64::from(n);
+            g += &format!(
+                ";LAYER_CHANGE\n;Z:{z:.1}\n;HEIGHT:0.2\nG1 X50 Y50 Z{z:.1} F600\n;TYPE:Outer wall\nG1 X60 E0.4 F1200\n"
+            );
+        }
+        g += &format!(
+            ";LAYER_CHANGE\n{second}G1 Z7 F600\nT1\nM109 S220\nG1 X150 Y150 F6000\nG1 Z0.2 F600\n;TYPE:Outer wall\nG1 X160 E0.4 F1200\n"
+        );
+        verify_u1_gcode(&g, &p)
+    };
+    for second in [";Z:0.2\n;HEIGHT:0.2\n", ";Z:0.2\n"] {
+        let r = print(second);
+        assert!(r.layer1_bounds_mm.unwrap()[2] >= 160.0, "{second}");
+        assert!(
+            r.violation_counts_by_code
+                .contains_key("IMPOSSIBLE_BED_WINDOW"),
+            "{second}"
+        );
+        assert_eq!(
+            r.bed_thermal_window.unwrap().layer1_model_heads,
+            [1, 2],
+            "{second}"
+        );
+    }
+    // A thin layer that starts above the plate is not a first layer.
+    let r = print(";Z:0.2\n;HEIGHT:0.1\n");
+    assert_eq!(r.bed_thermal_window.unwrap().layer1_model_heads, [1]);
+}
+
 #[test]
 fn separators_in_quoted_names_preserve_all_four_head_assignments() {
     let line = r#""Snapmaker PLA, red";"PLA; white";PETG;TPU"#;

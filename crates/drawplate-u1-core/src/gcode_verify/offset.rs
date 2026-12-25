@@ -156,10 +156,12 @@ impl Replay {
 
             if self.max_deposited_z > MIN_OCCUPIED_Z_MM
                 && (dx.abs() > 1e-9 || dy.abs() > 1e-9)
-                && (!self.pos_x_known || !self.pos_y_known)
                 && (!self.pos_z_known
-                    || self.last_z.min(nz) + TRAVEL_CLEARANCE_TOLERANCE_MM + FLOAT_BOUNDARY_EPS_MM
-                        < self.max_deposited_z)
+                    || ((!self.pos_x_known || !self.pos_y_known)
+                        && self.last_z.min(nz)
+                            + TRAVEL_CLEARANCE_TOLERANCE_MM
+                            + FLOAT_BOUNDARY_EPS_MM
+                            < self.max_deposited_z))
             {
                 push_violation(
                     &mut self.violations,
@@ -173,7 +175,12 @@ impl Replay {
                 );
             }
 
-            if self.carriage_hit([self.last_x, self.last_y, self.last_z], [nx, ny, nz]) {
+            // An axis nobody has placed yet reads as 0, which is not where the head is.
+            if self.pos_x_known
+                && self.pos_y_known
+                && self.pos_z_known
+                && self.carriage_hit([self.last_x, self.last_y, self.last_z], [nx, ny, nz])
+            {
                 self.report_carriage(line_no);
             }
             // Account for any E shift executed by `SET_GCODE_OFFSET E/E_ADJUST=... MOVE=1`

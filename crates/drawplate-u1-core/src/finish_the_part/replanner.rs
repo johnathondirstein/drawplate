@@ -121,6 +121,7 @@ struct State {
     motion_limits: Vec<(String, String)>,
     speed_factor: Option<String>,
     saved_speed: Option<Option<String>>,
+    /// Flow of the active head in percent. `None` is 100.
     flow_factor: Option<String>,
     labels: [Option<String>; 3],
     object: Option<String>,
@@ -223,9 +224,17 @@ const SESSION_ONLY: &[&str] = &[
 ];
 
 impl State {
+    fn flow(&self) -> &str {
+        self.flow_factor.as_deref().unwrap_or("100")
+    }
+
     /// Apply one original line. Returns true when the line prints a path.
     fn apply(&mut self, line: &Line<'_>) -> Result<bool, String> {
         if let Some(head) = line.picks_head() {
+            // A job starts with Head 1 active. A change of head puts the flow back to 100%.
+            if self.head.unwrap_or(0) != head {
+                self.flow_factor = None;
+            }
             self.head = Some(head);
             self.x = None;
             self.y = None;
@@ -630,6 +639,9 @@ struct Writer<'a> {
     shared: Option<usize>,
     /// Filament pulled back in each real head.
     retracted: [f64; HEADS],
+    /// The real head the plan picked last, and its flow in percent.
+    head: Option<usize>,
+    flow: String,
     outlook: &'a Outlook,
     max_z: f64,
 }
@@ -638,6 +650,19 @@ impl Writer<'_> {
     fn put(&mut self, line: impl AsRef<str>) {
         self.out.push_str(line.as_ref());
         self.out.push('\n');
+    }
+
+    /// Pick a real head. Unless it is active already, the printer puts the flow back to 100%.
+    fn pick(&mut self, real: usize) {
+        self.put(format!("T{real}"));
+        if self.head.replace(real) != Some(real) {
+            self.flow = "100".into();
+        }
+    }
+
+    fn set_flow(&mut self, percent: &str) {
+        self.put(format!("M221 S{percent}"));
+        self.flow = percent.into();
     }
 
     fn real(&self, head: usize) -> usize {
@@ -667,7 +692,7 @@ impl Writer<'_> {
         let head = self.real(original);
         self.put(format!("M109 S{} T{head}", number(heat)));
         self.put("M400");
-        self.put(format!("T{head}"));
+        self.pick(head);
         self.put(format!("SM_PRINT_PREEXTRUDE_FILAMENT INDEX={head}"));
         self.put("G90");
         self.put("M83");
@@ -777,6 +802,8 @@ fn write_plan(
         new_heat,
         shared,
         retracted: [0.0; HEADS],
+        head: None,
+        flow: "100".into(),
         outlook,
         max_z: request.limits.max_z,
     };
@@ -817,7 +844,12 @@ fn write_plan(
             }
             lifted = false;
             let real = plan.real(head);
-            plan.put(format!("T{real}"));
+            plan.pick(real);
+            // When one real head does the work of two, or work was left out, the original changed
+            // heads here and this file does not.
+            if plan.flow != state.flow() {
+                plan.set_flow(state.flow());
+            }
             if let Some(feed) = &state.feed {
                 plan.put(format!("G1 F{feed}"));
             }
@@ -873,6 +905,7 @@ fn write_plan(
                 }
                 continue;
             }
+            "M221" => plan.flow = state.flow().into(),
             "PRINT_END" | "G28" if skipping && !lifted => {
                 let lift = plan.lift_height(top);
                 plan.put(format!("G1 Z{} F600", number(lift)));
@@ -1263,9 +1296,8 @@ fn write_restart(plan: &mut Writer<'_>, state: &State, outlook: &Outlook) {
         plan.put("M220 B");
     }
     plan.put(format!("M220 S{}", speed(&state.speed_factor)));
-    if let Some(flow) = &state.flow_factor {
-        plan.put(format!("M221 S{flow}"));
-    }
+    // Always said: the interrupted job may have left this head at another flow.
+    plan.set_flow(state.flow());
     for label in state.labels.iter().flatten() {
         plan.put(label);
     }
@@ -1335,4 +1367,62 @@ fn owner_checklist(request: &ReplanRequest<'_>) -> Vec<String> {
         "The printer's own head mapping is off, so T0 to T3 mean Heads 1 to 4.".into(),
         "The loaded spools match the list used for this plan.".into(),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Head 1 prints at 92% flow. Head 2 takes over inside the second layer.
+    const JOB: &str = "G90\nG21\nM83\nM140 S60\nM190 S60\nM109 S215 T0\nM109 S215 T1\nT0\nM221 S92\n\
+        ;LAYER_CHANGE\n;Z:0.2\nG1 Z0.2 F600\nG1 X50 Y50 F6000\nG1 X60 E0.5 F1800\n\
+        ;LAYER_CHANGE\n;Z:0.4\nG1 Z0.4 F600\nG1 X50 Y50 F6000\nG1 X60 E0.5 F1800\nG1 Z8 F600\n\
+        T1\nG1 X70 Y50 F6000\nG1 Z0.4 F600\nG1 X80 E0.5 F1800\n\
+        ;LAYER_CHANGE\n;Z:0.6\nG1 Z0.6 F600\nG1 X70 Y50 F6000\nG1 X80 E0.5 F1800\nPRINT_END\n";
+
+    fn finish(done: u32, failed_head: u8, policy: &Policy) -> String {
+        let heads: Vec<HeadSpec> = ["PLA", "PLA", "TPU"]
+            .iter()
+            .zip(0..)
+            .map(|(material, head)| HeadSpec {
+                head,
+                material: material.to_string(),
+                color: "grey".into(),
+                nozzle_mm: 0.4,
+                temp_min_c: 190.0,
+                temp_max_c: 240.0,
+                print_temp_c: 215.0,
+                bed_min_c: 40.0,
+                bed_max_c: 65.0,
+            })
+            .collect();
+        let plan = replan(&ReplanRequest {
+            full_gcode: JOB,
+            stop: StopPoint::Layer(done),
+            failed_head,
+            policy,
+            heads: &heads,
+            rules: &MaterialRules::default(),
+            limits: &BedLimits::U1,
+        });
+        plan.unwrap().gcode
+    }
+
+    fn flows(plan: &str) -> Vec<&str> {
+        plan.lines().filter(|l| l.starts_with("M221")).collect()
+    }
+
+    #[test]
+    fn the_flow_of_one_head_never_reaches_the_next() {
+        // The change to Head 2 is still to come, and the printer itself drops the 92% there.
+        let before = finish(1, 2, &Policy::AbortIfCritical);
+        assert_eq!(flows(&before), ["M221 S92"]);
+        // Head 2 is printing. The 92% was Head 1's, and may still be set in the printer.
+        let after = finish(2, 2, &Policy::AbortIfCritical);
+        assert_eq!(flows(&after), ["M221 S100"]);
+        // Head 2 does the work of both, so the printer sees no change of head.
+        let both = finish(1, 0, &Policy::ReassignSameMaterial);
+        assert_eq!(flows(&both), ["M221 S92", "M221 S100"]);
+        assert!(both.contains("T1\nM221 S100\n"), "{both}");
+    }
 }

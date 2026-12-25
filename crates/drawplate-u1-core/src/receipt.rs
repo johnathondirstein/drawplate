@@ -91,16 +91,28 @@ pub(crate) fn is_receipt_line(line: &[u8]) -> bool {
         || line.starts_with(SUPERSEDED_STAMP_PREFIX.as_bytes())
 }
 
+/// The byte order marks that start the file, and the text behind them. An editor may add a mark in
+/// front of a receipt on the first line.
+fn split_marks(bytes: &[u8]) -> (&[u8], &[u8]) {
+    let mut text = bytes;
+    while let Some(rest) = text.strip_prefix(b"\xEF\xBB\xBF") {
+        text = rest;
+    }
+    bytes.split_at(bytes.len() - text.len())
+}
+
 /// Removes every Drawplate receipt line, wherever it sits, so a stamped G-code
 /// file computes the exact same input digest as the unstamped file.
 pub fn strip_drawplate_stamp(bytes: &[u8]) -> Cow<'_, [u8]> {
-    if !lines(bytes).any(is_receipt_line) {
+    let (marks, text) = split_marks(bytes);
+    if !lines(text).any(is_receipt_line) {
         return Cow::Borrowed(bytes);
     }
     let mut out = Vec::with_capacity(bytes.len());
+    out.extend_from_slice(marks);
     // Where the last receipt line stood, and whether its writer added the newline before it.
     let mut last = (0, false);
-    for line in lines(bytes) {
+    for line in lines(text) {
         if is_receipt_line(line) {
             let same_block = last.1 && last.0 == out.len();
             last = (
@@ -129,7 +141,7 @@ pub fn strip_drawplate_stamp(bytes: &[u8]) -> Cow<'_, [u8]> {
 
 /// The ID on the last receipt stamp in the file, empty when the stamp carries none.
 pub fn stamped_receipt_id(bytes: &[u8]) -> Option<&str> {
-    let line = lines(bytes)
+    let line = lines(split_marks(bytes).1)
         .rev()
         .find_map(|line| line.strip_prefix(RECEIPT_STAMP_PREFIX.as_bytes()))?;
     Some(
@@ -521,6 +533,43 @@ mod tests {
             strip_drawplate_stamp(b"G28 ; drawplate-receipt: x\n").as_ref(),
             b"G28 ; drawplate-receipt: x\n"
         );
+    }
+
+    /// A mark in front of a first-line receipt neither hides the receipt nor gets lost with it.
+    #[test]
+    fn a_byte_order_mark_does_not_hide_a_receipt() {
+        let saved = "\u{feff}; drawplate-receipt: sha256:a\nG28\n".as_bytes();
+        let plain = "\u{feff}G28\n".as_bytes();
+        assert_eq!(stamped_receipt_id(saved), Some("sha256:a"));
+        assert_eq!(strip_drawplate_stamp(saved).as_ref(), plain);
+        assert!(supersede_drawplate_stamp(saved, "FAIL").is_some());
+        assert_eq!(
+            append_drawplate_stamp(saved, "sha256:b"),
+            "\u{feff}G28\n; drawplate-receipt: sha256:b\n".as_bytes()
+        );
+        for input in [
+            "\u{feff}",
+            "\u{feff}G28",
+            "\u{feff}G28\r\n",
+            "\u{feff}\u{feff}\n",
+        ] {
+            let stamped = append_drawplate_stamp(input.as_bytes(), "sha256:a");
+            assert_eq!(
+                strip_drawplate_stamp(&stamped).as_ref(),
+                input.as_bytes(),
+                "{input:?}"
+            );
+        }
+        // The claim is about the same bytes whether or not the receipt is there.
+        let p = U1GcodeVerifyPolicy::default();
+        let id = |bytes: &[u8]| {
+            let report = verify_u1_gcode(std::str::from_utf8(bytes).unwrap(), &p);
+            compute_flight_check_receipt(bytes, &p, &report).receipt_id
+        };
+        assert_eq!(id(saved), id(plain));
+        // Further down, a mark is part of the owner's text.
+        let inside = "G28\n\u{feff}; drawplate-receipt: x\n".as_bytes();
+        assert_eq!(strip_drawplate_stamp(inside).as_ref(), inside);
     }
 
     #[test]

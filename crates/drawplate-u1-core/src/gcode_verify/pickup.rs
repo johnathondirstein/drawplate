@@ -111,6 +111,8 @@ impl Replay {
                     self.prev_tool_set = true;
                     self.in_toolchange_ramming = false;
                     if switching {
+                        self.heat.swap();
+                        self.swap_travel.new_head();
                         self.extrude_factor = 1.0;
                         self.base_e[phys] = self.last_e[phys];
                         self.switch_feature();
@@ -126,6 +128,14 @@ impl Replay {
                         ),
                     );
                 }
+            } else {
+                // Klipper has no default here. The command is an error and stops the print.
+                push_violation(
+                    &mut self.violations,
+                    line_no,
+                    "INVALID_TOOL_INDEX",
+                    "ACTIVATE_EXTRUDER names no extruder, such as EXTRUDER=extruder1.".into(),
+                );
             }
             return;
         }
@@ -145,18 +155,20 @@ impl Replay {
             } else {
                 suffix.parse::<usize>().ok().filter(|&p| p < 4)
             };
-            if klipper_param_str(&params, "T").is_some()
-                || klipper_param_str(&params, "INDEX").is_some()
+            if ["T", "INDEX", "EXTRUDER", "TOOL"]
+                .iter()
+                .any(|key| klipper_param_str(&params, key).is_some())
             {
                 push_violation(
                     &mut self.violations,
                     line_no,
                     "INVALID_TOOL_INDEX",
                     format!(
-                        "{} does not accept T=/INDEX= selector overrides; physical head is fixed by the registered command suffix.",
+                        "{} does not accept T=/INDEX=/EXTRUDER=/TOOL= selector overrides; physical head is fixed by the registered command suffix.",
                         upper_first
                     ),
                 );
+                return;
             }
             if let Some(phys) = phys_opt {
                 self.selected_phys_heads[phys] = true;
@@ -195,6 +207,8 @@ impl Replay {
                     self.head_parked[phys] = false;
                     self.prev_tool_set = true;
                     if switching {
+                        self.heat.swap();
+                        self.swap_travel.new_head();
                         self.extrude_factor = 1.0;
                         self.base_e[phys] = self.last_e[phys];
                         self.switch_feature();

@@ -375,6 +375,24 @@ fn travel_without_a_lift_is_noted_at_swaps_only() {
     assert_eq!(advises(&next, UNLIFTED), 0);
     let low = swap(&format!("{prime}G1 Z0.2 F600\nG1 X200 Y200 F9000\n"));
     assert_eq!(advises(&low, UNLIFTED), 1);
+
+    // Klipper's own commands change the head just as `T1` does.
+    for pick in [
+        "T1",
+        "ACTIVATE_EXTRUDER EXTRUDER=extruder1",
+        "PICK_EXTRUDER1",
+    ] {
+        for (moves, notes) in [
+            ("G1 Z0.2 F600\nG1 X200 Y200 F9000\n", 1),
+            ("G1 X200 Y200 F9000\nG1 Z0.2 F600\n", 0),
+        ] {
+            let report = check(&format!("{head}{part}G1 Z3 F600\n{pick}\n{moves}"));
+            assert_eq!(advises(&report, UNLIFTED), notes, "{pick} {moves}");
+        }
+    }
+    // Without a name the command picks nothing, and the printer stops on it.
+    let bare = check(&format!("{head}{part}G1 Z3 F600\nACTIVATE_EXTRUDER\n"));
+    assert_eq!(count(&bare, "INVALID_TOOL_INDEX"), 1);
 }
 
 /// Orca's stock start code asks the U1 to calibrate, and a filament preset can also set pressure

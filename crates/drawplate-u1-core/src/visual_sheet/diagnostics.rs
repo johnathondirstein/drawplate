@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 use super::{BUILD_VOLUME_TOL_MM, U1_BUILD_VOLUME_MM, V};
-use crate::bvh::MeshBvh;
+use crate::bvh::{MeshBvh, mesh_triangle};
 use crate::geometry::{CONTACT_TOL_MM, parts_touch};
 use crate::mesh3mf::{MeshPart3mf, PartMeta3mf};
 use serde::{Deserialize, Serialize};
@@ -113,8 +113,10 @@ fn measure(p: &MeshPart3mf, assembled: bool, seated: impl Fn([V; 3]) -> bool) ->
     // Plate mode measures contact on the physical build plate Z ≈ 0 mm, NOT the part's own min-Z.
     let bed_plane_z = if assembled { origin.z } else { 0.0 };
 
-    for t in &p.tris {
-        let tri = t.map(|i| V::from(p.verts[i as usize]));
+    for &t in &p.tris {
+        let Some(tri) = mesh_triangle(&p.verts, t).map(|corners| corners.map(V::from)) else {
+            continue;
+        };
         let [a, b, c] = tri;
         let normal = (b - a).cross(&(c - a));
         let six = (a - origin).dot(&normal);
@@ -144,7 +146,15 @@ fn measure(p: &MeshPart3mf, assembled: bool, seated: impl Fn([V; 3]) -> bool) ->
     let com = if volume6.abs() > 1e-10 {
         moment / (4.0 * volume6)
     } else {
-        p.verts.iter().map(|v| V::from(*v)).sum::<V>() / p.verts.len().max(1) as f64
+        let mut finite_n = 0usize;
+        let sum = p
+            .verts
+            .iter()
+            .filter(|v| v.iter().all(|x| x.is_finite()))
+            .inspect(|_| finite_n += 1)
+            .map(|v| V::from(*v))
+            .sum::<V>();
+        sum / finite_n.max(1) as f64
     };
     Measured {
         footing,
@@ -298,7 +308,8 @@ pub struct ScarMapSummary {
 }
 
 /// `classes` holds one entry per triangle in `parts` then `tris` order:
-/// 0 clean, 1 support reaches the bed, 2 support lands on the model.
+/// 0 clean, 1 support reaches the bed, 2 support lands on the model. A triangle with a missing or
+/// non-finite corner has no face to scar, so it keeps its place as a 0.
 #[derive(Debug, Clone)]
 pub struct ScarMapResult {
     pub classes: Vec<u8>,
@@ -316,8 +327,11 @@ pub fn compute_scar_map(parts: &[MeshPart3mf], threshold_deg: f64) -> ScarMapRes
     let (mut bed_tris, mut model_tris) = (0usize, 0usize);
 
     for (i, p) in parts.iter().enumerate() {
-        for t in &p.tris {
-            let tri = t.map(|v| V::from(p.verts[v as usize]));
+        for &t in &p.tris {
+            let Some(tri) = mesh_triangle(&p.verts, t).map(|corners| corners.map(V::from)) else {
+                classes.push(0);
+                continue;
+            };
             let [a, b, c] = tri;
             let normal = (b - a).cross(&(c - a));
             let angle = (-normal.z).atan2(normal.x.hypot(normal.y)).to_degrees();
@@ -398,6 +412,18 @@ mod scar_tests {
     }
 
     #[test]
+    fn damaged_triangles_keep_their_place_and_scar_nothing() {
+        let mut slab = make_box_mesh("Slab", 1, 0., 20., 0., 10., 12., 18.);
+        slab.verts.push([f64::NAN, 0.0, 12.0]);
+        slab.tris.insert(1, [0, 2, 1_000]);
+        slab.tris.push([0, 8, 1]);
+        let map = compute_scar_map(&[slab], 45.0);
+        assert_eq!(map.classes, [1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(map.summary.bed_area_cm2, 2.0);
+        assert_eq!((map.summary.bed_tris, map.summary.model_tris), (2, 0));
+    }
+
+    #[test]
     fn ceiling_over_a_slab_scars_the_model() {
         let lower = make_box_mesh("Lower", 1, 0., 20., 0., 10., 12., 18.);
         let upper = make_box_mesh("Upper", 1, 5., 15., 2., 8., 20., 22.);
@@ -436,5 +462,38 @@ mod scar_tests {
             map.summary
         );
         assert_eq!(map.summary.total_area_cm2, 0.0);
+    }
+
+    #[test]
+    fn inspect_and_render_sheet_skip_damaged_triangle_indices_and_nan_vertices() {
+        let mut oob = make_box_mesh("Damaged", 1, 0., 20., 0., 20., 0., 15.);
+        oob.tris.push([0, 1, 999_999]);
+        let body = super::inspect(&oob, false).expect("OOB triangle skipped without panic");
+        assert!(body.volume_cm3 > 5.0);
+
+        let mut with_nan = oob;
+        with_nan.verts.push([5.0, 5.0, f64::NAN]);
+        with_nan.tris.push([0, 1, (with_nan.verts.len() - 1) as u32]);
+        let rgb = super::super::raster::render(
+            &[with_nan],
+            &[body],
+            V::new(0., 0., 0.),
+            V::new(20., 20., 15.),
+            "none",
+        );
+        assert!(!rgb.is_empty());
+
+        // Stale tight `lo..hi` bounds that project midplane section cuts past X=399 / Y=399
+        // must clamp cleanly inside the 400x400 single-panel canvas without panicking.
+        let wide = make_box_mesh("Wide", 1, -500., 500., -10., 10., -500., 500.);
+        let wide_body = super::inspect(&wide, false).unwrap();
+        let clipped = super::super::raster::render(
+            &[wide],
+            &[wide_body],
+            V::new(-1., -1., -1.),
+            V::new(1., 1., 1.),
+            "none",
+        );
+        assert!(!clipped.is_empty());
     }
 }

@@ -468,6 +468,28 @@ fn a_fifth_filament_gets_one_note_instead_of_a_flood_of_alarms() {
     assert!(count(&check(&low), "TRAVEL_THROUGH_DEPOSITED_PART") > 0);
 }
 
+/// Some editors start a file with a byte order mark. The list right behind it still counts.
+#[test]
+fn a_byte_order_mark_does_not_hide_the_fifth_filament() {
+    let list = "; filament_type = PETG;PETG;TPU;PETG;PLA\n";
+    let g = five_filaments(1, "", "M109 S220 T4\n", 11.0, FIVE_USED);
+    let rest = g.replacen(list, "", 1);
+    for mark in ["", "\u{feff}"] {
+        let r = check(&format!("{mark}{list}{rest}"));
+        assert_eq!(
+            (
+                r.verdict.as_str(),
+                r.total_violation_count,
+                advised(&r, UNMAPPED)
+            ),
+            ("INCOMPLETE", 0, 1),
+            "{mark:?} {:?}",
+            r.violations
+        );
+        assert_eq!(r.head_polymers[0], "PLA", "{mark:?}");
+    }
+}
+
 #[test]
 fn a_fifth_filament_with_no_free_head_is_not_guessed_at() {
     // T0 to T3 all print, so T4 has to share a head and nobody knows which one.

@@ -173,6 +173,31 @@ fn sequential_carriage_clearance() {
     }
 }
 
+/// Until an axis is sent somewhere, the numbers kept for it say nothing about where the head is.
+#[test]
+fn an_offset_move_from_an_unknown_place_hits_nothing() {
+    let p = U1GcodeVerifyPolicy::default();
+    for z in ["0.05", "-0.05"] {
+        let input = format!("SET_GCODE_OFFSET Z={z} MOVE=1\nG28\n{START}G1 X30 E1");
+        let counts = verify_u1_gcode(&input, &p).violation_counts_by_code;
+        assert!(!counts.contains_key("CARRIAGE_CLEARANCE"), "{counts:?}");
+        assert!(!counts.contains_key("OUT_OF_ENVELOPE"), "{counts:?}");
+    }
+    // Coming down beside the tall wall is one hit. The offset is a second only from a known place.
+    for (before, hits) in [
+        ("", 2),
+        ("G28 X Y\n", 1),
+        ("G28 Z\n", 1),
+        ("PARK_EXTRUDER\n", 1),
+    ] {
+        let input = format!(
+            "M83\nM109 S220\nG1 X60 Y60 Z50\nG1 Y100 E1\nG1 X64 Y80 Z50.5\nG1 Z0.2\n{before}SET_GCODE_OFFSET Z=0.05 MOVE=1"
+        );
+        let counts = verify_u1_gcode(&input, &p).violation_counts_by_code;
+        assert_eq!(counts["CARRIAGE_CLEARANCE"], hits, "{before}");
+    }
+}
+
 #[test]
 fn tokens_and_unknown_material_coverage() {
     for name in ["SPARKLE PLA", "Transparent PLA"] {
@@ -203,6 +228,31 @@ fn bom_and_orca_flow_limits() {
             .violation_counts_by_code
             .contains_key("DECLARED_NOZZLE_MISMATCH")
     );
+}
+
+/// The policy and the replay have to agree on what the file declares.
+#[test]
+fn a_declared_nozzle_counts_in_any_case_and_with_either_separator() {
+    for key in [
+        "; nozzle_diameter =",
+        "; NOZZLE_DIAMETER =",
+        "; Nozzle_Diameter:",
+        "\u{feff}; NOZZLE_DIAMETER =",
+    ] {
+        let input = format!("{key} 0.6,0.6,0.6,0.6\n{START}G1 X30 E1");
+        assert_eq!(
+            auto_policy_from_gcode(&input).heads[0].diameter_um,
+            Some(600),
+            "{key}"
+        );
+        let r = verify_u1_gcode(&input, &preset_policy(U1ProfilePreset::U1Stock04));
+        assert_eq!(r.file_declared_nozzle_mm, [0.6; 4], "{key}");
+        assert!(
+            r.violation_counts_by_code
+                .contains_key("DECLARED_NOZZLE_MISMATCH"),
+            "{key}"
+        );
+    }
 }
 
 #[test]
@@ -1175,6 +1225,42 @@ fn a_typed_material_with_one_stock_preset_gets_that_presets_limit() {
             verify_u1_gcode(&text, &policy).head_flow_caps_mm3_s[0],
             cap,
             "{preset}"
+        );
+    }
+}
+
+#[test]
+fn offset_move_after_z_only_homing_catches_xy_sweep_and_pick_extruder_rejects_extruder_override() {
+    let policy = U1GcodeVerifyPolicy::default();
+    let base = "G28\nM190 S60\nG90\nM83\nT0\nM109 S215 T0\nG1 X50 Y50 Z0.2 F1800\nG1 X80 Y50 E1.2\nG1 Z10 F600\nG28 Z\n";
+    let safe_z_offset = format!("{base}SET_GCODE_OFFSET Z=0.05 MOVE=1\n");
+    let r_z = verify_u1_gcode(&safe_z_offset, &policy);
+    assert!(
+        r_z.passed,
+        "pure vertical Z offset after G28 Z must not false-alarm: {:?}",
+        r_z.violations
+    );
+
+    let bad_xy_offset = format!("{base}SET_GCODE_OFFSET X=10 MOVE=1\n");
+    let r_xy = verify_u1_gcode(&bad_xy_offset, &policy);
+    assert!(
+        r_xy.violation_counts_by_code
+            .contains_key("TRAVEL_THROUGH_DEPOSITED_PART"),
+        "lateral XY offset sweep at unknown Z after G28 Z must fail: {:?}",
+        r_xy.violations
+    );
+
+    for selector in ["EXTRUDER=extruder2", "TOOL=2"] {
+        let bad_pick = format!(
+            "G28\nM190 S60\nG90\nM83\nM109 S215 T0\nPICK_EXTRUDER {selector}\nG1 X50 Y50 Z0.2 F1800\nG1 X60 Y50 E0.5\n"
+        );
+        let r_pick = verify_u1_gcode(&bad_pick, &policy);
+        assert!(
+            r_pick
+                .violation_counts_by_code
+                .contains_key("INVALID_TOOL_INDEX"),
+            "{selector} must be rejected on PICK_EXTRUDER: {:?}",
+            r_pick.violations
         );
     }
 }
