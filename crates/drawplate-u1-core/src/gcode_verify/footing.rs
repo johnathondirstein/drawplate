@@ -41,6 +41,10 @@ const REACH_CELLS: usize = 2;
 /// Widest gap over a raft or support that a file can ask for. That is the widest nozzle Drawplate
 /// covers. A line that falls further than its own width is no longer pressed onto anything.
 const WIDEST_SUPPORT_GAP_MM: f64 = 0.6;
+/// Spiral vase turns and scarf ramps rise gradually across a single layer, while a real layer
+/// underneath sits a full layer height below (never less than 0.04 mm).
+const SAME_LAYER_SHARE: f64 = 0.18;
+const MAX_SAME_LAYER_MM: f64 = 0.035;
 /// Shorter layers say too little for a share to mean much.
 const MIN_LAYER_MM: f64 = 5.0;
 /// Between this and `MIN_LAYER_MM` a layer counts only when all of it hangs in the air and the file
@@ -185,27 +189,47 @@ impl Tops {
         Self::cell(y) * CELLS + Self::cell(x)
     }
 
-    /// `below` for one cell only.
-    fn straight_below(&self, cell: usize, z: f64) -> f64 {
-        let z = z as f32 - 1e-4;
-        let height = self
-            .0
-            .get(cell)
-            .map_or(0.0, |&[top, under]| if top < z { top } else { under });
-        height.max(0.0).into()
+    #[inline(always)]
+    fn is_new_top(top: f32, z: f32, same_mm: f32) -> bool {
+        if top <= 0.0 {
+            z > 1e-4
+        } else {
+            z > top + same_mm
+        }
     }
 
-    /// The highest plastic (or the bed) that is lower than `z`, at most `reach` cells from `(x, y)`.
-    fn below(&self, reach: usize, [x, y, z]: [f64; 3]) -> f64 {
+    #[inline(always)]
+    fn height_below([top, under]: [f32; 2], z: f32, same_mm: f32) -> f32 {
+        let hides = |h: f32| h > 0.0 && Self::is_new_top(h, z, same_mm);
+        if hides(top) {
+            top
+        } else if hides(under) {
+            under
+        } else {
+            0.0
+        }
+    }
+
+    /// `below` for one cell only.
+    fn straight_below(&self, cell: usize, z: f64, same_mm: f32) -> f64 {
+        self.0
+            .get(cell)
+            .map_or(0.0, |&pair| Self::height_below(pair, z as f32, same_mm))
+            .into()
+    }
+
+    /// The highest plastic (or the bed) that is lower than `z` by more than `same_mm`, at most
+    /// `reach` cells from `(x, y)`.
+    fn below(&self, reach: usize, [x, y, z]: [f64; 3], same_mm: f32) -> f64 {
         let around = |c: usize| c.saturating_sub(reach)..=(c + reach).min(CELLS - 1);
         let (cx, cy) = (Self::cell(x), Self::cell(y));
-        let z = z as f32 - 1e-4;
+        let z = z as f32;
         around(cy)
             .flat_map(|row| around(cx).map(move |column| row * CELLS + column))
             .map(|i| {
                 self.0
                     .get(i)
-                    .map_or(0.0, |&[top, under]| if top < z { top } else { under })
+                    .map_or(0.0, |&pair| Self::height_below(pair, z, same_mm))
             })
             .fold(0.0, f32::max)
             .into()
@@ -217,11 +241,12 @@ impl Tops {
         }
     }
 
-    fn raise(&mut self, cell: usize, z: f64) {
+    fn raise(&mut self, cell: usize, z: f64, same_mm: f32) {
         self.make_room();
         let cell = &mut self.0[cell];
-        if z as f32 > cell[0] + 1e-4 {
-            *cell = [z as f32, cell[0]];
+        let z = z as f32;
+        if Self::is_new_top(cell[0], z, same_mm) {
+            *cell = [z, cell[0]];
         }
     }
 }
@@ -296,6 +321,13 @@ impl Replay {
         (2.0 * self.layer_height).max(self.layer_height + 0.3) + 0.05
     }
 
+    /// Height step within which two adjacent points belong to the same spiral turn or ramp rather
+    /// than a separate layer below.
+    #[inline(always)]
+    fn same_layer_mm(&self) -> f32 {
+        (SAME_LAYER_SHARE * self.layer_height).clamp(1e-4, MAX_SAME_LAYER_MM) as f32
+    }
+
     /// `track_any_line` in one pass, for a level line of ordinary length. `false` for any other.
     /// `judged` is the height that is already there, for a line whose footing counts.
     #[inline(always)]
@@ -318,16 +350,16 @@ impl Replay {
         }
         let count = steps as usize;
         let reach = self.footing_reach();
-        let (top_z, low) = (z as f32, z as f32 - 1e-4);
+        let top_z = z as f32;
+        let same_mm = self.same_layer_mm();
         self.footing.printed.make_room();
         for i in 0..count {
             let t = (i as f64 + 0.5) / steps;
             let (x, y) = (from[0] + t * dx, from[1] + t * dy);
             let cell = Tops::cell_at(x, y);
             let [top, under] = self.footing.printed.0[cell];
-            let hidden = top < low;
             // Straight down settles nearly every line, and is much cheaper than looking around.
-            let below = f64::from(if hidden { top } else { under }.max(0.0));
+            let below = f64::from(Tops::height_below([top, under], top_z, same_mm));
             if let Some(already_there) = judged
                 && z - below.max(already_there) > reach
             {
@@ -336,7 +368,7 @@ impl Replay {
             }
             // The steps after this one must not see what this one adds, and they do not: a new top hides
             // itself from its own height, and leaves the old one in sight under it.
-            let higher = top_z > top + 1e-4;
+            let higher = Tops::is_new_top(top, top_z, same_mm);
             // Always written. Nobody can guess whether a step enters a new cell, the processor included.
             self.footing.printed.0[cell] = [
                 if higher { top_z } else { top },
@@ -347,7 +379,7 @@ impl Replay {
             for i in 0..count {
                 let t = (i as f64 + 0.5) / steps;
                 let cell = Tops::cell_at(from[0] + t * dx, from[1] + t * dy);
-                self.footing.supports.raise(cell, z);
+                self.footing.supports.raise(cell, z, same_mm);
             }
         }
         if judged.is_some() {
@@ -368,6 +400,7 @@ impl Replay {
         is_support: bool,
     ) {
         let reach = self.footing_reach();
+        let same_mm = self.same_layer_mm();
         let span: [f64; 3] = std::array::from_fn(|k| to[k] - from[k]);
         let length = span[0].hypot(span[1]);
         let mut steps = (length / (0.5 * CELL_MM)).ceil().max(1.0);
@@ -402,7 +435,7 @@ impl Replay {
             for i in 0..count {
                 let (cell, z) = step(i);
                 // Straight down settles nearly every line, and is much cheaper than looking around.
-                let below = self.footing.printed.straight_below(cell, z);
+                let below = self.footing.printed.straight_below(cell, z, same_mm);
                 if z - below.max(already_there) > reach {
                     self.look_around(line_no, at(i), already_there, step_mm);
                 }
@@ -411,9 +444,9 @@ impl Replay {
         // This has to wait until the whole line was looked at.
         for i in 0..count {
             let (cell, z) = step(i);
-            self.footing.printed.raise(cell, z);
+            self.footing.printed.raise(cell, z, same_mm);
             if is_support {
-                self.footing.supports.raise(cell, z);
+                self.footing.supports.raise(cell, z, same_mm);
             }
         }
     }
@@ -428,17 +461,23 @@ impl Replay {
         already_there: f64,
         step_mm: f64,
     ) {
-        let (reach, layer) = (self.footing_reach(), self.current_layer);
+        let (reach, layer, same_mm) = (
+            self.footing_reach(),
+            self.current_layer,
+            self.same_layer_mm(),
+        );
         // Right above a raft or support the file's own gap counts too, when it is wider.
         let over_support =
             self.layer_height + self.declared.support_gap_mm.min(WIDEST_SUPPORT_GAP_MM) + 0.05;
         let footing = &mut self.footing;
-        let gap_to = |cells: usize| here[2] - footing.printed.below(cells, here).max(already_there);
+        let gap_to = |cells: usize| {
+            here[2] - footing.printed.below(cells, here, same_mm).max(already_there)
+        };
         let (close, gap) = (gap_to(CLOSE_CELLS), gap_to(REACH_CELLS));
         if close <= reach {
             return;
         }
-        let top = footing.supports.below(REACH_CELLS, here);
+        let top = footing.supports.below(REACH_CELLS, here, same_mm);
         if top > 0.0 && here[2] - top <= over_support {
             return;
         }
@@ -717,7 +756,7 @@ impl Replay {
                 && self
                     .footing
                     .printed
-                    .below(REACH_CELLS, [x, y, f64::INFINITY])
+                    .below(REACH_CELLS, [x, y, f64::INFINITY], 0.0)
                     > 0.0)
     }
 
@@ -812,14 +851,24 @@ mod tests {
     /// hidden, however the two comparisons round.
     #[test]
     fn a_new_top_always_hides_the_old_one() {
-        let hides = |bits: u32| {
-            let top = f32::from_bits(bits);
-            let lowest_new = (top + 1e-4).next_up();
-            assert!(top < lowest_new - 1e-4, "{top} {lowest_new}");
-        };
-        (0..512.0_f32.to_bits()).step_by(997).for_each(hides);
-        // 0.0001 lies halfway between two numbers here, the closest it gets.
-        (0x3900_0000..0x3918_0000).for_each(hides);
+        for same_mm in [1e-4_f32, 0.0144, 0.035] {
+            let hides = |bits: u32| {
+                let top = f32::from_bits(bits);
+                let lowest_new = if top == 0.0 {
+                    1e-4_f32.next_up()
+                } else {
+                    (top + same_mm).next_up()
+                };
+                assert!(Tops::is_new_top(top, lowest_new, same_mm), "{top} {lowest_new}");
+                assert_eq!(
+                    Tops::height_below([lowest_new, top], lowest_new, same_mm),
+                    top,
+                    "{top} {lowest_new} {same_mm}"
+                );
+            };
+            (0..512.0_f32.to_bits()).step_by(997).for_each(hides);
+            (0x3900_0000..0x3918_0000).for_each(hides);
+        }
     }
 
     #[test]
@@ -849,11 +898,12 @@ mod tests {
         };
         let new = || Replay::new(&U1GcodeVerifyPolicy::default(), Default::default(), false);
         let (mut one, mut two) = (new(), new());
+        let same = f64::from(one.same_layer_mm());
         let (mut quick, mut z) = (0, 0.2);
         for i in 0..40_000 {
-            // Small steps in height fall on both sides of the 0.0001 mm that separate two heights.
+            // Small steps in height fall on both sides of `same_layer_mm()`.
             z = match i % 5 {
-                0 => (z + 0.0001 + (pick(4.0) - 2.0) * 1e-5) % 280.0,
+                0 => (z + same + (pick(4.0) - 2.0) * 1e-5) % 280.0,
                 1 if i % 40 == 1 => pick(270.0),
                 _ => z,
             };

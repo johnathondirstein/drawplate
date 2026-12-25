@@ -19,7 +19,7 @@
     ]
   },
   "verification": {
-    "workspacePassingTests": 807,
+    "workspacePassingTests": 808,
     "workspaceIgnoredTests": 1,
     "offlineProofCount": 18,
     "cockpitTestCount": 374,

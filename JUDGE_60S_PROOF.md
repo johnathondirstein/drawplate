@@ -51,7 +51,7 @@ Expected exit codes in order (`echo $?` in bash/zsh, `$LASTEXITCODE` in PowerShe
 
 ## Step 0. Set up a fresh clone (only for the local steps below)
 
-*(Skip Step 0 if you only want the browser app or the pre-built CLI binary above. Use Step 0 to compile everything from source and run the full `807` Rust + `374` Cockpit + `348` Web test suites.)*
+*(Skip Step 0 if you only want the browser app or the pre-built CLI binary above. Use Step 0 to compile everything from source and run the full `808` Rust + `374` Cockpit + `348` Web test suites.)*
 
 A fresh clone holds no build output, and the first Rust build compiles every dependency. That takes minutes, not seconds, and depends on your computer. Later runs are much faster.
 
@@ -92,7 +92,7 @@ cargo run --locked -p drawplate-cli -- prove --offline
 ```
 
 Expected result (every `test result:` line says `ok` with `0 failed`):
-- All workspace unit and integration tests pass (`807` tests across `drawplate-contracts`, `drawplate-3mf`, `drawplate-u1-core`, `drawplate-wasm`, and `drawplate-cli`, `1` ignored benchmark).
+- All workspace unit and integration tests pass (`808` tests across `drawplate-contracts`, `drawplate-3mf`, `drawplate-u1-core`, `drawplate-wasm`, and `drawplate-cli`, `1` ignored benchmark).
 - `Drawplate Offline Proof Suite: 18/18 passed` (including Proof #17 thermodynamic Layer-1 bed-window solver & 1-click `.3mf` plate splitter and Proof #18 Closed-Loop Proof-of-Print auditor & empirical swap-time calibrator).
 
 ## 2. Read the archived Snapmaker Orca 2.4.2 easy-peel results (`697.3 mm³` interface, `0.0 mm³` model)

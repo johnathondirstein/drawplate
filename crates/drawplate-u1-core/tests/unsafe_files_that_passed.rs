@@ -950,3 +950,73 @@ fn thick_lines_the_file_asks_for_still_pass() {
     let gcode = labelled(&[5], fed("3.35")).replace(";WIDTH:0.45\n", "");
     assert_passes(&gcode, "no width label");
 }
+
+/// Spiral vase mode rises by ~0.001..0.005 mm on every perimeter chord without repeating `;TYPE:`.
+/// Adjacent chords on the same spiral turn must never count as a supporting layer underneath when
+/// the print jumps up into open air (`E_bad_038_inair`), while continuous tapered frustums and
+/// narrow cylinders must still pass.
+#[test]
+fn spiral_vase_printing_in_the_air_fails_while_healthy_spirals_pass() {
+    let spiral_frustum = |layer_h: f64, d_bottom: f64, d_top: f64, turns: usize, jump_turn: Option<(usize, f64)>| {
+        let mut g = format!(
+            "; spiral_mode = 1\n; detect_overhang_wall = 1\n; layer_height = {layer_h}\n; nozzle_diameter = 0.6\n; filament_type = TPU\nG90\nM83\nG28\nM190 S50\nT0\nM109 S220\n"
+        );
+        let segs = 96_usize;
+        let e_for = |r: f64| {
+            let chord = std::f64::consts::TAU * r / segs as f64;
+            (chord * 0.6 * layer_h) / 2.40528
+        };
+        // Layer 1 sits flat on the bed, then spiral turns climb continuously from turn 2 onward.
+        g += &format!(";LAYER_CHANGE\n;Z:{layer_h:.3}\n;HEIGHT:{layer_h:.3}\n;TYPE:Outer wall\n");
+        let r0 = 0.5 * d_bottom;
+        let e0 = e_for(r0);
+        for s in 0..=segs {
+            let th = std::f64::consts::TAU * (s as f64 / segs as f64);
+            let (x, y) = (135.0 + r0 * th.cos(), 135.0 + r0 * th.sin());
+            if s == 0 {
+                g += &format!("G1 X{x:.3} Y{y:.3} Z{layer_h:.3} F6000\nG1 F600\n");
+            } else {
+                g += &format!("G1 X{x:.3} Y{y:.3} E{e0:.5}\n");
+            }
+        }
+        for turn in 2..=turns {
+            let extra_z = jump_turn
+                .filter(|&(jt, _)| turn >= jt)
+                .map_or(0.0, |(_, dz)| dz);
+            let decl_z = layer_h * turn as f64;
+            g += &format!(";LAYER_CHANGE\n;Z:{decl_z:.3}\n;HEIGHT:{layer_h:.3}\n");
+            if jump_turn.is_some_and(|(jt, _)| turn == jt) {
+                let z_jump = layer_h * (turn - 1) as f64 + extra_z;
+                g += &format!("G1 Z{z_jump:.3} F9000\nG1 F600\n");
+            }
+            for s in 1..=segs {
+                let frac = (turn - 2) as f64 + (s as f64 / segs as f64);
+                let total_turns = (turns - 1) as f64;
+                let r = 0.5 * (d_bottom + (d_top - d_bottom) * (frac / total_turns));
+                let e = e_for(r);
+                let z = layer_h * (1.0 + frac) + extra_z;
+                let th = std::f64::consts::TAU * (s as f64 / segs as f64);
+                let (x, y) = (135.0 + r * th.cos(), 135.0 + r * th.sin());
+                g += &format!("G1 Z{z:.3} X{x:.3} Y{y:.3} E{e:.5}\n");
+            }
+        }
+        g
+    };
+
+    // Healthy tapered frustum (matching E_feature_vase_01) and narrow 13 mm 0.30 mm-layer cylinder (E_feature_vase_03).
+    assert_passes(
+        &spiral_frustum(0.18, 55.7, 37.3, 45, None),
+        "healthy spiral vase frustum",
+    );
+    assert_passes(
+        &spiral_frustum(0.30, 13.0, 13.0, 30, None),
+        "healthy narrow 13 mm spiral vase cylinder",
+    );
+
+    // Mid-print Z jumps of 3.0 mm and 1.0 mm in spiral vase mode must fail with PRINTS_IN_AIR.
+    for dz in [3.0, 1.0] {
+        let bad = spiral_frustum(0.18, 55.7, 37.3, 45, Some((25, dz)));
+        let (_, detail) = only(&bad, "PRINTS_IN_AIR");
+        assert!(detail.contains("hangs in the air"), "{detail}");
+    }
+}
