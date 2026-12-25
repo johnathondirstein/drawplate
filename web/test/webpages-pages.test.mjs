@@ -298,8 +298,16 @@ test('the sealed exam line and its section say what spec/facts.json records, lim
     `${exam.right} of ${exam.counted} counted test files right`,
     `All ${exam.mustFail} with a planted defect failed`,
     `${exam.mustPassRight} of ${exam.mustPass} healthy slices passed`,
-    `The ${exam.missed} wrong answers are false alarms on plates with one material stacked on another`,
-    `${exam.missedOverFlowLimit} of them also go over a flow limit`,
+    ...(exam.missedSideBySideFlow > 0
+      ? [
+          `The ${exam.missed} wrong answers are false alarms on plates that mix two materials: ${exam.missedStacked} with one material stacked on another`,
+          `${exam.missedStackedOverFlowLimit} of those also ${exam.missedStackedOverFlowLimit === 1 ? 'goes' : 'go'} over a flow limit`,
+          `and ${exam.missedSideBySideFlow} with PLA beside TPU, where stock prime-tower ramming goes over`,
+        ]
+      : [
+          `The ${exam.missed} wrong answers are false alarms on plates with one material stacked on another`,
+          `${exam.missedOverFlowLimit} of them also ${exam.missedOverFlowLimit === 1 ? 'goes' : 'go'} over a flow limit`,
+        ]),
     `The other ${exam.unsure} files were ruled unclear beforehand and left out`,
     `Drawplate failed ${exam.unsureFailed} of those`,
     'A pass does not promise a good print',

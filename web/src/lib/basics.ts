@@ -28,7 +28,7 @@ export const PAIR_COMMANDS: readonly {
   { id: 'linux', label: 'Linux', shell: 'Terminal', note: '64-bit x86_64 Linux.', command: PAIR_ON_LINUX },
 ];
 
-export const COCKPIT_RELEASE = 'v0.2.1';
+export const COCKPIT_RELEASE = 'v0.3.0';
 export const COCKPIT_MARKER = `web/dist/.cockpit-${COCKPIT_RELEASE}`;
 export const COCKPIT_MARKER_WIN = `web\\dist\\.cockpit-${COCKPIT_RELEASE}`;
 export const COCKPIT_TAR_URL = `${REPO_URL}/releases/download/${COCKPIT_RELEASE}/drawplate-cockpit.tar.gz`;

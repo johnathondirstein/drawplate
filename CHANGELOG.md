@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
+### Changed
+
+- `docs/accuracy.md`: one measurement on a sealed set of 544 test files (seed `exam-v5-20261225`), right on 495 of 512 counted (96.68%). All 140 planted defects were found; 355 of 372 healthy slices passed, with 32 unclear files left out. Sensitivity measured on 96 files.
+- `drawplate-3mf` & `drawplate-wasm`: WebAssembly `convert`, `plate_split`, and `claim_u1_printer` now strip incompatible fixed-mm `*_line_width` settings (preserving `"0"` and `"%"` relative widths) so foreign `0.4 mm` `.3mf` projects convert and split cleanly for `0.6 mm` U1 profiles while CLI `convert` keeps strict dual-nozzle fixed-width validation.
+
+### Fixed
+
+- `drawplate-u1-core`: fixed spiral vase-mode `PRINTS_IN_AIR` same-turn height masking (`footing.rs`, caught by `exam-v4-20261225`), preserved `M221` flow factor and `M82` per-head extrusion origins across `T<head>` switches (`finish_the_part`), bounded triangle-slice/BVH/visual-sheet mesh indexing against OOB and non-finite inputs, enforced `SET_GCODE_OFFSET MOVE=1` Z-homing checks and `ACTIVATE_EXTRUDER` / `PICK_EXTRUDER` swap-state parity, handled UTF-8 BOMs and print-by-object Layer-1 step-downs, and hardened `BlackBox` connection-gap and back-to-back print lifecycle tracking.
+- `drawplate-3mf`, `drawplate-cli`, & `drawplate-wasm`: canonicalized case-insensitive `3D/3dmodel.model` and `Metadata/*` ZIP entries while rejecting unsafe relative paths and LFH/CD mismatches, stripped unreferenced `<vertex>` nodes and preserved sub-bed painted/mesh Z extents in `fit-check`, bounded line reading and `,`/`;` list parsing, cleared stale filament overrides on `--polymers` swaps in `split`, hardened `pair-orca` path/account resolution, and enforced finite-float and mesh-size caps in `buildMultibody3mf`.
+
 ## [0.2.1] - 2026-12-25
 
 ### Added

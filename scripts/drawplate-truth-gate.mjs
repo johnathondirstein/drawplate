@@ -290,13 +290,25 @@ check('Accuracy: the result table in fixtures/accuracy adds up to spec/facts.jso
   same(`${((100 * a.right) / a.counted).toFixed(2)}%`, a.pct, 'pct');
   same(count((r) => isRight(r.group === 'E_bad' ? 'must fail' : 'must pass', r)), a.rightIfNothingLeftOut, 'rightIfNothingLeftOut');
   same(count((r) => !['PASS', 'FAIL'].includes(r.verdict)), 0, 'rows without an answer');
-  // The published reason for the wrong answers: good stacked plates, all over the same travel, some over flow as well.
+  // The published reason for the wrong answers: good mixed-material plates (stacked travel past Y=271, and side-by-side PLA+TPU prime-tower ramming flow).
   const failed = (r) => r.failures.split(' ').filter(Boolean);
   for (const r of table) assert((r.verdict === 'FAIL') === failed(r).length > 0, `${r.id} says ${r.verdict} with the failures "${r.failures}"`);
   const missed = table.filter((r) => r.label !== 'unsure' && !isRight(r.label, r));
   const stacked = (r) => /^E_mixed_\w+-base-\w+-top_\d\d$/.test(r.id);
+  const sidePlaTpu = (r) => /^E_mixed_pla-tpu_\d\d$/.test(r.id);
+  const missedStacked = a.missedStacked ?? a.missed;
+  const missedStackedFlow = a.missedStackedOverFlowLimit ?? a.missedOverFlowLimit;
+  const missedSideFlow = a.missedSideBySideFlow ?? 0;
   same(missed.length, a.missed, 'missed');
-  for (const r of missed) assert(r.label === 'must pass' && stacked(r) && failed(r).includes('OUT_OF_ENVELOPE'), `${r.id} is a wrong answer of another kind than ${a.docPath} describes`);
+  same(missedStacked + missedSideFlow, a.missed, 'missedStacked + missedSideBySideFlow');
+  same(missedStackedFlow + missedSideFlow, a.missedOverFlowLimit, 'missedStackedOverFlowLimit + missedSideBySideFlow');
+  const gotStacked = missed.filter(stacked);
+  const gotSide = missed.filter((r) => !stacked(r));
+  same(gotStacked.length, missedStacked, 'missedStacked');
+  same(gotSide.length, missedSideFlow, 'missedSideBySideFlow');
+  for (const r of gotStacked) assert(r.label === 'must pass' && failed(r).includes('OUT_OF_ENVELOPE'), `${r.id} is a stacked wrong answer of another kind than ${a.docPath} describes`);
+  for (const r of gotSide) assert(r.label === 'must pass' && sidePlaTpu(r) && failed(r).join(' ') === 'VOLUMETRIC_OVERFLOW', `${r.id} is a side-by-side wrong answer of another kind than ${a.docPath} describes`);
+  same(gotStacked.filter((r) => failed(r).includes('VOLUMETRIC_OVERFLOW')).length, missedStackedFlow, 'missedStackedOverFlowLimit');
   same(missed.filter((r) => failed(r).includes('VOLUMETRIC_OVERFLOW')).length, a.missedOverFlowLimit, 'missedOverFlowLimit');
   assert(missed.every((r) => failed(r).every((c) => ['OUT_OF_ENVELOPE', 'VOLUMETRIC_OVERFLOW'].includes(c))), 'A wrong answer has a reason nobody described');
   same(count((r) => stacked(r) && r.label !== 'unsure'), a.stackedCounted, 'stackedCounted');
@@ -435,16 +447,46 @@ check('Accuracy: README, judge guide, docs and page say what spec/facts.json say
     for (const part of parts) assert(text.includes(part), `${rel} must say "${part}" (spec/facts.json accuracy)`);
   };
   const { examPast, examSlices, practicePast, practiceSlices } = a.fourHeadTowerPastPrintableArea;
-  says('README.md', `\`${score}\``, `${a.files} sealed test files`, `${a.mustPassRight} of ${a.mustPass} healthy`, `all ${a.mustFail} files with a planted defect`, `The ${a.missed} it got wrong`, `${a.missedOverFlowLimit} of them also ${a.missedOverFlowLimit === 1 ? 'goes' : 'go'} over a flow limit`, `The other ${a.unsure} were left out`, `](${a.docPath})`);
+  const missedStacked = a.missedStacked ?? a.missed;
+  const missedStackedFlow = a.missedStackedOverFlowLimit ?? a.missedOverFlowLimit;
+  const missedSideFlow = a.missedSideBySideFlow ?? 0;
+  says(
+    'README.md',
+    `\`${score}\``,
+    `${a.files} sealed test files`,
+    `${a.mustPassRight} of ${a.mustPass} healthy`,
+    `all ${a.mustFail} files with a planted defect`,
+    `The ${a.missed} it got wrong`,
+    ...(missedSideFlow > 0
+      ? [
+          `${missedStacked} with one material stacked on another`,
+          `${missedStackedFlow} of those also ${missedStackedFlow === 1 ? 'goes' : 'go'} over a flow limit`,
+          `and ${missedSideFlow} with PLA beside TPU`,
+        ]
+      : [`${a.missedOverFlowLimit} of them also ${a.missedOverFlowLimit === 1 ? 'goes' : 'go'} over a flow limit`]),
+    `The other ${a.unsure} were left out`,
+    `](${a.docPath})`,
+  );
   says('JUDGE_60S_PROOF.md', `\`${score}\``, `${a.mustPass} healthy, ${a.mustFail} with a planted defect`, `${a.unsure} unclear files left out`, `The ${a.missed} wrong answers`, `](${a.docPath})`);
   says('CHANGELOG.md', `right on ${score} counted`);
-  says('docs/limitations.md', `${examPast} of ${examSlices} four-head slices`, `${practicePast} of ${practiceSlices}`, `${a.missed} of ${a.stackedCounted} such plates`, `In ${a.missedOverFlowLimit} of the ${a.missed}`);
+  says('docs/limitations.md', `${examPast} of ${examSlices} four-head slices`, `${practicePast} of ${practiceSlices}`, `${missedStacked} of ${a.stackedCounted} such plates`, `In ${missedStackedFlow} of the ${missedStacked}`);
   // The sentences below are about a set with wrong answers and all defects found. Another result needs other words.
   assert(a.mustFailRight === a.mustFail && a.missed === a.mustPass - a.mustPassRight, 'The accuracy texts say that every defect was found and every wrong answer is a false alarm');
   says(
     a.docPath, `**${score}**`, a.pct, `\`${a.engineSourceTree}\``, `\`${a.checkerSha256}\``, `\`${a.seed}\``, `**${a.mustPass} files had to pass, and ${a.mustPassRight} passed.**`,
     `**${a.mustFail} files had to fail, and all ${a.mustFail} failed.**`, `**${a.unsure} more files were not counted.**`,
-    `## The ${a.missed} wrong answers`, `**All ${a.missed} failed with \`OUT_OF_ENVELOPE\``, `**${a.missedOverFlowLimit} of the ${a.missed} also failed with \`VOLUMETRIC_OVERFLOW\`.**`, `${a.stackedRight} of ${a.stackedCounted}`,
+    `## The ${a.missed} wrong answers`,
+    ...(missedSideFlow > 0
+      ? [
+          `**${missedStacked} of the ${a.missed} failed with \`OUT_OF_ENVELOPE\``,
+          `**${missedStackedFlow} of the ${missedStacked} stacked misses also failed with \`VOLUMETRIC_OVERFLOW\`.**`,
+          `**The other ${missedSideFlow} wrong answers are side-by-side plates of PLA with TPU`,
+        ]
+      : [
+          `**All ${a.missed} failed with \`OUT_OF_ENVELOPE\``,
+          `**${a.missedOverFlowLimit} of the ${a.missed} also failed with \`VOLUMETRIC_OVERFLOW\`.**`,
+        ]),
+    `${a.stackedRight} of ${a.stackedCounted}`,
     `Drawplate said \`FAIL\` to ${a.unsureFailed} and \`PASS\` to ${a.unsure - a.unsureFailed}.`, `**${a.rightIfNothingLeftOut} of ${a.files}**`,
     `**${a.defectKinds} kinds of defect`, `**${examPast} of them are untouched four-head slices**`, a.slicerVersion,
     ...((a.mustFailFreshReason ?? a.mustFail) < a.mustFail ? [`${a.mustFailFreshReason} of ${a.mustFail}`] : []),
@@ -459,7 +501,10 @@ check('Accuracy: README, judge guide, docs and page say what spec/facts.json say
   says(a.docPath, ...parts, group((r) => r.group === 'E_mixed' && !/-base-/.test(r.id)));
   const recorded = [score, `${a.rightIfNothingLeftOut} of ${a.files}`, ...a.practiceSetFirstScores.map((s) => `${s.right} of ${s.counted}`)];
   says(a.docPath, ...recorded);
-  const known = [...recorded, ...parts, `${a.mustPassRight} of ${a.mustPass}`, `${a.mustFailFreshReason ?? a.mustFail} of ${a.mustFail}`];
+  const historicalPass = a.practiceSetFirstScores
+    .filter((s) => Number.isInteger(s.mustPassRight) && Number.isInteger(s.mustPass))
+    .map((s) => `${s.mustPassRight} of ${s.mustPass}`);
+  const known = [...recorded, ...historicalPass, ...parts, `${a.mustPassRight} of ${a.mustPass}`, `${a.mustFailFreshReason ?? a.mustFail} of ${a.mustFail}`];
   for (const rel of ['README.md', 'JUDGE_60S_PROOF.md', 'CHANGELOG.md', a.docPath]) {
     for (const [found] of read(rel).matchAll(/\b\d{3} of \d{3}\b/g)) assert(known.includes(found), `${rel} says "${found}", which is not a recorded score`);
   }

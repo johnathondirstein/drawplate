@@ -77,7 +77,7 @@ Plate 1: 1 problem found.
 
 ## What is proven, and what is not
 
-- **Measured once on 544 sealed test files:** Drawplate was right on `501 of 511` counted files (98.04%). It failed all 140 files with a planted defect and passed 361 of 371 healthy Snapmaker Orca slices. The 10 it got wrong are good plates with one material stacked on another: the nozzle travels past the back edge of the area Drawplate allows, without printing there, and 1 of them also goes over a flow limit. The other 33 were left out as unclear before measuring. We made and measured the set ourselves, with one slicer and simple shapes, and the files are not in the repository. [How it was measured](docs/accuracy.md).
+- **Measured once on 544 sealed test files:** Drawplate was right on `495 of 512` counted files (96.68%). It failed all 140 files with a planted defect and passed 355 of 372 healthy Snapmaker Orca slices. The 17 it got wrong are good plates that mix two materials: 14 with one material stacked on another, where the nozzle travels past the back edge of the area Drawplate allows without printing there (4 of those also go over a flow limit), and 3 with PLA beside TPU, where stock prime-tower ramming goes over Drawplate's TPU flow limit. The other 32 were left out as unclear before measuring. We made and measured the set ourselves, with one slicer and simple shapes, and the files are not in the repository. [How it was measured](docs/accuracy.md).
 - **Measured on a real U1:** 10 head swaps in one 100-layer print, `11.3 s` median, 0 errors (a saved summary; the raw telemetry is not in the repository). A photo of the printed undersides is in the repository; what is measured on it is image contrast only.
 - **Second real print, predicted first:** `46/46` layers and `45` head changes, on the layers and in the order Drawplate predicted, with `0` new head errors. The median head change was `8.1 s`, in a log of `3,173` rows, one every 2 s. Drawplate's print time was wrong: it said `100.3` minutes, the slicer said `95.6`, and it took `96.0`. The receipt says `INCOMPLETE` because the log has no measurement of layer alignment, and the parts have not been inspected yet. [Details](fixtures/hardware_proof/README.md).
 - **Reported, you cannot replay it from here:** the move counts from that print, and a TPU flow spike caught before printing on a four-material plate. Their source files are not in the repository.
@@ -213,11 +213,11 @@ The CLI reads `.gcode`, `.gcode.3mf`, and `.3mf` projects. Open `.stl` files in 
 
 - **macOS or Linux (`bash` or `zsh`):**
   ```bash
-  mkdir -p ~/drawplate && cd ~/drawplate && ([ -f web/dist/.cockpit-v0.2.1 ] || (curl -fLo .cockpit.tgz https://github.com/johnathondirstein/drawplate/releases/download/v0.2.1/drawplate-cockpit.tar.gz && tar -xzf .cockpit.tgz && rm -f .cockpit.tgz)) && [ -f web/dist/.cockpit-v0.2.1 ] && node cockpit/server.mjs --printer 192.168.1.50
+  mkdir -p ~/drawplate && cd ~/drawplate && ([ -f web/dist/.cockpit-v0.3.0 ] || (curl -fLo .cockpit.tgz https://github.com/johnathondirstein/drawplate/releases/download/v0.3.0/drawplate-cockpit.tar.gz && tar -xzf .cockpit.tgz && rm -f .cockpit.tgz)) && [ -f web/dist/.cockpit-v0.3.0 ] && node cockpit/server.mjs --printer 192.168.1.50
   ```
 - **Windows (PowerShell):**
   ```powershell
-  New-Item -ItemType Directory -Force "$HOME\drawplate" | Out-Null; Set-Location -ErrorAction Stop "$HOME\drawplate"; if (-not (Test-Path "web\dist\.cockpit-v0.2.1")) { curl.exe -fLo drawplate-cockpit.zip https://github.com/johnathondirstein/drawplate/releases/download/v0.2.1/drawplate-cockpit.zip; if ($LASTEXITCODE -eq 0) { Expand-Archive -Force drawplate-cockpit.zip .; Remove-Item drawplate-cockpit.zip } }; if (Test-Path "web\dist\.cockpit-v0.2.1") { node cockpit/server.mjs --printer 192.168.1.50 }
+  New-Item -ItemType Directory -Force "$HOME\drawplate" | Out-Null; Set-Location -ErrorAction Stop "$HOME\drawplate"; if (-not (Test-Path "web\dist\.cockpit-v0.3.0")) { curl.exe -fLo drawplate-cockpit.zip https://github.com/johnathondirstein/drawplate/releases/download/v0.3.0/drawplate-cockpit.zip; if ($LASTEXITCODE -eq 0) { Expand-Archive -Force drawplate-cockpit.zip .; Remove-Item drawplate-cockpit.zip } }; if (Test-Path "web\dist\.cockpit-v0.3.0") { node cockpit/server.mjs --printer 192.168.1.50 }
   ```
 
 Or from a built repository checkout, watch your U1's four toolheads from this computer:

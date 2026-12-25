@@ -70,7 +70,25 @@ function useSection(route: Route) {
  * The short version of docs/accuracy.md.
  */
 export function Measured({ limits, children }: { limits?: ReactNode; children?: ReactNode }) {
-  const { right, counted, files, mustPass, mustPassRight, mustFail, missed, missedOverFlowLimit, unsure, unsureFailed } = ACCURACY;
+  const {
+    right,
+    counted,
+    files,
+    mustPass,
+    mustPassRight,
+    mustFail,
+    missed,
+    missedStacked,
+    missedStackedOverFlowLimit,
+    missedSideBySideFlow,
+    missedOverFlowLimit,
+    unsure,
+    unsureFailed,
+  } = ACCURACY;
+  const wrongDetail =
+    missedSideBySideFlow > 0
+      ? `The ${missed} wrong answers are false alarms on plates that mix two materials: ${missedStacked} with one material stacked on another, where the nozzle travels past the back edge of the area Drawplate allows without printing there (${missedStackedOverFlowLimit} of those also ${missedStackedOverFlowLimit === 1 ? 'goes' : 'go'} over a flow limit), and ${missedSideBySideFlow} with PLA beside TPU, where stock prime-tower ramming goes over Drawplate’s TPU flow limit.`
+      : `The ${missed} wrong answers are false alarms on plates with one material stacked on another: the nozzle travels past the back edge of the area Drawplate allows, without printing there. ${missedOverFlowLimit} of them also ${missedOverFlowLimit === 1 ? 'goes' : 'go'} over a flow limit.`;
   return (
     <section className="wrap dev-score" id="accuracy" aria-labelledby="accuracy-title">
       <div className="dev-words">
@@ -89,10 +107,8 @@ export function Measured({ limits, children }: { limits?: ReactNode; children?: 
           <div className="stack">
             <p className="muted">
               We made {files} files with {ACCURACY.slicerVersion}, sealed them, then checked them once. All{' '}
-              {mustFail} with a planted defect failed, and {mustPassRight} of {mustPass} healthy slices passed. The{' '}
-              {missed} wrong answers are false alarms on plates with one material stacked on another: the nozzle
-              travels past the back edge of the area Drawplate allows, without printing there. {missedOverFlowLimit}{' '}
-              of them also go over a flow limit. The other {unsure} files were ruled unclear beforehand and left out.
+              {mustFail} with a planted defect failed, and {mustPassRight} of {mustPass} healthy slices passed.{' '}
+              {wrongDetail} The other {unsure} files were ruled unclear beforehand and left out.
               Drawplate failed {unsureFailed} of those. The set has one slicer, simple shapes, mostly stock presets and
               mostly large defects. A pass does not promise a good print, and nobody else has repeated this.{' '}
               {evidenceWords({ class: ACCURACY.evidenceClass })}

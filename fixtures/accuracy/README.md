@@ -1,6 +1,6 @@
 # The sealed exam: results, hashes and scripts
 
-These files belong to the sealed measurement of 24 December 2026. [docs/accuracy.md](../../docs/accuracy.md) says what it shows and what it does not.
+These files belong to the sealed measurement of 25 December 2026. [docs/accuracy.md](../../docs/accuracy.md) says what it shows and what it does not.
 
 | File | What it is |
 |---|---|
@@ -19,7 +19,7 @@ From the repository root. It needs only Python 3:
 python3 fixtures/accuracy/scripts/score.py --recount fixtures/accuracy/exam-results.csv
 ```
 
-The first line should read `RIGHT: 501/511 = 98.04%   (unsure, not counted: 33)`. Below it the script names every wrong answer and every file that was not counted. The truth gate counts the table too.
+The first line should read `RIGHT: 495/512 = 96.68%   (unsure, not counted: 32)`. Below it the script names every wrong answer and every file that was not counted. The truth gate counts the table too.
 
 ## The columns
 
@@ -31,7 +31,7 @@ The first line should read `RIGHT: 501/511 = 98.04%   (unsure, not counted: 33)`
 - `base`: the row a defect was planted in. Empty for `impossible_bed_mix`, which was sliced that way.
 - `path`: where the file was in the set, as in `manifest.sha256`. The cut-off files are plain `.gcode`. All others are `.gcode.3mf`.
 - `verdict`: what Drawplate said.
-- `codes`: the codes in the list Drawplate printed. Failures and notes are mixed, so a `PASS` row can have codes. The list shows at most ten failures, so in 2 rows a code from `failures` is missing here.
+- `codes`: the codes in the list Drawplate printed. Failures and notes are mixed, so a `PASS` row can have codes. The list shows at most ten failures, so in 0 rows a code from `failures` is missing here.
 - `failures`: every code that made the file fail. The count of matching reasons uses this column.
 - `how_made`: the presets, the shape in mm and the edit.
 
@@ -62,7 +62,7 @@ python3 fixtures/accuracy/scripts/sensitivity.py --score target/release/drawplat
 
 The last command writes `sensitivity-results.csv` into the folder you are in. Add `--smoke` right after `seal.sh` to rehearse with 35 files first.
 
-With our seed, `exam-v3-20261224`, you get the same plan: the same shapes, sizes and presets. You do not get the same bytes, because the slicer writes the time into each file.
+With our seed, `exam-v5-20261225`, you get the same plan: the same shapes, sizes and presets. You do not get the same bytes, because the slicer writes the time into each file.
 
 The first sealed exam (400 files, seed `exam-20261224`) was made with an earlier version of these scripts. `score.py` still holds the label decisions of that exam, and they are not used for this one.
 

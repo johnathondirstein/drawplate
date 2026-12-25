@@ -2,7 +2,7 @@
 
 Core verification claims are backed by runnable local code and deterministic fixtures, alongside documented live Snapmaker U1 hardware runs. No cloud account, Docker container, or file upload is required.
 
-**Measured once on a sealed set of our own:** right on `501 of 511` counted test files (371 healthy, 140 with a planted defect), with 33 unclear files left out. It found all 140 defects. The 10 wrong answers are false alarms on good plates with one material stacked on another. The files are not in the repository, but the [result table](fixtures/accuracy/README.md) is. [How it was measured, and what it does not show](docs/accuracy.md).
+**Measured once on a sealed set of our own:** right on `495 of 512` counted test files (372 healthy, 140 with a planted defect), with 32 unclear files left out. It found all 140 defects. The 17 wrong answers are false alarms on good plates that mix two materials (14 stacked plates over travel behind the prime tower, and 3 side-by-side PLA-and-TPU plates over prime-tower ramming flow). The files are not in the repository, but the [result table](fixtures/accuracy/README.md) is. [How it was measured, and what it does not show](docs/accuracy.md).
 
 ## Fastest proof: your browser, nothing to install
 
@@ -177,11 +177,11 @@ Expected result: `374/374` passing, covering read-only HTTP (`405` on mutating m
 
 - **macOS or Linux:**
   ```bash
-  mkdir -p ~/drawplate && cd ~/drawplate && ([ -f web/dist/.cockpit-v0.2.1 ] || (curl -fLo .cockpit.tgz https://github.com/johnathondirstein/drawplate/releases/download/v0.2.1/drawplate-cockpit.tar.gz && tar -xzf .cockpit.tgz && rm -f .cockpit.tgz)) && [ -f web/dist/.cockpit-v0.2.1 ] && node cockpit/server.mjs --demo --port 7896
+  mkdir -p ~/drawplate && cd ~/drawplate && ([ -f web/dist/.cockpit-v0.3.0 ] || (curl -fLo .cockpit.tgz https://github.com/johnathondirstein/drawplate/releases/download/v0.3.0/drawplate-cockpit.tar.gz && tar -xzf .cockpit.tgz && rm -f .cockpit.tgz)) && [ -f web/dist/.cockpit-v0.3.0 ] && node cockpit/server.mjs --demo --port 7896
   ```
 - **Windows (PowerShell):**
   ```powershell
-  New-Item -ItemType Directory -Force "$HOME\drawplate" | Out-Null; Set-Location -ErrorAction Stop "$HOME\drawplate"; if (-not (Test-Path "web\dist\.cockpit-v0.2.1")) { curl.exe -fLo drawplate-cockpit.zip https://github.com/johnathondirstein/drawplate/releases/download/v0.2.1/drawplate-cockpit.zip; if ($LASTEXITCODE -eq 0) { Expand-Archive -Force drawplate-cockpit.zip .; Remove-Item drawplate-cockpit.zip } }; if (Test-Path "web\dist\.cockpit-v0.2.1") { node cockpit/server.mjs --demo --port 7896 }
+  New-Item -ItemType Directory -Force "$HOME\drawplate" | Out-Null; Set-Location -ErrorAction Stop "$HOME\drawplate"; if (-not (Test-Path "web\dist\.cockpit-v0.3.0")) { curl.exe -fLo drawplate-cockpit.zip https://github.com/johnathondirstein/drawplate/releases/download/v0.3.0/drawplate-cockpit.zip; if ($LASTEXITCODE -eq 0) { Expand-Archive -Force drawplate-cockpit.zip .; Remove-Item drawplate-cockpit.zip } }; if (Test-Path "web\dist\.cockpit-v0.3.0") { node cockpit/server.mjs --demo --port 7896 }
   ```
 
 Or from a built clone (after Step 0):
